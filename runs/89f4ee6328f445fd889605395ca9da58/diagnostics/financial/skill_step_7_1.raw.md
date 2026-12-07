@@ -1,0 +1,1 @@
+{"status":"not_applicable","summary":"本次分析场景为贷前尽调，估值分析非必需步骤。且行业估值数据库、市盈率/市净率等市场数据未在当前字段映射中提供，无法进行相对估值或绝对估值计算。如需要估值参考，建议补充接入Wind/同花顺行业估值数据。","evidence_refs":["get_data_quality_summary(report_period=2025)"]}

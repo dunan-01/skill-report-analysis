@@ -1,0 +1,1 @@
+{"status":"insufficient_data","summary":"文件清单严重不足（<3类文档）。从MOCK_DUE_DILIGENCE_API获取到的可用文档仅2类：客户基本工商信息（名称、行业、法人、注册资本等）和近四年财务数据报表（2022-2025年）。缺失：上下游合同、水电发票、完税凭证、银行流水、征信报告、公司章程、社保缴纳记录、影像档案等均无数据。触发❌门控条件，请补充核心经营材料后再继续尽调。","evidence_refs":["query_skill_data（MOCK_DUE_DILIGENCE_API）"]}

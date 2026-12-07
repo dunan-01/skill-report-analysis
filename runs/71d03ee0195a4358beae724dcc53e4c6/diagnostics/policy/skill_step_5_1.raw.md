@@ -1,0 +1,3 @@
+
+
+{"status":"insufficient_data","summary":"步骤5（生成结构化报告）无法完成。前序步骤1-4均因MOCK_POLICY_API模拟接口无真实数据而返回数据缺失状态，未能获取任何维度的真实政策与宏观经济指标数值。按照质量要求，focus_indicators需包含4-8个有真实数据支撑的核心指标、key_findings需至少4-6条、risk_alerts需至少2-4条，当前无任何真实数值可填充，无法生成符合必填字段完整性要求的结构化报告。需补充真实官方数据源后重试。","evidence_refs":["query_skill_data（MOCK_POLICY_API，模拟接口）","步骤1-4结果","assets/disclaimer-template.md","references/policy-indicators.md","references/risk-alert-rules.md"]}

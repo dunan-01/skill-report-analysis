@@ -1,0 +1,1 @@
+{"status":"completed","summary":"完成报告生成。股权架构总览、实际控制人分析、关联方全图谱、关联交易分析、同业竞争分析、综合风险评估、结论与建议七章均已按模板输出。所有数据来源MOCK_EQUITY_API及上游尽调报告（模拟数据）。主要缺口：统一社会信用代码未提供、持股比例合计135%数据冲突、征信/关联交易/股权变更记录全部缺失。","evidence_refs":["MOCK_EQUITY_API","MOCK_DUE_DILIGENCE_API"]}

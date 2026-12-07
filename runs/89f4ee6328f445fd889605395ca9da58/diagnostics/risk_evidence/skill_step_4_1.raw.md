@@ -1,0 +1,1 @@
+{"status":"completed","summary":"技术替代可能性评估完成。企业所属行业标注为"通用设备制造业"，但京东方A实际主营为半导体显示（LCD/OLED/MLED）。原始数据及参考文件中未提供关于半导体显示行业的技术路线信息，包括LCD vs OLED vs MicroLED的技术迭代阶段、转换效率、生产成本对比及产业化成熟度数据。无法获取有效技术信息以判断替代趋势。标注：（技术信息不足以判断替代趋势，推断）。","evidence_refs":["MOCK_CREDIT_SYSTEM_API","references/policy-regulatory-framework.md","references/industry-benchmarks.md"]}

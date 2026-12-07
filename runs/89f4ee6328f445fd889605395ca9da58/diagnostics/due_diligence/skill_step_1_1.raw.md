@@ -1,0 +1,1 @@
+{"status":"completed","summary":"档案清单枚举完成。可用文档共4类：企业工商基本信息、2022-2025年财务报表（含利润表/资产负债表/现金流量表/补充数据）、行业上游分析报告。缺失文档≥5类：合同、发票、银行流水、征信报告、水电凭证、实控人信息、高管信息、关联方资料、公司章程。门控状态⚠️（3-4类文档），尽调材料不完整。","evidence_refs":["MOCK_DUE_DILIGENCE_API/customer_info","MOCK_DUE_DILIGENCE_API/financial_records","upstream_results/industry"]}

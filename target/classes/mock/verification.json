@@ -1,0 +1,109 @@
+{
+  "company": {
+    "company_id": "DEMO001",
+    "company_name": "示例制造股份有限公司",
+    "industry_name": "通用设备制造业"
+  },
+  "source_system": "MOCK_VERIFICATION_API",
+  "as_of": "2025-12-31",
+  "materials": {
+    "images": [],
+    "documents": [],
+    "structured_transactions": [
+      {
+        "from_company": "示例制造股份有限公司",
+        "to_company": "示例华远钢铁贸易有限公司",
+        "amount": 1326522.01,
+        "date": "2025-08-10",
+        "purpose": "货款",
+        "has_contract": true,
+        "has_invoice": true,
+        "has_logistics": true,
+        "source_system": "MOCK_CORE_BANK_API"
+      },
+      {
+        "from_company": "李四(自然人)",
+        "to_company": "示例制造股份有限公司",
+        "amount": 3285947.34,
+        "date": "2025-07-12",
+        "purpose": "货款",
+        "has_contract": true,
+        "has_invoice": true,
+        "has_logistics": true,
+        "source_system": "MOCK_CORE_BANK_API"
+      },
+      {
+        "from_company": "示例制造股份有限公司",
+        "to_company": "示例恒通贸易有限公司",
+        "amount": 1320598.68,
+        "date": "2025-08-04",
+        "purpose": "货款",
+        "has_contract": true,
+        "has_invoice": true,
+        "has_logistics": true,
+        "source_system": "MOCK_CORE_BANK_API"
+      },
+      {
+        "from_company": "王五(实控人配偶)",
+        "to_company": "示例制造股份有限公司",
+        "amount": 4971912.31,
+        "date": "2025-04-16",
+        "purpose": "货款",
+        "has_contract": true,
+        "has_invoice": true,
+        "has_logistics": true,
+        "source_system": "MOCK_CORE_BANK_API"
+      },
+      {
+        "from_company": "示例制造股份有限公司",
+        "to_company": "示例嘉诚设备销售有限公司",
+        "amount": 1462140.77,
+        "date": "2025-03-11",
+        "purpose": "货款",
+        "has_contract": true,
+        "has_invoice": true,
+        "has_logistics": false,
+        "source_system": "MOCK_CORE_BANK_API"
+      },
+      {
+        "from_company": "示例安信融资担保有限公司",
+        "to_company": "示例制造股份有限公司",
+        "amount": 3431997.2,
+        "date": "2025-05-26",
+        "purpose": "借款",
+        "has_contract": true,
+        "has_invoice": true,
+        "has_logistics": false,
+        "source_system": "MOCK_CORE_BANK_API"
+      },
+      {
+        "from_company": "示例制造股份有限公司",
+        "to_company": "示例同创供应链管理有限公司",
+        "amount": 4637492.42,
+        "date": "2025-06-14",
+        "purpose": "借款",
+        "has_contract": false,
+        "has_invoice": false,
+        "has_logistics": false,
+        "source_system": "MOCK_CORE_BANK_API"
+      },
+      {
+        "from_company": "示例华远钢铁贸易有限公司",
+        "to_company": "示例制造股份有限公司",
+        "amount": 2299946.79,
+        "date": "2025-10-20",
+        "purpose": "借款",
+        "has_contract": false,
+        "has_invoice": false,
+        "has_logistics": false,
+        "source_system": "MOCK_CORE_BANK_API"
+      }
+    ],
+    "limitation": "未提供图片或原始材料，无法进行实际视觉核验；仅能分析模拟结构化记录，不能认定材料真实或虚假。"
+  },
+  "data_source_availability": {
+    "mock_interface": true,
+    "live_external_api": false,
+    "credit_report_api": false
+  }
+}

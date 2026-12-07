@@ -1,0 +1,23 @@
+{
+  "company": {
+    "company_id": "DEMO001",
+    "company_name": "示例制造股份有限公司",
+    "industry_name": "通用设备制造业"
+  },
+  "source_system": "MOCK_POLICY_API",
+  "as_of": "2025-12-31",
+  "materials": {
+    "policy_documents": [
+      {
+        "title": "模拟制造业授信政策样例",
+        "content": "关注现金流覆盖与担保独立性。仅为测试材料，不代表真实监管要求。"
+      }
+    ],
+    "live_policy_search": false
+  },
+  "data_source_availability": {
+    "mock_interface": true,
+    "live_external_api": false,
+    "credit_report_api": false
+  }
+}

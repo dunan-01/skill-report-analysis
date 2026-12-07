@@ -1,0 +1,1 @@
+{"status":"completed","summary":"目标行业：京东所属的通用设备制造业（GB/T 4754-2017 C34），细分领域为通用机械设备制造。地理范围：中国。时间维度：当前状态（2025年）。分析目的：贷前行业准入评估。根据《行业分析框架指南》，传统制造业重点采用产业链分析+成本曲线+产能周期框架，辅以宏观环境与波特五力分析。框架选择完成。","evidence_refs":["query_skill_data返回的MOCK_INDUSTRY_API","references/industry-analysis-guide.md"]}

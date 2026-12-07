@@ -1,0 +1,1 @@
+{"status":"insufficient_data","summary":"增长驱动因素需各因素贡献增量空间和确定性评估；风险矩阵需覆盖政策、技术、供需、竞争四维度。前序步骤1-6均因数据缺失未能完成量化分析，无context数据可用于驱动因素排序和风险矩阵构建。无法量化各驱动因素贡献的增量空间，也无法完成概率×影响程度的风险矩阵评估。","evidence_refs":["步骤2-6均返回insufficient_data","query_skill_data返回的MOCK_INDUSTRY_API"]}

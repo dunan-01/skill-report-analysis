@@ -1,0 +1,1 @@
+{"status":"insufficient_data","summary":"缺少真实的政策变化数据、宏观经济指标数值及当前信贷业务数据，无法识别可验证的尾部风险信号、评估紧迫性及严重程度。risk-alert-rules.md中定义的风险分级标准需结合真实触发条件（如LPR连续调整、PMI跌破48%、监管政策变动幅度等），当前全部缺失，无法完成风险信号识别。","evidence_refs":["query_skill_data","references/risk-alert-rules.md","步骤1结果","步骤2结果"]}

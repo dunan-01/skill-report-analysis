@@ -1,0 +1,1 @@
+{"status":"completed","summary":"报告验证通过。结构完整性检查：报告基本信息、材料分类汇总、反欺诈检测结果（2个检测点）、异常信号汇总、建议核实清单（5项）、覆盖度说明（4类）、数据来源与免责说明7个必填章节均完整覆盖。免责声明包含"不构成"、"仅供参考"关键短语。降级模式、模拟数据限制、征信缺失等均已标明。","evidence_refs":["assets/verification-report-template.md","query_skill_data(MOCK_VERIFICATION_API)","fraud-patterns.md","cross-validation-matrix.md","confidence-rules.md","data-sources-priority.md"]}

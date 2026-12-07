@@ -1,0 +1,1 @@
+{"status":"insufficient_data","summary":"MOCK_EQUITY_API及MOCK_DUE_DILIGENCE_API均未提供关联企业业务范围、产品类别、客户重叠度、竞争区域等数据。关联企业清单中示例华远钢铁贸易有限公司（行业推测为钢铁贸易）、示例景盛投资有限公司（投资类）、示例嘉诚设备销售有限公司（设备销售）与借款企业京东（通用设备制造业C34）可能存在业务关联或竞争，但缺少企业全称未提供确认的工商经营范围，无法判定业务重叠度或同业竞争影响。","evidence_refs":["MOCK_EQUITY_API","MOCK_DUE_DILIGENCE_API"]}

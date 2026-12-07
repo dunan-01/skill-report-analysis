@@ -1,0 +1,1 @@
+{"status":"insufficient_data","summary":"生产经营与业务真实性验证无法完成。接口未提供：上下游合同、水电发票、完税凭证、银行流水。缺少核心数据，无法进行合同金额与营收匹配度验证、用电量与产能交叉验算、税负率比对、流水活跃度核查。经营真实性验证不完整。","evidence_refs":["MOCK_DUE_DILIGENCE_API/financial_records","MOCK_DUE_DILIGENCE_API/customer_info"]}

@@ -1,0 +1,1 @@
+{"status":"insufficient_data","summary":"生产经营与业务真实性验证因核心数据缺失无法完成。缺失：上下游合同、水电发票、完税凭证、银行流水。仅可做税负率初步估算：2025年所得税330万/营收10000万=3.3%（所得税率），但无增值税实际缴纳数据。缺乏合同金额、单价、电费、水费等任何可交叉验算的依据。触发❌门控条件（核心数据缺失），建议暂停授信、补充经营材料。","evidence_refs":["query_skill_data（MOCK_DUE_DILIGENCE_API - financial_records）","references/industry-analysis-guide.md","用户未上传材料"]}

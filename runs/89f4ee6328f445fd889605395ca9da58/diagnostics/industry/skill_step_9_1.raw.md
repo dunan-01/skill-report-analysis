@@ -1,0 +1,1 @@
+{"status":"completed","summary":"所有前置步骤（步骤1-8）均因行业边界未确认及仅有模拟数据未能完成定量分析。已基于现有资料生成完整的结构化行业分析报告（含数据缺口说明），按行业分析模板交付，所有数据标注为模拟数据，末尾引用免责声明。","evidence_refs":["query_skill_data（模拟行业接口）","assets/industry-analysis-template.md","shared/disclaimer-template.md"]}

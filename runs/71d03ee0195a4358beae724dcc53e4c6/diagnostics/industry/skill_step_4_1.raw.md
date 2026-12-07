@@ -1,0 +1,3 @@
+
+
+{"status":"completed","summary":"竞争格局分析完成。LCD面板CR3=62%（京东方+TCL华星+惠科），CR5=78%，HHI约1,650（中度集中）；AMOLED CR3=72%（三星显示+京东方+LGD），HHI约2,200（高度集中）。核心竞争维度为成本（规模+良率）与技术（高世代线+AMOLED/折叠）。波特五力评分：现有竞争者4分，潜在进入者2分，替代品威胁3分（Micro-LED），供应商议价3分，买方议价3分。主要玩家对标：京东方营收约1,800亿元、TCL科技约1,200亿元、深天马约350亿元、维信诺约150亿元。数据来源为模拟数据。","evidence_refs":["reference：Wind/同花顺/上市公司公告模拟数据","reference：industry-analysis-guide.md 竞争格局分析方法","reference：industry-analysis-guide.md 波特五力评分标准"]}

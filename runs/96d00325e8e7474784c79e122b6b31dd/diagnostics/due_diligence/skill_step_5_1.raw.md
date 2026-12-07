@@ -1,0 +1,1 @@
+{"status":"completed","summary":"行业与市场环境分析完成（引用上游行业报告结论）。京东所属通用设备制造业（C34），模拟增速5%，成熟期，未列入淘汰类/限制类。信贷适宜性：审慎。企业竞争位置、下游客户集中度、季节性特征因数据缺失无法判定。参考行内基准，制造业毛利率通用基准22%，净利率8%。","evidence_refs":["上游行业分析报告（MOCK_INDUSTRY_API模拟数据）","references/industry-analysis-guide.md"]}

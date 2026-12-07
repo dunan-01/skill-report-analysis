@@ -1,0 +1,265 @@
+[
+  {
+    "name": "毛利率",
+    "formula": "(SY02-SY07)/SY02",
+    "codes": [
+      "SY02",
+      "SY07"
+    ],
+    "unit": "比例",
+    "note": null
+  },
+  {
+    "name": "核心利润率",
+    "formula": "(SY02-SY07-SY16-SY17-SY17_1-SY18)/SY02",
+    "codes": [
+      "SY02",
+      "SY07",
+      "SY16",
+      "SY17",
+      "SY17_1",
+      "SY18"
+    ],
+    "unit": "比例",
+    "note": "按Java工具内置公式；任一组成科目缺失则不计算，不自动当作0"
+  },
+  {
+    "name": "净利率",
+    "formula": "(SY31优先，否则SY30)/SY02",
+    "codes": [
+      "SY31或SY30",
+      "SY02"
+    ],
+    "unit": "比例",
+    "note": "${net_note}"
+  },
+  {
+    "name": "净资产收益率（ROE）",
+    "formula": "SY31/SY30 ÷ ((ANNEX13+ZCFZ79)/2)",
+    "codes": [
+      "SY31或SY30",
+      "ANNEX13",
+      "ZCFZ79"
+    ],
+    "unit": "比例",
+    "note": "${roe_note}"
+  },
+  {
+    "name": "总资产收益率（ROA）",
+    "formula": "(SY30或SY31)/((ANNEX12+ZCFZ38)/2)",
+    "codes": [
+      "SY30或SY31",
+      "ANNEX12",
+      "ZCFZ38"
+    ],
+    "unit": "比例",
+    "note": "${net_note}"
+  },
+  {
+    "name": "投入资本回报率（ROIC）",
+    "formula": "NOPAT/投入资本；EBIT=SY28+SY18_1，税率=SY29/SY28",
+    "codes": [
+      "SY28",
+      "SY18_1",
+      "SY29",
+      "ZCFZ39",
+      "ZCFZ61",
+      "ZCFZ62",
+      "ZCFZ62_12",
+      "ZCFZ79",
+      "ZCFZ01"
+    ],
+    "unit": "比例",
+    "note": "税前利润须为正；货币资金未扣除受限资金，当前为映射口径近似"
+  },
+  {
+    "name": "收现比",
+    "formula": "XJ01/SY02",
+    "codes": [
+      "XJ01",
+      "SY02"
+    ],
+    "unit": "比例",
+    "note": null
+  },
+  {
+    "name": "净现比",
+    "formula": "XJ25/(SY31优先，否则SY30)",
+    "codes": [
+      "XJ25",
+      "SY31或SY30"
+    ],
+    "unit": "比例",
+    "note": "${net_note}；净利润为负时不套用通常区间评价"
+  },
+  {
+    "name": "核心利润占比",
+    "formula": "核心利润/SY28",
+    "codes": [
+      "SY02",
+      "SY07",
+      "SY16",
+      "SY17",
+      "SY17_1",
+      "SY18",
+      "SY28"
+    ],
+    "unit": "比例",
+    "note": "利润总额为0或核心利润组成科目缺失时不计算"
+  },
+  {
+    "name": "资产负债率",
+    "formula": "ZCFZ69/ZCFZ38",
+    "codes": [
+      "ZCFZ69",
+      "ZCFZ38"
+    ],
+    "unit": "比例",
+    "note": null
+  },
+  {
+    "name": "有息负债率",
+    "formula": "(ZCFZ39+ZCFZ61+ZCFZ62+ZCFZ62_12)/ZCFZ38",
+    "codes": [
+      "ZCFZ39",
+      "ZCFZ61",
+      "ZCFZ62",
+      "ZCFZ62_12",
+      "ZCFZ38"
+    ],
+    "unit": "比例",
+    "note": "未纳入ZCFZ58一年内到期的非流动负债，需业务确认"
+  },
+  {
+    "name": "流动比率",
+    "formula": "ZCFZ18/ZCFZ60",
+    "codes": [
+      "ZCFZ18",
+      "ZCFZ60"
+    ],
+    "unit": "倍",
+    "note": null
+  },
+  {
+    "name": "速动比率",
+    "formula": "(ZCFZ18-ZCFZ15)/ZCFZ60",
+    "codes": [
+      "ZCFZ18",
+      "ZCFZ15",
+      "ZCFZ60"
+    ],
+    "unit": "倍",
+    "note": null
+  },
+  {
+    "name": "利息保障倍数",
+    "formula": "(SY28+SY18_1)/SY18_1",
+    "codes": [
+      "SY28",
+      "SY18_1"
+    ],
+    "unit": "倍",
+    "note": null
+  },
+  {
+    "name": "应收账款周转天数",
+    "formula": "365/(SY02/((ANNEX09+ZCFZ06)/2))",
+    "codes": [
+      "SY02",
+      "ANNEX09",
+      "ZCFZ06"
+    ],
+    "unit": "天",
+    "note": "按Skill公式365天制"
+  },
+  {
+    "name": "存货周转天数",
+    "formula": "365/(SY07/((ANNEX08+ZCFZ15)/2))",
+    "codes": [
+      "SY07",
+      "ANNEX08",
+      "ZCFZ15"
+    ],
+    "unit": "天",
+    "note": "按Skill公式365天制"
+  },
+  {
+    "name": "总资产周转率",
+    "formula": "SY02/((ANNEX12+ZCFZ38)/2)",
+    "codes": [
+      "SY02",
+      "ANNEX12",
+      "ZCFZ38"
+    ],
+    "unit": "次",
+    "note": null
+  },
+  {
+    "name": "经典三因素杜邦ROE",
+    "formula": "净利率×总资产周转率×权益乘数",
+    "codes": [
+      "SY30或SY31",
+      "SY02",
+      "ANNEX12",
+      "ZCFZ38",
+      "ANNEX13",
+      "ZCFZ79"
+    ],
+    "unit": "比例",
+    "note": "权益乘数按平均总资产/平均股东权益计算，期间口径一致性需复核"
+  },
+  {
+    "name": "五因素杜邦ROE",
+    "formula": "税负系数×利息负担系数×经营利润率×资产周转率×权益乘数",
+    "codes": [
+      "SY30",
+      "SY28",
+      "SY18_1",
+      "SY02",
+      "ANNEX12",
+      "ZCFZ38",
+      "ANNEX13",
+      "ZCFZ79"
+    ],
+    "unit": "比例",
+    "note": null
+  },
+  {
+    "name": "偿债备付率（DSCR）",
+    "formula": "(XJ25-XJ32)/ANNEX07",
+    "codes": [
+      "XJ25",
+      "XJ32",
+      "ANNEX07"
+    ],
+    "unit": "倍",
+    "note": "近似口径：XJ32是资本开支总额，未区分维持性/扩张性；ANNEX07是否等于期间应还本息额待确认"
+  },
+  {
+    "name": "有息负债/EBITDA",
+    "formula": "有息负债/(SY28+SY18_1+CF34+CF35+CF36)",
+    "codes": [
+      "ZCFZ39",
+      "ZCFZ61",
+      "ZCFZ62",
+      "ZCFZ62_12",
+      "SY28",
+      "SY18_1",
+      "CF34",
+      "CF35",
+      "CF36"
+    ],
+    "unit": "倍",
+    "note": null
+  },
+  {
+    "name": "关联资金占用率",
+    "formula": "关联方其他应收款/ZCFZ79",
+    "codes": [
+      "关联方其他应收款明细",
+      "ZCFZ79"
+    ],
+    "unit": "比例",
+    "note": "Excel映射仅有ZCFZ13其他应收款总额，缺少关联方拆分，禁止用总额代替"
+  }
+]

@@ -1,0 +1,1 @@
+{"status":"completed","summary":"数据确认完成：企业ID demo002（京东方），用户上传材料为空。未提供近6个月银行流水、近1个月现场照片、最近一期财务报表等必需材料。依据data-sources-priority.md，材料均为P3级用户提供数据且全部缺失，将进入降级模式运行，所有依赖图片、流水、财务报告的反欺诈检测置信度将显著降低。","evidence_refs":["user_materials","references/data-sources-priority.md"]}

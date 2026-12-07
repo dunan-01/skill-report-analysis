@@ -1,0 +1,1 @@
+{"status":"insufficient_data","summary":"前序步骤0-4均因模拟数据缺口无法完成，导致步骤5所需的focus_indicators、key_findings、risk_alerts等核心字段全部缺失真实数据支撑，无法生成符合质量要求的完整结构化报告。","evidence_refs":["query_skill_data: demo002_MOCK_POLICY_API","assets/disclaimer-template.md","references/policy-indicators.md","references/risk-alert-rules.md"]}

@@ -1,0 +1,1 @@
+{"status":"insufficient_data","summary":"无真实多维度政策数据及上游报告，无法评估跨维度协同或对冲效应；模拟数据不支撑信贷投向、定价、客户结构等差异化建议。资料缺口无法完成步骤4。","evidence_refs":["query_skill_data: demo002_MOCK_POLICY_API"]}

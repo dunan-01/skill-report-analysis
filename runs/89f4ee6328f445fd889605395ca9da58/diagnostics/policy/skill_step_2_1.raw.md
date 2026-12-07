@@ -1,0 +1,1 @@
+{"status":"insufficient_data","summary":"无真实货币政策、利率、宏观经济及行业数据支撑，无法构建可验证的信贷传导路径。模拟数据不满足"可验证中间变量"要求，无法区分对不同企业类型的差异化影响。资料缺口无法完成步骤2。","evidence_refs":["query_skill_data: demo002_MOCK_POLICY_API","references/policy-indicators.md"]}

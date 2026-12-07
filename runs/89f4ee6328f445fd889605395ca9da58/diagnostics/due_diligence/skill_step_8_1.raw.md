@@ -1,0 +1,1 @@
+{"status":"completed","summary":"主体资信与融资状况核查完成。企业征信报告及法定代表人个人征信数据均不可用（接口返回为空，mock接口未提供）。无法核查在贷余额、逾期记录、担保情况、多头借贷、个人负债及股东资信。标注'未纳入征信维度'，门控状态❌。","evidence_refs":["MOCK_DUE_DILIGENCE_API/credit_report"]}

@@ -1,0 +1,237 @@
+package com.credit;
+
+import static com.credit.Support.map;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.net.JarURLConnection;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.net.URLConnection;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.regex.Pattern;
+
+/** 工具函数与全局配置。包含 JSON 序列化、资源加载、节点定义、请求校验等。 */
+final class Support {
+
+    /** Jackson ObjectMapper 实例 */
+    static final ObjectMapper JSON = new ObjectMapper();
+
+    /** 构造有序 Map：map("key1", val1, "key2", val2, ...) */
+    static Map<String, Object> map(Object... entries) {
+        var m = new LinkedHashMap<String, Object>();
+        for (var i = 0; i < entries.length; i += 2) {
+            m.put((String) entries[i], entries[i + 1]);
+        }
+        return m;
+    }
+
+    /** 安全转换为 Map（不是 Map 则返回空 Map） */
+    static Map<String, Object> obj(Object o) {
+        return o instanceof Map ? (Map<String, Object>) o : new LinkedHashMap<>();
+    }
+
+    /** 安全转换为 List（不是 List 则返回空 List） */
+    static List<Object> arr(Object o) {
+        return o instanceof List ? (List<Object>) o : new ArrayList<>();
+    }
+
+    static String str(Object o) {
+        return o != null ? o.toString() : "";
+    }
+
+    static String json(Object o) {
+        try {
+            return JSON.writeValueAsString(o);
+        } catch (IOException e) {
+            throw new IllegalArgumentException(e);
+        }
+    }
+
+    static Object parse(String s) {
+        try {
+            return JSON.readValue(s, Object.class);
+        } catch (IOException e) {
+            throw new IllegalArgumentException("JSON格式无效", e);
+        }
+    }
+
+    static String resource(String name) {
+        InputStream is = Support.class.getResourceAsStream("/" + name);
+        if (is == null) {
+            throw new IllegalArgumentException("缺少资源：" + name);
+        }
+        try (is) {
+            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static void write(Path path, String content) {
+        try {
+            Files.createDirectories(path.toAbsolutePath().getParent());
+            Files.writeString(path, content);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static String sha(String input) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static String now() {
+        return OffsetDateTime.now(ZoneOffset.ofHours(8)).toString();
+    }
+
+    static boolean has(String regex, String input) {
+        return Pattern.compile(regex).matcher(input).find();
+    }
+
+    static String escape(String s) {
+        return s.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#x27;");
+    }
+
+    static String redact(String s) {
+        return s.replaceAll("(?i)\\bBearer\\s+[^\\s,;，；]+", "Bearer [已隐藏]")
+                .replaceAll("(?i)\\bsk-[A-Za-z0-9_-]{8,}", "[密钥已隐藏]")
+                .replaceAll("(?i)((?:api[_-]?key|access[_-]?token|password|密钥)\\s*[:=：]\\s*)[^\\s,;，；]+", "$1[已隐藏]")
+                .replaceAll("(?<!\\d)\\d{11,19}(?!\\d)", "[敏感号码已隐藏]");
+    }
+
+    static List<String> resourceFiles(String dir) {
+        URL url = Support.class.getResource("/" + dir);
+        if (url == null) {
+            return List.of();
+        }
+        try {
+            if ("file".equals(url.getProtocol())) {
+                var root = Path.of(url.toURI());
+                try (var paths = Files.walk(root)) {
+                    return paths.filter(Files::isRegularFile)
+                            .map(p -> dir + "/" + root.relativize(p).toString().replace('\\', '/'))
+                            .sorted()
+                            .toList();
+                }
+            }
+            URLConnection conn = url.openConnection();
+            if (conn instanceof JarURLConnection jc) {
+                jc.setUseCaches(false);
+                try (var jar = jc.getJarFile()) {
+                    return jar.stream()
+                            .filter(e -> !e.isDirectory())
+                            .map(JarEntry::getName)
+                            .filter(n -> n.startsWith(dir))
+                            .sorted()
+                            .toList();
+                }
+            }
+            throw new IllegalStateException("不支持的资源位置：" + dir);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("资源路径无效：" + dir, e);
+        }
+    }
+
+    static Node node(String key) {
+        return NODES.stream()
+                .filter(n -> n.key().equals(key))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    record Node(String key, String skill, String label, String provider, List<String> upstream) {}
+
+    record Request(String companyId, String companyName, String period, String scenario, String operator, String mode, Map<String, Object> materials) {
+
+        Map<String, Object> context() {
+            return map("company_id", companyId, "company_name", companyName,
+                    "report_period", period, "scenario", scenario,
+                    "operator", operator, "mode", mode);
+        }
+
+        String name() {
+            return companyName.isEmpty() ? "示例制造股份有限公司" : companyName;
+        }
+
+        static Request validate(Object input) {
+            if (!(input instanceof Map)) {
+                throw new IllegalArgumentException("请求必须为 JSON 对象。");
+            }
+            var params = new LinkedHashMap<>(obj(input));
+            var rawMaterials = params.remove("user_materials");
+            if (rawMaterials == null) {
+                rawMaterials = "";
+            }
+            if (rawMaterials instanceof String s && s.codePointCount(0, s.length()) <= 10000) {
+                // valid
+            } else {
+                throw new IllegalArgumentException("用户材料须为不超过10000字的文本。");
+            }
+            var allowed = Set.of("company_id", "company_name", "report_period", "scenario", "operator", "mode");
+            if (!allowed.containsAll(params.keySet())) {
+                throw new IllegalArgumentException("请求包含不支持的参数。");
+            }
+            var cleaned = new HashMap<String, String>();
+            for (var key : allowed) {
+                var val = params.getOrDefault(key, "");
+                if (val instanceof String sv && sv.codePointCount(0, sv.length()) <= 200 && sv.chars().noneMatch(c -> c < 32)) {
+                    cleaned.put(key, sv.strip());
+                } else {
+                    throw new IllegalArgumentException("参数须为不超过200字的单行文本。");
+                }
+            }
+            if (!cleaned.get("company_id").matches("[A-Za-z0-9_-]{1,64}")
+                    || !cleaned.get("report_period").matches("[0-9]{4}")
+                    || !Set.of("agentscope", "offline").contains(cleaned.get("mode"))
+                    || cleaned.get("scenario").isEmpty()
+                    || cleaned.get("operator").isEmpty()) {
+                throw new IllegalArgumentException("参数无效，请检查企业 ID、四位报告年度、调查场景和操作人。");
+            }
+            var materials = ((String) rawMaterials).isBlank()
+                    ? map()
+                    : map("text", rawMaterials);
+            return new Request(cleaned.get("company_id"), cleaned.get("company_name"),
+                    cleaned.get("report_period"), cleaned.get("scenario"),
+                    cleaned.get("operator"), cleaned.get("mode"), materials);
+        }
+    }
+
+    static final List<Node> NODES = List.of(
+            new Node("industry", "credit-industry-analysis", "行业分析", "get_industry_data", List.of()),
+            new Node("policy", "credit-policy-analysis", "信贷政策环境分析", "get_policy_data", List.of()),
+            new Node("risk_evidence", "credit-risk-cot", "风险逆向思维链", "get_risk_evidence_data", List.of()),
+            new Node("verification", "vlm-verifier", "反欺诈多模态交叉验证", "get_verification_data", List.of()),
+            new Node("due_diligence", "credit-due-diligence", "尽调主引擎", "get_due_diligence_data", List.of("industry")),
+            new Node("equity", "equity-penetration-analysis", "股权穿透及关联方分析", "get_equity_data", List.of("due_diligence")),
+            new Node("financial", "financial-report-analysis", "财务报表深度分析", "get_financial_data", List.of("equity")),
+            new Node("related_party", "credit-related-party-detection", "关联交易识别与风险排查", "get_related_party_data", List.of("financial")),
+            new Node("risk_extraction", "credit-risk-extraction", "信贷风险结构化提取", "get_risk_extraction_data", List.of("financial"))
+    );
+}

@@ -1,0 +1,1 @@
+{"status":"completed","summary":"已完成数据确认与验证。企业ID：demo002，企业名称：京东，所属行业：通用设备制造业，报告期：2025年，场景：贷前尽调。已获取模拟政策接口数据（制造业授信政策样例），无实时外部政策/数据源可用（live_policy_search=false, credit_report_api=false）。所有指标无法获取近3个月真实官方数据，后续分析将基于模拟数据并标注数据缺口。","evidence_refs":["query_skill_data","用户材料:企业ID/名称/行业/报告期","上游报告:无"]}

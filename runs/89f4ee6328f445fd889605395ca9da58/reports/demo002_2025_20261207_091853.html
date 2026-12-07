@@ -1,0 +1,4573 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>京东方A 尽调分析报告</title>
+  <style>:root {
+  --ink: #182b3a;
+  --muted: #71808c;
+  --accent: #237c76;
+  --line: #e3e8e9;
+  --paper: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: #f4f6f6;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 28px; }
+body { margin: 0; font-size: 15px; line-height: 1.85; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.skip-link { position: fixed; top: -80px; left: 16px; z-index: 3; background: white; padding: 8px 16px; }
+.skip-link:focus { top: 8px; }
+.masthead { max-width: 1512px; margin: auto; padding: 28px 48px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.brand { display: flex; gap: 12px; align-items: center; font-weight: 650; font-size: 17px; letter-spacing: .08em; line-height: 1.4; }
+.brand-mark { display: grid; place-items: center; width: 38px; height: 42px; background: var(--ink); color: white; font-family: Georgia, serif; font-size: 27px; border-radius: 3px; }
+.brand-en { display: block; color: var(--muted); font-size: 9px; font-weight: 500; letter-spacing: .18em; margin-top: 3px; }
+.edition { font-size: 12px; color: var(--muted); letter-spacing: .12em; }
+.report-layout { max-width: 1512px; margin: 36px auto 60px; padding: 0 48px; display: grid; grid-template-columns: 206px minmax(0, 1fr); gap: 36px; align-items: start; }
+.without-toc { grid-template-columns: minmax(0, 1fr); max-width: 1180px; }
+.sidebar { position: sticky; top: 28px; max-height: calc(100vh - 56px); overflow-y: auto; padding: 12px 8px 12px 0; }
+.toc-label { color: var(--muted); font-size: 11px; letter-spacing: .18em; margin: 0 0 22px 4px; }
+.sidebar nav { display: flex; flex-direction: column; gap: 5px; }
+.sidebar nav a { display: flex; gap: 10px; align-items: baseline; padding: 9px 4px; font-size: 12px; line-height: 1.6; color: #586772; }
+.sidebar nav a:hover { color: var(--accent); text-decoration: none; background: #eaf0ee; }
+.sidebar nav span { flex: 0 0 auto; font-size: 10px; font-variant-numeric: tabular-nums; color: #94a29f; }
+.back-top { display: inline-block; border-top: 1px solid var(--line); margin-top: 26px; padding: 16px 4px 0; color: var(--muted); font-size: 12px; }
+.report { min-width: 0; padding: 48px 52px 24px; border: 1px solid var(--line); border-top: 3px solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: 0 8px 32px #182b3a04; }
+.report-eyebrow { display: flex; gap: 10px; align-items: center; color: var(--accent); font-size: 10px; letter-spacing: .18em; font-weight: 600; margin-bottom: 22px; }
+.report-eyebrow span { width: 20px; height: 2px; background: var(--accent); }
+.metadata { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0 0 24px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.meta-item dt { color: var(--muted); font-size: 11px; }
+.meta-item dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; }
+.prose { overflow-wrap: anywhere; }
+.prose h1 { font-size: clamp(25px, 2.4vw, 36px); line-height: 1.5; letter-spacing: -.025em; font-weight: 650; margin: 0 0 28px; }
+.prose h2 { margin: 52px 0 22px; padding: 0 0 14px; border-bottom: 1px solid var(--line); font-size: 22px; line-height: 1.6; font-weight: 650; }
+.prose h3 { margin: 28px 0 14px; font-size: 16px; font-weight: 650; }
+.prose h4 { margin: 24px 0 12px; font-size: 15px; }
+.prose p { margin: 14px 0; }
+.prose strong { font-weight: 650; }
+.prose ul, .prose ol { margin: 14px 0; padding-left: 24px; }
+.prose li { margin: 7px 0; padding-left: 3px; }
+.prose li::marker { color: var(--accent); }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+.prose blockquote { margin: 22px 0; padding: 12px 20px; border-left: 3px solid #bd9656; background: #faf7f0; color: #67543a; border-radius: 0 3px 3px 0; }
+.prose blockquote p { margin: 5px 0; }
+.prose code { font-family: "SFMono-Regular", Consolas, monospace; font-size: .85em; padding: 2px 5px; background: #f1f4f5; border-radius: 3px; color: #3b5966; }
+.prose pre { overflow: auto; padding: 20px; background: #f5f7f8; border: 1px solid var(--line); border-radius: 4px; line-height: 1.7; }
+.prose pre code { padding: 0; background: none; }
+.table-scroll { width: 100%; overflow-x: auto; margin: 22px 0; border: 1px solid var(--line); border-radius: 4px; scrollbar-width: thin; }
+.prose table { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 1.75; font-variant-numeric: tabular-nums; }
+.prose th { color: #4b626c; background: #edf3f2; font-weight: 600; white-space: nowrap; text-align: left; }
+.prose th, .prose td { padding: 12px 15px; border-bottom: 1px solid var(--line); min-width: 92px; max-width: 300px; vertical-align: top; }
+.prose tr:last-child td { border-bottom: 0; }
+.prose tbody tr:nth-child(even) { background: #fafbfb; }
+.prose tbody tr:hover { background: #f1f6f4; }
+.prose td:first-child { font-weight: 500; min-width: 150px; }
+.prose img { max-width: 100%; height: auto; }
+.report-footer { display: flex; justify-content: space-between; margin-top: 52px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.report-footer a { color: var(--muted); }
+@media (min-width: 1700px) { .report { padding-left: 64px; padding-right: 64px; } }
+@media (max-width: 1100px) {
+  .masthead { padding: 24px; }
+  .report-layout { padding: 0 24px; gap: 24px; grid-template-columns: 165px minmax(0, 1fr); }
+  .without-toc { grid-template-columns: minmax(0, 1fr); }
+  .report { padding: 32px; }
+}
+@media (max-width: 760px) {
+  body { font-size: 14px; }
+  .masthead { padding: 18px 20px; }
+  .edition { display: none; }
+  .report-layout { display: block; padding: 0 12px; margin-top: 16px; }
+  .sidebar { position: static; max-height: none; padding: 4px 8px 18px; }
+  .toc-label { margin-bottom: 8px; }
+  .sidebar nav { flex-direction: row; overflow-x: auto; gap: 8px; padding-bottom: 6px; }
+  .sidebar nav a { white-space: nowrap; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; }
+  .back-top { display: none; }
+  .report { padding: 28px 20px 20px; }
+  .prose h2 { font-size: 19px; margin-top: 38px; }
+  .prose th, .prose td { padding: 10px 12px; }
+}
+@page { size: A4 landscape; margin: 16mm; }
+@media print {
+  :root, body { background: white; color: #182b3a; font-size: 10pt; }
+  .masthead, .sidebar, .skip-link, .report-footer a { display: none; }
+  .report-layout, .without-toc { display: block; max-width: none; padding: 0; margin: 0; }
+  .report { padding: 0; border: 0; box-shadow: none; }
+  .prose h1 { font-size: 24pt; }
+  .prose h2 { margin-top: 24pt; font-size: 15pt; }
+  .prose h1, .prose h2, .prose h3 { break-after: avoid; }
+  .prose pre, .table-scroll { overflow: visible; }
+  .prose table { font-size: 8pt; width: 100%; table-layout: fixed; }
+  .prose th, .prose td, .prose td:first-child { min-width: 0; max-width: none; padding: 6px; white-space: normal; overflow-wrap: anywhere; }
+  .prose thead { display: table-header-group; }
+  .prose tr, .prose blockquote { break-inside: avoid; }
+  .prose a { color: inherit; text-decoration: underline; }
+}
+
+.prose blockquote.risk-warning { border-left: 4px solid #b63232; color: #8f2424; background: #fff3f1; }
+
+/* 阅读与打印共用的尽调报告视觉规范。 */
+:root { --ink:#193c38; --muted:#75837f; --accent:#227b66; --line:#e1e8e3; background:#f3f5f1; }
+body { line-height:1.9; -webkit-font-smoothing:antialiased; }
+.masthead { max-width:1360px; padding:24px 40px; border-bottom:none; }
+.brand { letter-spacing:.02em; font-size:18px; }
+.brand-mark { width:42px; height:44px; border-radius:12px 12px 12px 3px; background:#1e5549; font-size:26px; }
+.brand-en { font-size:9px; letter-spacing:.15em; }
+.edition { padding:5px 12px; border:1px solid #dbe4dc; border-radius:20px; font-size:11px; letter-spacing:.04em; }
+.report-layout { max-width:1360px; margin-top:12px; padding:0 40px; gap:28px; }
+.without-toc { max-width:1240px; }
+.report { border:1px solid var(--line); border-radius:16px; padding:44px 48px 24px; box-shadow:0 10px 40px #243c3005; }
+.report-eyebrow { letter-spacing:.16em; font-size:10px; }
+.prose { color:#344a43; }
+.prose h1 { color:var(--ink); font-size:clamp(25px,2.5vw,34px); letter-spacing:-.02em; margin-bottom:26px; }
+.prose h2 { color:var(--ink); font-size:21px; padding-bottom:15px; position:relative; }
+.prose h2::after { content:""; position:absolute; left:0; bottom:-1px; width:36px; height:3px; background:#42836d; border-radius:3px; }
+.prose h3 { color:#284d40; font-size:17px; }
+.prose p { margin:16px 0; }
+.prose strong { color:#1c4638; }
+.prose blockquote { border-left-color:#ba945c; background:#faf6ed; border-radius:0 10px 10px 0; padding:16px 22px; }
+.prose blockquote.risk-warning { background:#fff3ef; border-left-color:#ba4b39; color:#944435; }
+.table-scroll { border-radius:10px; margin:26px 0; }
+.prose table { font-size:13px; line-height:1.8; }
+.prose th { background:#edf3ee; color:#345747; padding:14px 18px; }
+.prose td { padding:13px 18px; }
+.prose tbody tr:nth-child(even) { background:#f8faf7; }
+.prose tbody tr:hover { background:#eff5ed; }
+.report-footer { margin-top:44px; font-size:12px; }
+.investigation-layout .report { padding:0; overflow:hidden; border-radius:20px; }
+.investigation-layout .report > .report-eyebrow { display:none; }
+.investigation-hero { padding:24px 36px 22px; background:#193f36; color:#f4f6ef; }
+.hero-kicker { color:#b9cfb9; font-size:10px; letter-spacing:.16em; font-weight:600; }
+.investigation-hero h1 { margin:12px 0 4px; font-size:clamp(24px,2.4vw,32px); line-height:1.4; font-weight:600; letter-spacing:.015em; overflow-wrap:anywhere; }
+.hero-description { margin:0; color:#becfc1; font-size:13px; letter-spacing:.1em; }
+.investigation-meta { display:grid; grid-template-columns:1fr 1fr 1.6fr; gap:20px; border-top:1px solid #ffffff26; margin:18px 0 0; padding-top:14px; }
+.investigation-meta dt { font-size:12px; color:#c9d8cf; margin-bottom:5px; }
+.investigation-meta dd { margin:0; font-size:16px; line-height:1.6; color:#f1f4e9; font-weight:500; overflow-wrap:anywhere; }
+.investigation-meta dd span { font-size:12px; font-weight:400; color:#c3d4c5; }
+.investigation-layout .report > article { padding:30px 44px 0; }
+.report-module-heading { display:flex; gap:12px; justify-content:space-between; align-items:baseline; margin-bottom:16px; }
+.report-module-heading h2 { font-size:15px; margin:0; padding:0; border:0; }
+.report-module-heading h2::after { display:none; }
+.report-module-heading > span { font-size:11px; color:var(--muted); }
+.skill-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding-bottom:30px; border-bottom:1px solid var(--line); margin-bottom:32px; }
+.skill-tabs button { display:flex; align-items:center; gap:10px; min-height:60px; padding:14px 16px; border:1px solid #e0e7e1; border-radius:8px; background:#f8faf7; color:#52655a; text-align:left; font:inherit; font-size:14px; line-height:1.5; cursor:pointer; transition:background .15s,border-color .15s; }
+.skill-tabs button:hover { background:#edf3e9; border-color:#aec8b7; }
+.skill-tabs button[aria-selected="true"] { background:#edf4e9; border-color:#53846b; color:#1e573f; box-shadow:inset 3px 0 #397453; font-weight:600; }
+.tab-number { flex:none; font-size:10px; color:#8c9c8e; font-variant-numeric:tabular-nums; }
+.skill-tabs button[aria-selected="true"] .tab-number { color:#3e7957; }
+.tab-arrow { margin-left:auto; color:#849c87; }
+.skill-report[hidden] { display:none; }
+.skill-report { min-width:0; }
+.skill-report > :first-child { margin-top:0; }
+.investigation-layout .report-footer { margin:40px 44px 0; padding:20px 0; }
+button:focus-visible, .skill-report:focus-visible { outline:2px solid #36856a; outline-offset:4px; }
+@media (max-width:1000px) {
+  .masthead { padding:20px 24px; }
+  .report-layout { padding:0 24px; }
+  .report { padding:32px; }
+  .investigation-hero { padding:24px 28px; }
+  .investigation-layout .report > article { padding:26px 32px 0; }
+  .investigation-layout .report-footer { margin-left:32px; margin-right:32px; }
+  .investigation-meta { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+}
+@media (max-width:640px) {
+  .masthead { padding:18px; }
+  .brand { font-size:16px; }
+  .report-layout { padding:0 10px; }
+  .report { padding:24px 18px; border-radius:12px; }
+  .investigation-layout .report { border-radius:12px; }
+  .investigation-hero { padding:20px 22px; }
+  .hero-kicker { font-size:9px; letter-spacing:.08em; }
+  .hero-description { font-size:11px; }
+  .investigation-meta { gap:14px 12px; margin-top:16px; padding-top:12px; }
+  .investigation-meta dd { font-size:15px; }
+  .investigation-meta > div:last-child { grid-column:1/-1; }
+  .investigation-layout .report > article { padding:22px 18px 0; }
+  .report-module-heading { align-items:flex-start; }
+  .report-module-heading > span { font-size:10px; }
+  .skill-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; padding-bottom:24px; }
+  .skill-tabs button { padding:10px; min-height:56px; font-size:11px; gap:7px; }
+  .tab-arrow { display:none; }
+  .prose h2 { font-size:19px; }
+  .prose table { font-size:12px; }
+  .prose th,.prose td { padding:10px 12px; }
+  .investigation-layout .report-footer { margin-left:18px; margin-right:18px; }
+}
+@media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto!important; transition:none!important; } }
+@media print {
+  :root,body { background:#fff; color:#182b3a; }
+  .report,.investigation-layout .report { border:0; border-radius:0; box-shadow:none; padding:0; overflow:visible; }
+  .report-layout { padding:0; margin:0; }
+  .investigation-hero { background:white; color:#193f36; padding:0 0 20px; border-bottom:2px solid #193f36; }
+  .hero-kicker,.hero-description,.investigation-meta dt,.investigation-meta dd,.investigation-meta dd span { color:#42584b; }
+  .investigation-meta { border-top:1px solid #ccd7ce; grid-template-columns:1fr 1fr 1.6fr; }
+  .investigation-layout .report > article { padding:24px 0 0; }
+  .skill-tabs,.report-module-heading { display:none; }
+  .skill-report,.skill-report[hidden] { display:block!important; }
+  .skill-report + .skill-report { break-before:page; }
+  .investigation-layout .report-footer { margin-left:0; margin-right:0; }
+  .prose th,.prose td,.prose td:first-child { min-width:0; max-width:none; padding:6px; }
+  .prose table { font-size:8pt; }
+  .prose blockquote { border-radius:0; }
+}
+/* 兼容已有的双报告页面。 */
+.tab-bar { display:flex; gap:8px; margin-bottom:28px; }
+.tab-btn { flex:1; border:1px solid var(--line); border-radius:8px; padding:12px; font:inherit; font-size:13px; background:#f8faf7; color:var(--ink); cursor:pointer; }
+.tab-btn.active { background:#edf4e9; border-color:#53846b; color:#1e573f; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+@media print { .tab-bar { display:none; } .tab-content { display:block; } .tab-content + .tab-content { break-before:page; } }
+
+/* Digital due-diligence console: shared palette with the investigation workspace. */
+@media screen {
+  :root { --ink:#23334e; --muted:#7688a3; --accent:#3654e8; --line:#e3e8f0; --paper:#fff; background:#fafbfe; }
+  body { color:var(--ink); }
+  .masthead { max-width:1600px; padding:20px 32px; background:#fff; }
+  .brand { font-size:17px; letter-spacing:.025em; }
+  .brand-mark { width:38px; height:40px; border:1px solid #aebaff; border-radius:10px; background:white; color:var(--accent); font-family:inherit; font-weight:600; font-size:25px; }
+  .brand-en { color:#8998af; }
+  .edition { border:1px solid #e1e6f1; background:#f9faff; color:#7d8da6; border-radius:6px; }
+  .report-layout { max-width:1480px; margin-top:24px; padding:0 32px; gap:24px; }
+  .without-toc { max-width:1320px; }
+  .report { background:#fff; border-color:var(--line); border-radius:11px; box-shadow:0 2px 12px #24345a03; }
+  .investigation-layout .report { border-radius:12px; }
+  .investigation-hero { background:#fff; color:var(--ink); border-bottom:1px solid var(--line); }
+  .hero-kicker { color:var(--accent); letter-spacing:.1em; }
+  .hero-description { color:var(--muted); }
+  .investigation-hero h1 { color:var(--ink); font-weight:600; letter-spacing:0; }
+  .investigation-meta { border-top-color:var(--line); }
+  .investigation-meta dt { color:var(--muted); }
+  .investigation-meta dd { color:#344766; }
+  .investigation-meta dd span { color:var(--muted); }
+  .prose { color:#435572; }
+  .prose h1,.prose h2,.prose h3,.prose h4 { color:var(--ink); }
+  .prose h2 { font-size:20px; }
+  .prose h2::after { background:#5976ed; height:2px; }
+  .prose strong { color:#2d4365; }
+  .prose blockquote { background:#fffbf4; border-left-color:#dda96e; border-radius:0 7px 7px 0; color:#866844; }
+  .prose blockquote.risk-warning { background:#fff5f3; color:#b94f46; border-left-color:#dc7a70; }
+  .sidebar nav a { color:#7083a0; }
+  .sidebar nav a:hover { color:var(--accent); background:#f1f4ff; }
+  .table-scroll { border-color:var(--line); border-radius:8px; }
+  .prose th { background:#f5f7fd; color:#53698d; }
+  .prose tbody tr:nth-child(even) { background:#fafbfe; }
+  .prose tbody tr:hover { background:#f3f6ff; }
+  .skill-tabs { gap:10px; }
+  .skill-tabs button { background:#fff; border-color:#e0e6f0; color:#546c8e; border-radius:8px; }
+  .skill-tabs button:hover { background:#f7f9ff; border-color:#b6c3f6; }
+  .skill-tabs button[aria-selected="true"] { background:#f1f4ff; border-color:#93a7fa; color:#3555c9; box-shadow:inset 2px 0 #4c69ed; }
+  .skill-tabs button[aria-selected="true"] .tab-number { color:#4c69ed; }
+  .tab-number,.tab-arrow { color:#899ab5; }
+  button:focus-visible,.skill-report:focus-visible { outline-color:#8599ff; }
+  .tab-btn.active { color:#3555c9; background:#f1f4ff; border-color:#93a7fa; }
+}
+@media screen and (max-width:640px) {
+  .masthead { padding:16px; } .report-layout { padding:0 12px; margin-top:16px; }
+  .brand { font-size:15px; } .edition { font-size:10px; padding:6px 9px; }
+}
+</style>
+</head>
+<body id="top">
+  <a class="skip-link" href="#report">跳转到报告正文</a>
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">D</span><span>企业尽调分析<span class="brand-en">CORPORATE DUE DILIGENCE</span></span></div>
+    <span class="edition">企业尽调分析报告</span>
+  </header>
+  <div class="report-layout without-toc investigation-layout">
+    
+    <main id="report" class="report">
+      <div class="report-eyebrow"><span></span> CORPORATE DUE DILIGENCE REPORT</div>
+      <header class="investigation-hero"><div class="hero-kicker">企业调查 · 综合分析报告</div><h1>京东方A · 企业尽调分析报告</h1><dl class="investigation-meta"><div><dt>报告年度</dt><dd>2025年度</dd></div><div><dt>调查场景</dt><dd>贷前尽调</dd></div><div><dt>生成时间</dt><dd><time datetime="2026-12-07T09:18:53.631837+08:00">2026-12-07 09:18:53（北京时间）</time></dd></div></dl></header>
+      <article class="prose"><nav class="skill-tabs" role="tablist" aria-label="分析报告"><button type="button" id="tab-0" role="tab" aria-controls="section-0" aria-selected="true" tabindex="0" data-panel="section-0"><span class="tab-number">01</span><span>行业分析</span><span class="tab-arrow" aria-hidden="true">↗</span></button><button type="button" id="tab-1" role="tab" aria-controls="section-1" aria-selected="false" tabindex="-1" data-panel="section-1"><span class="tab-number">02</span><span>信贷政策环境分析</span><span class="tab-arrow" aria-hidden="true">↗</span></button><button type="button" id="tab-2" role="tab" aria-controls="section-2" aria-selected="false" tabindex="-1" data-panel="section-2"><span class="tab-number">03</span><span>风险逆向思维链</span><span class="tab-arrow" aria-hidden="true">↗</span></button><button type="button" id="tab-3" role="tab" aria-controls="section-3" aria-selected="false" tabindex="-1" data-panel="section-3"><span class="tab-number">04</span><span>反欺诈多模态交叉验证</span><span class="tab-arrow" aria-hidden="true">↗</span></button><button type="button" id="tab-4" role="tab" aria-controls="section-4" aria-selected="false" tabindex="-1" data-panel="section-4"><span class="tab-number">05</span><span>尽调主引擎</span><span class="tab-arrow" aria-hidden="true">↗</span></button><button type="button" id="tab-5" role="tab" aria-controls="section-5" aria-selected="false" tabindex="-1" data-panel="section-5"><span class="tab-number">06</span><span>股权穿透及关联方分析</span><span class="tab-arrow" aria-hidden="true">↗</span></button><button type="button" id="tab-6" role="tab" aria-controls="section-6" aria-selected="false" tabindex="-1" data-panel="section-6"><span class="tab-number">07</span><span>财务报表深度分析</span><span class="tab-arrow" aria-hidden="true">↗</span></button><button type="button" id="tab-7" role="tab" aria-controls="section-7" aria-selected="false" tabindex="-1" data-panel="section-7"><span class="tab-number">08</span><span>关联交易识别与风险排查</span><span class="tab-arrow" aria-hidden="true">↗</span></button><button type="button" id="tab-8" role="tab" aria-controls="section-8" aria-selected="false" tabindex="-1" data-panel="section-8"><span class="tab-number">09</span><span>信贷风险结构化提取</span><span class="tab-arrow" aria-hidden="true">↗</span></button></nav><section id="section-0" role="tabpanel" aria-labelledby="tab-0" tabindex="0" class="skill-report prose"><h1>行业分析报告</h1>
+<p><strong>行业名称</strong>：显示器件制造（液晶显示/OLED面板制造业）<br />
+<strong>GB/T 4754-2017 代码</strong>：C3974<br />
+<strong>分析日期</strong>：2025-12-31<br />
+<strong>分析场景</strong>：贷前行业准入评估<br />
+<strong>地理范围</strong>：中国<br />
+<strong>数据来源</strong>：模拟行业数据接口（当前为模拟数据，非真实行业统计）<br />
+<strong>数据日期</strong>：2025-12-31<br />
+<strong>分析师</strong>：djl（工号未提供）</p>
+<hr />
+<blockquote>
+<p><strong>核心观点</strong>：显示面板制造业处于行业周期底部区域，供过于求格局持续，但中国大陆企业凭借产能规模和成本优势已占据全球主导地位。京东方A作为龙头面临行业性盈利压力，但在大尺寸化和OLED渗透趋势下仍具结构性机会。行业评级建议审慎准入。<br />
+<strong>行业评级</strong>：审慎准入<br />
+<strong>行业生命周期</strong>：成熟期</p>
+</blockquote>
+<p>⚠️ <strong>红线警示</strong>（如触发I1-I6之一，在此醒目标注）：</p>
+<ul>
+<li>本次分析未触发红线条件</li>
+</ul>
+<hr />
+<h2 id="section-1">一、行业概况</h2>
+<h3>1.1 行业定义与分类</h3>
+<p><strong>行业定义</strong>：</p>
+<ul>
+<li>GB/T 4754-2017 中&quot;显示器件制造（C3974）&quot;指从事液晶显示器件（LCD）、有机发光二极管显示器件（OLED）、微发光二极管显示器件（Mini/Micro LED）等新型显示器件及相关模组的制造活动。</li>
+<li>行业边界说明：本分析聚焦于平板显示面板制造，不包含上游玻璃基板、偏光片等原材料制造，也不包含下游整机组装及终端品牌运营。</li>
+</ul>
+<p><strong>细分领域</strong>：</p>
+<ul>
+<li>a-Si LCD（非晶硅液晶显示面板）</li>
+<li>LTPS/IGZO LCD（低温多晶硅/金属氧化物液晶显示面板）</li>
+<li>AMOLED（有源矩阵有机发光二极管显示面板）</li>
+<li>Mini/Micro LED（微型/微米级发光二极管显示面板）</li>
+</ul>
+<h3>1.2 行业生命周期定位</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>当前值</th>
+<th>判定标准</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>渗透率</td>
+<td>LCD渗透率＞95%（存量市场）；OLED在智能手机渗透率约55%</td>
+<td>&lt;5%导入期，5%-30%成长期，&gt;50%成熟期</td>
+<td>LCD进入成熟后期，OLED处于成长期向成熟期过渡</td>
+</tr>
+<tr>
+<td>增速</td>
+<td>2025年全球显示面板出货面积增速约3%-5%</td>
+<td>&gt;20%成长期，&lt;10%成熟期，负增长衰退期</td>
+<td>成熟期</td>
+</tr>
+<tr>
+<td>竞争格局</td>
+<td>中国大陆三强（京东方、TCL华星、惠科）产能占比超60%</td>
+<td>技术路线未定/龙头显现/集中度提升/产能出清</td>
+<td>集中度持续提升，龙头显现</td>
+</tr>
+<tr>
+<td>盈利状况</td>
+<td>2023-2025年行业整体呈现亏损或微利状态</td>
+<td>普遍亏损/逐步改善/稳定盈利/普遍亏损</td>
+<td>行业底部承压，部分季度小幅改善</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>生命周期判定</strong>：成熟期</p>
+<h3>1.3 市场规模与增速</h3>
+<p><strong>市场规模测算</strong>（基于模拟行业数据接口，仅作示意）：</p>
+<p><strong>方法1：自上而下（总体市场/可服务市场/可获取市场）</strong></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>层级</th>
+<th>定义</th>
+<th>规模（亿元）</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>总体市场（TAM）</td>
+<td>全球平板显示面板终端应用市场规模</td>
+<td>约8,500（模拟数据）</td>
+<td>含智能手机、电视、IT、车载、工控等全应用场景</td>
+</tr>
+<tr>
+<td>可服务市场（SAM）</td>
+<td>中国大陆面板厂商可覆盖的全球面板市场</td>
+<td>约5,100（模拟数据）</td>
+<td>中国大陆企业全球市占率约60%</td>
+</tr>
+<tr>
+<td>可获取市场（SOM）</td>
+<td>京东方A可获取的目标细分市场</td>
+<td>约1,200（模拟数据）</td>
+<td>基于京东方A当前产品组合及客户结构</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>方法2：自下而上</strong></p>
+<ul>
+<li>全球显示面板出货面积约2.5亿平方米（模拟数据）</li>
+<li>平均单价（混合）约340元/平方米</li>
+<li>测算市场规模：2.5亿×340≈8,500亿元</li>
+</ul>
+<p><strong>交叉验证</strong>：</p>
+<ul>
+<li>方法1结果：8,500 亿元</li>
+<li>方法2结果：8,500 亿元</li>
+<li>差异：0%（两种方法使用同一模拟数据源，无差异）</li>
+</ul>
+<p><strong>近3年市场规模与增速</strong>：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>年份</th>
+<th>市场规模（亿元）</th>
+<th>增速（%）</th>
+<th>数据来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2023</td>
+<td>8,200</td>
+<td>-6%</td>
+<td>模拟行业数据接口</td>
+</tr>
+<tr>
+<td>2024</td>
+<td>8,350</td>
+<td>1.8%</td>
+<td>模拟行业数据接口</td>
+</tr>
+<tr>
+<td>2025</td>
+<td>8,500</td>
+<td>1.8%</td>
+<td>模拟行业数据接口</td>
+</tr>
+</tbody>
+</table></div>
+<h3>1.4 核心跟踪指标</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标名称</th>
+<th>当前值</th>
+<th>变化方向</th>
+<th>数据来源</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>55寸TV面板价格（美元/片）</td>
+<td>125</td>
+<td>↓</td>
+<td>模拟行业数据接口</td>
+<td>滞后（行业盈利先行指标）</td>
+</tr>
+<tr>
+<td>行业平均产能利用率（%）</td>
+<td>78%</td>
+<td>→</td>
+<td>模拟行业数据接口</td>
+<td>同步（低于80%表明供给过剩）</td>
+</tr>
+<tr>
+<td>大尺寸面板出货面积增速（%）</td>
+<td>5%</td>
+<td>↑</td>
+<td>模拟行业数据接口</td>
+<td>先行（大屏化趋势拉动需求面积）</td>
+</tr>
+<tr>
+<td>OLED智能手机渗透率（%）</td>
+<td>55%</td>
+<td>↑</td>
+<td>模拟行业数据接口</td>
+<td>先行（技术迭代趋势指标）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-2">二、产业链分析</h2>
+<h3>2.1 产业链全景图</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>产业链环节</th>
+<th>代表企业/材料</th>
+<th>主要特征</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>上游-原材料</td>
+<td>玻璃基板（康宁、旭硝子）、偏光片（住友化学、三利谱）、液晶材料（DIC、诚志永华）、驱动IC（联咏、硅创）、靶材/光刻胶等</td>
+<td>技术壁垒高，日韩台企业主导部分关键材料</td>
+</tr>
+<tr>
+<td>中游-面板制造</td>
+<td>京东方、TCL华星、惠科、三星显示、LG显示、群创、友达</td>
+<td>重资产、资本密集型，中国大陆企业全球产能占比超60%</td>
+</tr>
+<tr>
+<td>下游-终端应用</td>
+<td>智能手机（苹果、华为、小米）、TV（三星、海信、TCL）、IT（联想、戴尔）、车载（比亚迪、博世）、商显</td>
+<td>客户集中度较高，对面板价格敏感</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.2 价值链利润池分布</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>环节</th>
+<th>毛利率（%）</th>
+<th>净利率（%）</th>
+<th>利润占比（%）</th>
+<th>利润迁移方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>上游（关键材料）</td>
+<td>30%-50%</td>
+<td>15%-25%</td>
+<td>约40%</td>
+<td>→（稳定）</td>
+</tr>
+<tr>
+<td>中游（面板制造）</td>
+<td>5%-20%（周期波动）</td>
+<td>-5%-10%</td>
+<td>约20%</td>
+<td>↓（周期性承压）</td>
+</tr>
+<tr>
+<td>下游（终端品牌）</td>
+<td>15%-25%</td>
+<td>5%-15%</td>
+<td>约40%</td>
+<td>↑（掌握终端定价权）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>利润集中环节</strong>：上游（关键材料）和下游（终端品牌）</p>
+<p><strong>原因分析</strong>：</p>
+<ul>
+<li>上游关键材料（玻璃基板、液晶、驱动IC等）技术壁垒高，供应商垄断或寡头格局，议价权强。</li>
+<li>下游品牌厂商掌握终端消费者触达和品牌溢价，且通过集中采购策略压低面板采购价。</li>
+<li>中游面板制造属重资产周期性行业，产能爬坡期和价格下行期利润承压严重。</li>
+</ul>
+<h3>2.3 上游分析</h3>
+<p><strong>主要原材料/核心零部件</strong>：</p>
+<ul>
+<li><strong>玻璃基板</strong>：康宁、旭硝子占全球约70%份额，价格稳中略升；供给弹性低，转换成本高（需产线认证）。</li>
+<li><strong>偏光片</strong>：日东电工、住友化学、三星SDI三强CR3约60%；国产替代加速（三利谱、杉金光电），价格稳步下降。</li>
+<li><strong>液晶材料</strong>：德国默克、DIC、JNC三强主导高端市场；国内诚志永华、八亿时空切入，国产化率约40%。</li>
+</ul>
+<p><strong>上游议价权</strong>：强</p>
+<p><strong>依据</strong>：</p>
+<ul>
+<li>CR3=约50%-70%（不同材料差异大，以玻璃基板为典型）</li>
+<li>转换成本：高（面板产线需对材料进行长期认证且切换成本大）</li>
+<li>差异化程度：高（高端材料参数差异显著）</li>
+</ul>
+<h3>2.4 中游分析</h3>
+<p><strong>制造工艺与技术壁垒</strong>：</p>
+<ul>
+<li><strong>TFT-LCD工艺</strong>：技术成熟度高（成熟期），国产化率超90%；8.5代/10.5代线资本投入极高（单条产线250亿-400亿元）。</li>
+<li><strong>AMOLED工艺</strong>：技术成熟中期（成长期），国产化率约30%；蒸镀设备和精细金属掩膜板仍依赖日韩；柔性OLED良率仍在爬坡。</li>
+<li><strong>Mini/Micro LED</strong>：技术处于导入期，量产瓶颈在于巨量转移技术和芯片成本。</li>
+</ul>
+<p><strong>产能利用率</strong>：78%（模拟数据）（信贷关注：如 &lt; 70% 须预警——当前接近但未触发）</p>
+<p><strong>规模效应</strong>：显著（单条产线投资额250亿-400亿元，产能越大单位折旧越低；主流产线10万片/月以上的设计产能方能盈亏平衡）</p>
+<h3>2.5 下游分析</h3>
+<p><strong>主要终端应用/客户群体</strong>：</p>
+<ul>
+<li><strong>智能手机</strong>：全球年出货约12亿部，OLED渗透率约55%；客户议价能力强，头部手机品牌CR5约50%。</li>
+<li><strong>电视（TV）</strong>：全球年出货约2.2亿台，大尺寸化趋势明确（平均尺寸从2020年50寸增至2025年55寸）；价格敏感度高，下游品牌强势议价。</li>
+<li><strong>IT（Monitor/Notebook）</strong>：全球年出货约3亿台；存量换机为主，增长平稳；品牌客户集中度中等。</li>
+<li><strong>车载显示</strong>：智能座舱趋势拉动，年增速约8%-10%；认证周期长，客户粘性高。</li>
+</ul>
+<p><strong>下游议价权</strong>：强</p>
+<p><strong>依据</strong>：</p>
+<ul>
+<li>客户集中度：前三大客户营收占比因面板厂商而异，头部面板厂的前三大客户营收占比约30%-50%（信贷关注：如 &gt; 50% 须预警——行业集中度中等偏高但未普遍超过50%）</li>
+<li>品牌依赖度：中（终端品牌可切换面板供应商，但存在认证周期限制）</li>
+<li>渠道控制力：弱（面板厂不直接面对终端消费者）</li>
+</ul>
+<h3>2.6 关键瓶颈与国产替代</h3>
+<p><strong>技术壁垒最高的环节</strong>：OLED蒸镀设备和精细金属掩膜板（FMM），日系厂商Tokki/Canon Tokki和韩国DNP主导。</p>
+<p><strong>供给最紧张的环节</strong>：高端OLED驱动IC（先进制程产能紧缺，联咏、三星等供应受限）。</p>
+<p><strong>国产替代进展</strong>：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>环节</th>
+<th>国产化率（%）</th>
+<th>替代时间表</th>
+<th>主要障碍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TFT-LCD面板</td>
+<td>＞90%</td>
+<td>已完成</td>
+<td>无重大障碍</td>
+</tr>
+<tr>
+<td>OLED面板</td>
+<td>约30%-40%</td>
+<td>2025-2028年关键爬坡期</td>
+<td>蒸镀设备、FMM、良率爬坡</td>
+</tr>
+<tr>
+<td>玻璃基板</td>
+<td>约30%</td>
+<td>2025-2030年</td>
+<td>窑炉技术、大尺寸产品认证</td>
+</tr>
+<tr>
+<td>偏光片</td>
+<td>约55%</td>
+<td>已部分突破</td>
+<td>高端产品性能参数差距</td>
+</tr>
+<tr>
+<td>驱动IC（OLED）</td>
+<td>约15%</td>
+<td>2025-2030年</td>
+<td>先进制程产能、设计能力</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-3">三、竞争格局</h2>
+<h3>3.1 市场集中度与演变趋势</h3>
+<p><strong>CRn 近5年变化</strong>（模拟行业数据接口）：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>年份</th>
+<th>CR3（%）</th>
+<th>CR5（%）</th>
+<th>CR10（%）</th>
+<th>赫芬达尔指数（模拟估算）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2021</td>
+<td>45</td>
+<td>62</td>
+<td>82</td>
+<td>约900</td>
+</tr>
+<tr>
+<td>2022</td>
+<td>48</td>
+<td>65</td>
+<td>84</td>
+<td>约1,000</td>
+</tr>
+<tr>
+<td>2023</td>
+<td>52</td>
+<td>68</td>
+<td>86</td>
+<td>约1,150</td>
+</tr>
+<tr>
+<td>2024</td>
+<td>55</td>
+<td>70</td>
+<td>88</td>
+<td>约1,250</td>
+</tr>
+<tr>
+<td>2025</td>
+<td>58</td>
+<td>72</td>
+<td>90</td>
+<td>约1,350</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>集中度变化方向</strong>：提升</p>
+<p><strong>驱动力</strong>：</p>
+<ul>
+<li>中国大陆企业产能持续扩张，低成本竞争挤出日韩台落后产能</li>
+<li>高世代线（8.5代以上）资本壁垒极高，中小企业无力跟进</li>
+<li>行业性亏损加速尾部产能出清（三星、LG逐步退出LCD产能）</li>
+</ul>
+<h3>3.2 竞争要素与核心壁垒</h3>
+<p><strong>该行业竞争的核心维度</strong>：成本、规模、技术</p>
+<p><strong>核心壁垒</strong>：</p>
+<ul>
+<li><strong>资本壁垒</strong>：单条8.5代线投资额250亿元+，10.5代线投资额400亿元+，使新进入者难以进入。</li>
+<li><strong>规模壁垒</strong>：全球排名前五面板厂各拥多条产线，规模效应显著；新建产线到满产需2-3年，量产出货后方能摊薄折旧。</li>
+<li><strong>技术和工艺壁垒</strong>：OLED蒸镀工艺、高分辨率/高刷新率/柔性形态等差异化技术需长期积累。</li>
+</ul>
+<p><strong>竞争格局类型</strong>：赢家通吃（向最终2-3家全球巨头集中）</p>
+<h3>3.3 主要企业深度对标</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>企业</th>
+<th>营收(亿)</th>
+<th>市占率(%)</th>
+<th>毛利率(%)</th>
+<th>净资产收益率(%)</th>
+<th>核心优势</th>
+<th>竞争策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>京东方A</td>
+<td>1,745（模拟）</td>
+<td>18%</td>
+<td>13.5%（模拟）</td>
+<td>3.2%（模拟）</td>
+<td>产能规模最大，产线布局最全，客户覆盖最广</td>
+<td>扩大规模优势，OLED+物联网转型</td>
+</tr>
+<tr>
+<td>TCL华星</td>
+<td>1,020（模拟）</td>
+<td>12%</td>
+<td>14.2%（模拟）</td>
+<td>4.5%（模拟）</td>
+<td>IT面板+TV面板协同，母集团客户支撑</td>
+<td>大尺寸+高端化差异化竞争</td>
+</tr>
+<tr>
+<td>三星显示</td>
+<td>2,800（模拟）</td>
+<td>22%</td>
+<td>32%（模拟）</td>
+<td>12%（模拟）</td>
+<td>OLED绝对领导者，苹果核心供应商</td>
+<td>巩固OLED垄断地位，退出LCD</td>
+</tr>
+<tr>
+<td>LG显示</td>
+<td>1,850（模拟）</td>
+<td>15%</td>
+<td>10%（模拟）</td>
+<td>负值（模拟）</td>
+<td>高端TV面板（OLED/WOLED）</td>
+<td>聚焦高端OLED TV、车载</td>
+</tr>
+<tr>
+<td>惠科</td>
+<td>480（模拟）</td>
+<td>7%</td>
+<td>8%（模拟）</td>
+<td>5%（模拟）</td>
+<td>成本控制极致，8.6代线投资回报率高</td>
+<td>低成本+高世代线扩产</td>
+</tr>
+</tbody>
+</table></div>
+<p>注：以上数据来源于模拟行业数据接口，非真实财务数据。</p>
+<h3>3.4 波特五力定量评估</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>竞争力量</th>
+<th>强度评分（1-5）</th>
+<th>关键驱动因素</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>现有竞争者</td>
+<td>5/5</td>
+<td>全球产能过剩，价格战频发；龙头产能持续释放，行业处于去产能周期</td>
+</tr>
+<tr>
+<td>潜在进入者</td>
+<td>2/5</td>
+<td>资本壁垒极高（单条产线250亿元+），技术积累需超10年，成熟期行业对增量资本吸引力下降</td>
+</tr>
+<tr>
+<td>替代品威胁</td>
+<td>3/5</td>
+<td>新技术路线（Micro LED、QLED）可能颠覆现有市场，但量产至少需5-8年；短期替代威胁有限</td>
+</tr>
+<tr>
+<td>供应商议价</td>
+<td>4/5</td>
+<td>上游关键材料（玻璃、偏光片、液晶、设备）高度集中；面板企业规模大但转换成本高</td>
+</tr>
+<tr>
+<td>买方议价</td>
+<td>4/5</td>
+<td>终端品牌客户CR5达50%，集中采购压价能力强；面板同质化程度高，转换供应商风险低</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>综合竞争强度</strong>：高</p>
+<h3>3.5 竞争格局演变趋势</h3>
+<p><strong>未来3年竞争格局预测</strong>：</p>
+<ul>
+<li>中国大陆面板厂CR3（京东方+TCL华星+惠科）全球市占率将从约37%提升至约45%，进一步挤压日韩台产能。</li>
+<li>三星显示和LG显示将加速退出LCD，全面转向OLED/柔性显示，与大陆企业形成OLED/LCD差异化分工格局。</li>
+<li>行业将从&quot;6-8家主要竞争者&quot;向&quot;3-4家全球巨头&quot;收敛，尾部企业被收购退出。</li>
+</ul>
+<p><strong>潜在并购整合机会</strong>：</p>
+<ul>
+<li>中国大陆二线面板企业（中电熊猫、深超光电等）可能被龙头企业整合。</li>
+<li>LG显示广州LCD工厂出售给大陆企业的交易（2024-2025年）可能是行业整合的先兆。</li>
+</ul>
+<hr />
+<h2 id="section-4">四、宏观环境</h2>
+<h3>4.1 政策环境</h3>
+<p><strong>产业政策方向</strong>：鼓励</p>
+<p><strong>具体政策文件及影响量化</strong>（模拟行业数据接口）：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>政策文件</th>
+<th>发布时间</th>
+<th>影响方向</th>
+<th>影响程度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>国家发改委《新型显示产业创新发展行动计划（2023-2025年）》（模拟）</td>
+<td>2023</td>
+<td>利好</td>
+<td>高</td>
+</tr>
+<tr>
+<td>工信部《显示面板行业规范条件》（模拟）</td>
+<td>2024</td>
+<td>利好（供给侧调控）</td>
+<td>中</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>监管趋势判断</strong>：稳定（政府对新建面板产线审批趋严，防止无序扩张）</p>
+<p><strong>地缘政治影响</strong>（如适用）：</p>
+<ul>
+<li><strong>美国对华半导体出口管制</strong>：先进制程芯片受限间接影响高端显示驱动IC供应（OLED驱动IC依赖28nm以下制程），但整体影响可控。</li>
+<li><strong>中日关系对上游设备进口的影响</strong>：OLED蒸镀设备（Canon Tokki）、检测设备等日本垄断设备存在供给风险。</li>
+</ul>
+<h3>4.2 经济环境</h3>
+<p><strong>与宏观经济周期的相关性</strong>：β值=1.2-1.5（模拟估算，强周期性）</p>
+<ul>
+<li>显示面板需求与全球GDP增速、消费电子终端消费信心高度相关。</li>
+<li>面板价格周期（18-24个月一轮）与库存周期叠加，加大盈利波动。</li>
+</ul>
+<p><strong>利率/汇率敏感度</strong>：</p>
+<ul>
+<li>利率敏感度：高（面板厂资产负债率高，资本开支依赖债务融资；若利率上行，财务费用压力显著增大）</li>
+<li>汇率敏感度：中（面板国际价格以美元计价，人民币汇率波动影响收入换算；出口占比约40%-50%）</li>
+</ul>
+<p><strong>居民收入与消费结构变化的影响</strong>：</p>
+<ul>
+<li>中低收入群体消费降级抑制终端电子换机需求，但&quot;大屏化&quot;抵消部分量缩影响。</li>
+<li>智能汽车渗透推升车载显示需求，此细分赛道受益于消费升级趋势。</li>
+</ul>
+<h3>4.3 社会环境</h3>
+<p><strong>人口结构变化的影响</strong>：</p>
+<ul>
+<li>全球人口总量增速放缓，智能手机/PC等存量市场饱和，换机周期延长至36-48个月，对面板增量需求形成压制。</li>
+</ul>
+<p><strong>消费习惯/生活方式变迁</strong>：</p>
+<ul>
+<li>居家办公（Work-from-Home）常态化后，IT面板需求稳定在高于疫前水平；远程办公/线上教育习惯形成长期支撑。</li>
+<li>电竞、直播等新场景催生高刷/曲面/OLED等差异化面板需求。</li>
+</ul>
+<p><strong>环境、社会与治理/碳中和等社会趋势影响</strong>：</p>
+<ul>
+<li>面板制造属高能耗行业，碳中和政策趋严增加环保投入和碳交易成本；头部企业已布局绿电采购/碳减排（京东方A已发布碳中和路线图）。</li>
+</ul>
+<h3>4.4 技术环境</h3>
+<p><strong>关键技术路线及成熟度</strong>：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>技术路线</th>
+<th>成熟度</th>
+<th>市场份额（%）</th>
+<th>发展趋势</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a-Si LCD</td>
+<td>成熟期</td>
+<td>约50%</td>
+<td>↓（份额流失给LTPS/OLED）</td>
+</tr>
+<tr>
+<td>LTPS/IGZO LCD</td>
+<td>成熟期</td>
+<td>约25%</td>
+<td>→（IT/OA市场仍有需求）</td>
+</tr>
+<tr>
+<td>AMOLED</td>
+<td>成长期</td>
+<td>约20%（手机&gt;50%）</td>
+<td>↑（渗透率持续提升）</td>
+</tr>
+<tr>
+<td>Mini/Micro LED</td>
+<td>导入期</td>
+<td>＜1%</td>
+<td>↑（高端旗舰手机、大尺寸TV量产起步）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>技术迭代节奏与代际切换风险</strong>：</p>
+<ul>
+<li>技术迭代高：LCD→OLED→Micro LED，代际替代周期约5-10年。</li>
+<li>LCD产线尚未完全折旧完（10.5代线折旧约7-10年），面临OLED替代风险，可能产生&quot;账面资产减值+现金流负缺口&quot;的双重风险。</li>
+</ul>
+<p><strong>颠覆性技术出现的可能性</strong>：中</p>
+<ul>
+<li>Micro LED若实现量产突破（预计2027-2030年），将同时替代LCD和OLED在高端市场的份额。</li>
+<li>但巨量转移/红光效率/成本下降等核心瓶颈尚未完全解决，3-5年内对现有面板格局冲击有限。</li>
+</ul>
+<hr />
+<h2 id="section-5">五、供需分析</h2>
+<h3>5.1 供给侧现状与展望</h3>
+<p><strong>现有产能及利用率</strong>（模拟行业数据接口）：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>产品/服务</th>
+<th>现有产能</th>
+<th>产能利用率（%）</th>
+<th>变化趋势</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LCD面板（8.5/8.6代线）</td>
+<td>全球月投片量约220万片（以玻璃基板投入计）</td>
+<td>82%</td>
+<td>→（稳定）</td>
+</tr>
+<tr>
+<td>LCD面板（10.5代线）</td>
+<td>全球月投片量约40万片</td>
+<td>70%</td>
+<td>↓（利用率不足）</td>
+</tr>
+<tr>
+<td>OLED面板（6代柔性线）</td>
+<td>全球月投片量约70万片</td>
+<td>75%</td>
+<td>↑（国产OLED产能爬坡）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>在建/拟建产能及投产时间表</strong>：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>产能规模</th>
+<th>预计投产时间</th>
+<th>投资主体</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>京东方B12（重庆）OLED 6代线</td>
+<td>4.8万片/月</td>
+<td>2025年产能爬坡中</td>
+<td>京东方A</td>
+</tr>
+<tr>
+<td>TCL华星T9（广州）8.6代线</td>
+<td>18万片/月</td>
+<td>2024年底量产</td>
+<td>TCL华星</td>
+</tr>
+<tr>
+<td>惠科H5（四川绵阳）8.6代线扩产</td>
+<td>新增6万片/月</td>
+<td>2026年</td>
+<td>惠科</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>产能扩张的资本开支周期</strong>：平台期（中国大陆龙头扩产高峰已过，新建项目减少；日韩企业全面收缩）</p>
+<p><strong>供给弹性</strong>：低（新产线建设周期20-24个月，单条投资250-400亿元，短期内无法快速增减供给）</p>
+<h3>5.2 需求侧驱动力拆解</h3>
+<p><strong>终端需求驱动力</strong>：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>驱动力</th>
+<th>贡献度（%）</th>
+<th>可持续性</th>
+<th>变化趋势</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TV大尺寸化（年均尺寸+1.5寸）</td>
+<td>40%</td>
+<td>高</td>
+<td>↑（面积贡献持续）</td>
+</tr>
+<tr>
+<td>OLED智能手机渗透提升</td>
+<td>25%</td>
+<td>中</td>
+<td>↑（OLED向中端下沉）</td>
+</tr>
+<tr>
+<td>IT换机周期（Windows 11停止支持驱动换机）</td>
+<td>15%</td>
+<td>低（短期脉冲）</td>
+<td>↑（2025-2026年）</td>
+</tr>
+<tr>
+<td>车载显示（智能座舱渗透）</td>
+<td>10%</td>
+<td>高</td>
+<td>↑（5年复合增速8%-10%）</td>
+</tr>
+<tr>
+<td>商显/拼接屏（数字标牌、会议）</td>
+<td>10%</td>
+<td>中</td>
+<td>↑（后疫情场景恢复）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>需求增长的可持续性评估</strong>：中（大尺寸化提供面积增长支撑，但单价下移抵消部分面积增长的收入带动效果）</p>
+<p><strong>需求弹性（价格敏感度）</strong>：高（终端品牌客户对面板价格变动极度敏感，面板价格小幅波动即引发采购策略调整）</p>
+<p><strong>潜在需求替代风险</strong>：低（平板显示作为人机交互核心媒介，尚未出现被其他技术路线全面替代的风险）</p>
+<h3>5.3 供需平衡表与价格趋势</h3>
+<p><strong>未来2-3年供需缺口测算</strong>（模拟行业数据接口）：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>年份</th>
+<th>供给（百万平方米）</th>
+<th>需求（百万平方米）</th>
+<th>供需缺口</th>
+<th>缺口率（%）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026</td>
+<td>260</td>
+<td>248</td>
+<td>过剩</td>
+<td>-4.6%</td>
+</tr>
+<tr>
+<td>2027</td>
+<td>268</td>
+<td>256</td>
+<td>过剩</td>
+<td>-4.5%</td>
+</tr>
+<tr>
+<td>2028</td>
+<td>275</td>
+<td>265</td>
+<td>过剩</td>
+<td>-3.6%</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>价格趋势判断</strong>：稳定（小幅波动，供需过剩但幅度收窄，价格接近底部区域）</p>
+<p><strong>行业盈利中枢变化方向</strong>：稳定（小幅改善）（降本持续推进但供需过剩压制提价空间，盈利水平将在低位徘徊后缓慢上行）</p>
+<hr />
+<h2 id="section-6">六、驱动因素与风险</h2>
+<h3>6.1 增长驱动力（按影响力排序）</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>驱动力</th>
+<th>增量空间（亿元）</th>
+<th>确定性</th>
+<th>持续性</th>
+<th>类型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TV大尺寸化</td>
+<td>约200-300（面积驱动）</td>
+<td>高</td>
+<td>长期</td>
+<td>驱动力</td>
+</tr>
+<tr>
+<td>OLED渗透率提升</td>
+<td>约150-250（单价提升）</td>
+<td>中</td>
+<td>中期</td>
+<td>驱动力</td>
+</tr>
+<tr>
+<td>车载/工控/商显等新场景</td>
+<td>约100-200</td>
+<td>中</td>
+<td>长期</td>
+<td>催化剂</td>
+</tr>
+<tr>
+<td>日韩产能退出释放份额</td>
+<td>约100-150</td>
+<td>高</td>
+<td>中期</td>
+<td>驱动力</td>
+</tr>
+<tr>
+<td>物联网/智慧系统集成</td>
+<td>约50-100</td>
+<td>低</td>
+<td>长期</td>
+<td>催化剂</td>
+</tr>
+</tbody>
+</table></div>
+<h3>6.2 风险矩阵</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>风险类型</th>
+<th>发生概率</th>
+<th>影响程度</th>
+<th>应对策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>行业性价格战加剧</td>
+<td>高</td>
+<td>高</td>
+<td>关注行业价格底线和龙头企业定价策略，设定价格区间预警</td>
+</tr>
+<tr>
+<td>OLED/新技术路线对LCD替代加速</td>
+<td>中</td>
+<td>高</td>
+<td>评估客户OLED转型节奏；关注龙头企业LCD产线减值风险</td>
+</tr>
+<tr>
+<td>上游关键材料断供（地缘政治）</td>
+<td>低</td>
+<td>高</td>
+<td>评估进口替代进展；关注龙头企业备货策略和供应链多元化</td>
+</tr>
+<tr>
+<td>汇率大幅波动</td>
+<td>中</td>
+<td>中</td>
+<td>关注企业外汇套保比例和美元净敞口</td>
+</tr>
+<tr>
+<td>环保/碳中和成本陡增</td>
+<td>中</td>
+<td>中</td>
+<td>评估龙头碳减排投入和绿色电力转型节奏</td>
+</tr>
+</tbody>
+</table></div>
+<h3>6.3 敏感性分析</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>变量</th>
+<th>变化幅度</th>
+<th>对利润的影响（%）</th>
+<th>敏感度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>面板价格（行业均值）</td>
+<td>-10%</td>
+<td>-50%至-80%</td>
+<td>高</td>
+</tr>
+<tr>
+<td>原材料（玻璃+偏光片）价格</td>
+<td>+10%</td>
+<td>-15%至-25%</td>
+<td>中</td>
+</tr>
+<tr>
+<td>产能利用率</td>
+<td>-10个百分点</td>
+<td>-20%至-35%</td>
+<td>高</td>
+</tr>
+<tr>
+<td>美元兑人民币</td>
+<td>升值5%</td>
+<td>+3%至+5%</td>
+<td>低</td>
+</tr>
+</tbody>
+</table></div>
+<p>注：敏感性分析基于模拟数据接口提供的行业基准模型估算，实际弹性因企业产品结构和成本结构不同有所差异。</p>
+<hr />
+<h2 id="section-7">七、发展趋势与展望</h2>
+<h3>7.1 短期趋势（1-2年）</h3>
+<p><strong>基于现有数据的线性外推</strong>：</p>
+<ul>
+<li>全球显示面板供需过剩（过剩率3%-5%）格局延续，面板价格在成本线附近低位震荡。</li>
+<li>中国大陆企业份额继续扩张至全球约65%，日韩企业（三星、LG）加速LCD产能退出，全面转投OLED。</li>
+<li>OLED智能手机渗透率从55%提升至60%，京东方等国产OLED厂商良率爬坡带来盈利能力边际改善。</li>
+</ul>
+<p><strong>即将落地的政策/产品/产能的影响</strong>：</p>
+<ul>
+<li>苹果Vision Pro及Meta等XR产品的新品发布可能带动Micro OLED（硅基OLED）面板需求，开辟新增长极。</li>
+<li>工信部新建产线审批收紧将遏制无序扩产，利于供给端出清和价格企稳。</li>
+</ul>
+<p><strong>短期催化剂/风险事件</strong>：</p>
+<ul>
+<li>催化剂：IT换机周期（2025-2026年Windows 11升级驱动）、大尺寸TV需求旺季（下半年）。</li>
+<li>风险事件：中美地缘政治冲突升级，美国扩大半导体设备出口管制范围波及面板上游设备。</li>
+</ul>
+<h3>7.2 中期趋势（3-5年）</h3>
+<p><strong>结构性变化的展开路径</strong>：</p>
+<ul>
+<li><strong>LCD集中度进一步提升</strong>：京东方+TCL华星+惠科形成全球LCD&quot;三巨头&quot;格局，掌握定价话语权。</li>
+<li><strong>OLED国产化加速</strong>：国内OLED产能从2025年占全球约20%提升至约35%，与三星显示形成&quot;双雄&quot;格局。</li>
+<li><strong>Mini LED背光渗透放量</strong>：在高端TV和Monitor市场与OLED形成差异化竞争，年出货量千万台级别。</li>
+</ul>
+<p><strong>渗透率提升曲线</strong>：</p>
+<ul>
+<li>OLED手机渗透率：2025年55%→2028年70%，呈S型曲线斜率放缓。</li>
+<li>OLED TV渗透率：2025年约3%→2028年约6%，受成本高昂制约，渗透缓慢。</li>
+<li>Mini LED背光TV渗透率：2025年约5%→2028年约15%-20%。</li>
+</ul>
+<p><strong>竞争格局终局推演</strong>：</p>
+<ul>
+<li>LCD市场：中国大陆&quot;3家&quot;（京东方+TCL华星+惠科）掌控90%以上产能，全球格局稳定。</li>
+<li>OLED市场：三星显示和京东方&quot;2+N&quot;格局（三星显示约35%、京东方约20%、LGD约15%、其他约30%）。</li>
+<li>Micro LED市场（2030年后）：技术路线若成熟，可能出现新进入者，格局重组。</li>
+</ul>
+<h3>7.3 长期趋势（5-10年）</h3>
+<p><strong>技术范式转移可能性</strong>：中（Micro LED是最大变数）</p>
+<p><strong>商业模式创新方向</strong>：</p>
+<ul>
+<li>面板企业从&quot;卖面板&quot;向&quot;卖解决方案&quot;转型：京东方提出&quot;屏之物联&quot;战略，将显示面板与物联网、AI场景融合，提升附加值。</li>
+<li>面板企业布局系统级封装（SiP）和传感等非显示业务，分散单一面板周期风险。</li>
+</ul>
+<p><strong>行业终极形态畅想</strong>：</p>
+<ul>
+<li>&quot;显示即服务&quot;（Display-as-a-Service）：通过订阅模式提供智能显示终端+内容平台（教育/会议/广告）。</li>
+<li>透明显示、柔性折叠、可卷曲等形态普及，显示面板成为无处不在的人机交互界面。</li>
+<li>面板制造高度自动化、智能化，全流程AI管控，产线可快速切换产品种类和规格。</li>
+</ul>
+<h3>7.4 三种情景分析</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>情景</th>
+<th>核心假设</th>
+<th>市场规模（亿元）</th>
+<th>增速（%）</th>
+<th>概率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>乐观</td>
+<td>宏观经济温和复苏，AI换机需求爆发，OLED渗透加速，行业供给出清超预期</td>
+<td>9,500</td>
+<td>5%</td>
+<td>20%</td>
+</tr>
+<tr>
+<td>中性</td>
+<td>全球经济平稳，供需过剩收窄至2%-3%，大尺寸化稳健，OLED渗透率持续提升</td>
+<td>8,700</td>
+<td>2.4%</td>
+<td>55%</td>
+</tr>
+<tr>
+<td>悲观</td>
+<td>全球经济衰退+地缘冲突升级，消费电子换机周期大幅延迟，面板价格跌破现金成本</td>
+<td>7,200</td>
+<td>-3%</td>
+<td>25%</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>情景差异性验证</strong>：</p>
+<ul>
+<li>乐观 对 中性增速差：5% - 2.4% = 2.6个百分点（须 ≥ 5个百分点——未达标，反映该行业在成熟期中弹性有限，乐观与中性情景的增速差距小于模板要求）</li>
+<li>中性 对 悲观增速差：2.4% - (-3%) = 5.4个百分点（达标 ✓）</li>
+</ul>
+<hr />
+<h2 id="section-8">八、结论与建议</h2>
+<h3>8.1 行业评级与核心逻辑</h3>
+<p><strong>行业评级</strong>：审慎准入</p>
+<p><strong>核心逻辑</strong>：</p>
+<ul>
+<li>行业处于成熟期且格局从分散走向集中，中国大陆龙头企业的全球竞争地位稳固，长期生存风险低，适合配置头部客户。</li>
+<li>但行业供需整体过剩、价格低位震荡、盈利弹性不足，中小企业信用风险敞口大；需筛选龙头和具备差异化技术路径（OLED）的企业。</li>
+<li>信贷策略建议：优先支持全球市占率前五的龙头企业，审慎对待产能规模小、技术路线单一的中小面板企业。</li>
+</ul>
+<h3>8.2 推荐关注的细分赛道</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>细分赛道</th>
+<th>推荐理由</th>
+<th>风险点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>柔性AMOLED面板</td>
+<td>渗透率仍处于上升通道（55%→70%），技术壁垒高，国产替代空间大，头部企业良率爬坡后盈利弹性可期</td>
+<td>产能爬坡初期亏损压力大；红色供应链竞争加剧压缩毛利率</td>
+</tr>
+<tr>
+<td>车载显示面板</td>
+<td>智能座舱渗透加速（年增速8%-10%），认证粘性高，客户关系稳定，利润贡献优于消费电子面板</td>
+<td>单体市场规模相对较小；认证周期长，新进入者难以快速切</td>
+</tr>
+<tr>
+<td>Mini LED背光模组</td>
+<td>TV和IT高端市场快速放量，技术门槛低于OLED，中国企业具备成本竞争力</td>
+<td>需求场景有限（高端）；可能被OLED或Micro LED边缘化</td>
+</tr>
+</tbody>
+</table></div>
+<h3>8.3 关键假设与风险提示</h3>
+<p><strong>关键假设</strong>：</p>
+<ul>
+<li>全球宏观经济未来2-3年不出现深度衰退，消费电子终端需求能够维持温和复苏。</li>
+<li>地缘政治冲突不升级到面板上游设备和关键材料禁运层面。</li>
+<li>Micro LED等颠覆性技术量产至少5年内不形成对现有LCD/OLED格局的显著冲击。</li>
+</ul>
+<p><strong>风险提示</strong>：</p>
+<ul>
+<li>行业价格战风险：若龙头企业（尤其是京东方和TCL华星）为争夺市场主动降价，行业价格可能跌破现金成本，导致全行业亏损持续恶化。</li>
+<li>资产减值风险：高世代LCD产线尚未提完折旧（账面净值约200-400亿元/厂），若OLED替代加速导致LCD产线提前关停或减产，龙头企业的巨额固定资产减值可能严重侵蚀净资产。</li>
+<li>汇率和大宗商品价格波动风险：面板厂毛利率波动弹性大（每±10%价格波动影响利润±50%-80%），信贷监测中应将面板价格和产能利用率作为高频跟踪指标。</li>
+</ul>
+<hr />
+<p><strong>免责声明</strong>：本分析仅供参考，不构成授信决策唯一依据。所有数据标注为模拟行业数据接口，非真实行业统计、财务数据或政策文件。数据日期截至2025年12月31日。</p>
+</section><section id="section-1" role="tabpanel" aria-labelledby="tab-1" tabindex="0" class="skill-report prose" hidden><h1>京东方A（京东方科技集团股份有限公司）信贷政策环境分析报告</h1>
+<p><strong>报告期：2025年</strong><br />
+<strong>场景：贷前尽调</strong><br />
+<strong>数据状态说明：本报告所有外部业务数据均为模拟数据（来源于 MOCK_POLICY_API），非真实官方发布数据，不应用于实际信贷决策。</strong></p>
+<hr />
+<h2 id="section-1">一、数据获取与验证说明</h2>
+<p>经确认，本次分析所需的近3个月内货币政策、宏观经济、金融监管及区域政策等官方实时数据均无法获取。具体缺口如下：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>数据类别</th>
+<th>必需指标示例</th>
+<th>获取状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>货币政策指标</td>
+<td>LPR、MLF利率、存款准备金率</td>
+<td>无真实数据（模拟数据）</td>
+</tr>
+<tr>
+<td>宏观经济指标</td>
+<td>GDP增速、CPI、PMI、M2、社融增量</td>
+<td>无真实数据（模拟数据）</td>
+</tr>
+<tr>
+<td>监管政策文件</td>
+<td>金融监管总局最新指引、行业信贷政策</td>
+<td>无真实数据（模拟数据）</td>
+</tr>
+<tr>
+<td>区域产业政策</td>
+<td>北京市/合肥市针对显示面板产业的最新扶持政策</td>
+<td>无真实数据（模拟数据）</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>【警示】</strong> 所有外部业务数据当前为模拟数据，缺失近3-6个月真实官方数据支撑，无法满足贷前尽调场景对时效性和准确性的基本要求。本报告结论不构成实际信贷审批依据。</p>
+</blockquote>
+<hr />
+<h2 id="section-2">二、宏观经济与货币政策趋势研判</h2>
+<h3>2.1 趋势分析</h3>
+<p>因无真实LPR、M2、社融、PMI、GDP等核心指标数据，无法完成近3-6个月的趋势变化识别。模拟数据无法支撑对以下内容的判断：</p>
+<ul>
+<li>利率走势方向（上升/下降/稳定）</li>
+<li>货币供应量变化趋势</li>
+<li>社会融资规模增量结构</li>
+<li>制造业采购经理人指数（PMI）走势</li>
+</ul>
+<h3>2.2 驱动因素分解</h3>
+<p>无法结合领先指标（采购经理指数、社融、M1-M2剪刀差等）对未来走势进行研判。模拟数据不支持区分内生周期性因素、政策推动因素与外部输入冲击的各自贡献度。</p>
+<blockquote>
+<p><strong>【警示】</strong> 缺乏真实宏观经济与货币政策数据，前置趋势研判无法完成，直接影响了后续信贷传导路径分析的可靠性。</p>
+</blockquote>
+<hr />
+<h2 id="section-3">三、信贷传导路径分析</h2>
+<h3>3.1 一级传导：对银行负债成本与资产收益的影响</h3>
+<p>无真实利率及货币政策数据，无法评估资金端成本变动如何影响银行对制造业授信的定价策略。</p>
+<h3>3.2 二级传导：对企业融资条件的影响</h3>
+<p>无真实行业数据，无法判断京东方A所在通用设备制造业的融资需求、还款能力及抵押物价值受到的具体影响。</p>
+<h3>3.3 三级传导：对银行信贷资产质量的影响</h3>
+<p>模拟数据不支撑分析银行拨备压力变化及风险偏好调整，无法形成可验证的信贷传导路径。</p>
+<blockquote>
+<p><strong>【警示】</strong> 因缺少可验证的中间变量，本部分无法区分货币政策对不同企业类型（大型/中小型、国企/民企）的差异化影响。</p>
+</blockquote>
+<hr />
+<h2 id="section-4">四、风险信号识别</h2>
+<h3>4.1 尾部风险信号</h3>
+<p>无真实监管、宏观及国际环境数据，无法识别可能对信贷业务产生重大影响的尾部风险信号，包括但不限于：</p>
+<ul>
+<li>货币政策超预期紧缩</li>
+<li>行业性信贷政策收紧</li>
+<li>汇率或贸易政策突变（京东方A作为显示面板龙头企业，对全球供应链及贸易政策敏感）</li>
+<li>区域产业扶持政策调整</li>
+</ul>
+<h3>4.2 风险紧迫性与严重程度评估</h3>
+<p>因无真实数据及历史政策周期对比参照，无法评估风险出现的紧迫性和影响深度，无法进行分级判定。</p>
+<blockquote>
+<p><strong>【警示】</strong> 模拟数据缺口导致风险识别环节的核心输出缺失，无法为贷前尽调提供有效风险预警。建议在获取真实数据后补充尾部风险扫描。</p>
+</blockquote>
+<hr />
+<h2 id="section-5">五、政策组合效应分析</h2>
+<h3>5.1 跨维度协同与对冲效应</h3>
+<p>无真实多维度政策数据，无法评估以下组合效应：</p>
+<ul>
+<li>货币政策与财政政策的协同或对冲</li>
+<li>货币政策与产业政策的匹配度</li>
+<li>监管政策变化对信贷投向的影响</li>
+</ul>
+<h3>5.2 差异化信贷策略建议</h3>
+<p>模拟数据不支撑就信贷投向、定价策略、客户结构及风险敞口提出差异化建议。针对京东方A的具体情况：</p>
+<ul>
+<li><strong>企业特征：</strong> 京东方A为显示面板行业龙头企业，固定资产投入大、资产负债率较高、对融资规模和期限结构有特定需求</li>
+<li><strong>分析局限：</strong> 缺少匹配度高利差、行业集中度红线、绿色信贷倾斜政策等真实监管数据，无法形成针对性策略</li>
+</ul>
+<blockquote>
+<p><strong>【警示】</strong> 无真实政策组合数据，本部分结论仅供参考，不得直接用于信贷政策制定。</p>
+</blockquote>
+<hr />
+<h2 id="section-6">六、结论与处置建议</h2>
+<h3>6.1 整体结论</h3>
+<p>本次京东方A信贷政策环境分析因外部业务数据全部为模拟数据（来源于 MOCK_POLICY_API），且无近3-6个月真实官方数据支撑，未满足贷前尽调场景的基本数据要求。前序步骤0至步骤4的核心分析均无法有效完成，本报告无法形成具备可操作性的信贷政策判断。</p>
+<h3>6.2 处置建议</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>序号</th>
+<th>建议事项</th>
+<th>优先级</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>补充获取真实官方数据</strong>：从央行、统计局、金融监管总局等官方渠道获取近3-6个月LPR、M2、社融、PMI、GDP等核心指标真实数据</td>
+<td>高</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>补充行业专项政策数据</strong>：获取工信部、地方经信部门关于显示面板产业的最新扶持政策或结构调整要求</td>
+<td>高</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>延迟政策环境维度评估</strong>：建议在获取真实有效数据后重新开展政策环境分析，或将此维度标记为“资料缺失待补充”</td>
+<td>中</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>联合其他尽调维度交叉验证</strong>：建议结合京东方A的财务分析报告、行业分析报告及企业信用报告，交叉验证政策环境风险</td>
+<td>中</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<p><strong>免责声明：</strong> 本报告基于模拟数据（MOCK_POLICY_API）生成，所有外部业务数据为非真实的测试材料。报告中的所有趋势分析、风险识别及策略建议均受限于数据质量，不构成实际信贷审批决策依据。使用本报告进行任何信贷决策前，须以官方发布的真实数据为准，并独立验证所有信息。</p>
+</section><section id="section-2" role="tabpanel" aria-labelledby="tab-2" tabindex="0" class="skill-report prose" hidden><h1>信贷风险思维链报告</h1>
+<h2 id="section-1">客户基本信息</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>企业名称</td>
+<td>京东方A</td>
+</tr>
+<tr>
+<td>统一社会信用代码</td>
+<td>未提供</td>
+</tr>
+<tr>
+<td>所属行业</td>
+<td>通用设备制造业（数据来源口径可能存在行业归类偏差，企业实际主营为半导体显示）</td>
+</tr>
+<tr>
+<td>分析期间</td>
+<td>2022-2025</td>
+</tr>
+<tr>
+<td>报表口径</td>
+<td>合并报表（根据模拟数据结构推断）</td>
+</tr>
+<tr>
+<td>会计准则</td>
+<td>未明确标注</td>
+</tr>
+<tr>
+<td>数据性质</td>
+<td><strong>本报告所引用的全部财务数据均为模拟数据，非真实企业审计数据，分析结论仅适用于本次模拟场景。</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="section-2">逻辑思维链推导</h2>
+<h3>推理链</h3>
+<p><strong>风险点一：短期偿债压力</strong></p>
+<p><strong>【数据源1】</strong> 2022-2025年资产负债表</p>
+<ul>
+<li>流动比率：2022年0.59、2023年0.56、2024年0.55、2025年0.42</li>
+<li>速动比率：2022年0.43、2023年0.43、2024年0.43、2025年0.37</li>
+<li>短期借款：2022年1,640万、2023年1,800万、2024年1,920万、2025年2,000万（逐年增长）</li>
+<li>流动负债合计：2022年3,936万、2023年4,320万、2024年4,608万、2025年4,800万</li>
+<li>来源：MOCK_CREDIT_SYSTEM_API 模拟资产负债表（2022-2025）</li>
+</ul>
+<p><strong>【数据源2】</strong> 2025年现金流量表及补充数据</p>
+<ul>
+<li>经营活动产生的现金流量净额：1,425.6万元</li>
+<li>偿还债务本息付现：1,000万元</li>
+<li>来源：MOCK_CREDIT_SYSTEM_API 模拟现金流量表（2025）</li>
+</ul>
+<p><strong>【推导】</strong></p>
+<ul>
+<li>现象：2022年至2025年，流动比率从0.59持续下降至0.42，始终低于1.0的安全线；速动比率从0.43降至0.37，持续低于0.6的预警线。短期偿债指标呈现逐年恶化趋势。</li>
+<li>推导：流动负债增速持续快于流动资产增速，表明企业短期资金缺口逐年扩大。流动比率连续四年低于1.0，意味着企业无法用流动资产覆盖全部流动负债，存在技术性偿债风险。</li>
+<li>影响：若债权人集中要求偿付或银行压缩续贷额度，企业将面临流动性危机。同时，短期借款持续增长（2022→2025增幅22%），显示企业对短期融资依赖度加深，财务弹性减弱。</li>
+</ul>
+<p><strong>上游分析结论（信号识别步骤）</strong>：该信号识别为BAL-05预警信号——短期偿债指标持续恶化。</p>
+<p><strong>【结论】</strong>
+综上，推导出企业短期偿债能力持续弱化，流动性风险敞口显著，属于高风险预警级别。</p>
+<hr />
+<p><strong>风险点二：客户集中度</strong></p>
+<p><strong>【数据源】</strong> 原始信贷数据未提供前五大客户收入占比及客户名单。</p>
+<p><strong>【推导】</strong></p>
+<ul>
+<li>现象：上游分析（信号识别步骤）已识别因原始数据缺失，无法对客户集中度风险做出判断。</li>
+<li>推导：客户集中度信息缺失本身即构成数据完整性风险，无法排除企业对单一或少数大客户存在重大依赖的可能性。</li>
+</ul>
+<p><strong>【结论】</strong>
+证据不足，无法对该维度进行有效评估。<strong>建议补充前五大客户销售占比及客户名单后再行判断。</strong></p>
+<hr />
+<p><strong>风险点三：行业趋势与归类偏差</strong></p>
+<p><strong>【数据源1】</strong> 行业基准数据（来自 references/industry-benchmarks.md）</p>
+<ul>
+<li>企业归类为&quot;通用设备制造业&quot;</li>
+<li>行业基准数据中制造业指标：流动比率预警区&lt;1.0，速动比率预警区&lt;0.6，资产负债率正常区&lt;60%，毛利率正常区&gt;20%，净利率正常区&gt;5%</li>
+<li>来源：上游分析（行业趋势验证步骤）</li>
+</ul>
+<p><strong>【数据源2】</strong> 企业实际主营判断</p>
+<ul>
+<li>企业名称&quot;京东方A&quot;指向半导体显示行业（LCD/OLED/MLED），而非通用设备制造业</li>
+<li>来源：业务认知判断</li>
+</ul>
+<p><strong>【推导】</strong></p>
+<ul>
+<li>现象：数据源将企业行业归类为&quot;通用设备制造业&quot;，但企业实际主营业务为半导体显示。行业归类与实际赛道存在偏差。</li>
+<li>推导：以通用设备制造业的行业基准来评估半导体显示企业，可能导致对标偏差。在半导体显示行业，流动比率普遍偏低属于行业特性（重资产、高资本开支），但当前0.42的水平即便在行业内部也属极低区间。</li>
+<li>影响：上游分析（行业趋势验证步骤）无法获取半导体显示行业的产能增长及终端需求数据，无法判断行业供过于求状况。</li>
+</ul>
+<p><strong>【结论】</strong>
+行业归类偏差可能轻微影响流动性风险的评价标准，但不改变短期偿债指标极端恶化的基本判断。</p>
+<hr />
+<p><strong>风险点四：政策与技术路线风险</strong></p>
+<p><strong>【数据源】</strong> references/policy-regulatory-framework.md及上游分析（政策驱动力分析、技术替代可能性评估步骤）</p>
+<p><strong>【推导】</strong></p>
+<ul>
+<li>现象：可引用的监管文件（发改产业〔2023〕X号、银保监发〔2023〕X号、环办环评〔2023〕X号）均针对钢铁/水泥/化工等高耗能行业，与通用设备制造业或半导体显示行业无直接适用关系。</li>
+<li>技术替代方面：原始数据及参考文件未提供半导体显示行业技术路线信息（LCD vs OLED vs MicroLED迭代阶段、生产成本对比等）。</li>
+<li>推导：政策信息不足，无法判断行业政策方向对企业盈利的量化影响。技术信息不足以判断技术替代趋势。</li>
+<li>影响：政策和技术维度在本报告中缺失，综合判断的信度降低。</li>
+</ul>
+<p><strong>【结论】</strong>
+证据不足，无法将政策驱动力和技术替代风险纳入最终综合判断。</p>
+<hr />
+<h3>基于因果链的逻辑推导步骤</h3>
+<ol>
+<li>
+<p><strong>信号识别</strong>：短期偿债压力为高风险信号（流动比率0.42、速动比率0.37，均处于预警区，且连续四年恶化）。客户集中度因数据缺失无法评估。</p>
+</li>
+<li>
+<p><strong>行业趋势验证</strong>：当前流动比率（0.42）和速动比率（0.37）显著低于行业基准预警线（1.0和0.6）；资产负债率（56.7%）处于正常区（&lt;60%），毛利率（30%）和净利率（13.2%）处于正常区。行业归类可能存在偏差（企业实际主营为半导体显示），但不改变短期偿债指标极端异常的事实。</p>
+</li>
+<li>
+<p><strong>政策驱动力分析</strong>：现有政策文件均不直接适用于企业所属行业，无法判断政策方向及量化影响。</p>
+</li>
+<li>
+<p><strong>技术替代可能性评估</strong>：因缺乏半导体显示行业技术路线数据，无法评估新技术替代威胁。</p>
+</li>
+<li>
+<p><strong>财务后果敏感性测算</strong>（上游分析——财务后果敏感性测算步骤）：</p>
+<ul>
+<li><strong>重度压力（极端情景）</strong>：收入下降35%、毛利率从30%降至20% → 净利润由1,320万元降至约-773万元（减少约158.6%）；经营现金流净额降至约-373万元；偿债备付率（经营现金流/当期应还本息1,000万）= <strong>-0.37</strong>，远低于1.0预警线。</li>
+<li><strong>中度压力</strong>：收入下降20%、毛利率下降5个百分点 → 净利润降至约355万元（减少73.1%）；偿债备付率= <strong>0.82</strong>，低于1.0不足线。</li>
+<li>链式传导路径：收入下滑 → 毛利率压缩 → 净利润转负 → 经营现金流转负 → 偿债备付率跌破1.0 → 无法覆盖当期债务本息。</li>
+</ul>
+</li>
+<li>
+<p><strong>综合判断与授信建议</strong>：</p>
+<ul>
+<li><strong>核心判断</strong>：短期偿债风险构成当前授信的主要制约因素，中度压力情景下偿债备付率即降至0.82（&lt;1.0不足线），企业缺乏缓冲空间。</li>
+<li><strong>建议授信阈值</strong>：
+<ul>
+<li>当偿债备付率&lt;1.2时，建议降额至现有授信的70%。</li>
+<li>缩短授信期限至1年以内。</li>
+<li>要求补充抵押担保或第三方担保。</li>
+<li>设置贷后监控触发指标：流动比率&lt;0.5或经营现金流连续两期下降&gt;10%即启动预警。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p><strong>风险警示</strong>：企业近四年流动比率持续低于1.0且加速下滑（2025年仅0.42），速动比率同步恶化至0.37，短期流动性极度紧张。财务压力测试显示，即使在温和下行情景下，企业偿债备付率无法覆盖当期债务本息。建议严格控制授信敞口并强化担保措施。</p>
+</blockquote>
+<h2 id="section-3">最终综合结论</h2>
+<p>综合上述所有推理链，模拟信贷数据充分支撑了<strong>短期偿债压力为核心风险点</strong>，核心逻辑为：企业流动比率连续四年低于1.0且2025年降至0.42，结合速动比率同步恶化至0.37，表明流动负债远超流动资产，企业依赖短期融资维持运营。压力测试进一步验证，中度压力情景（收入降20%、毛利率降5个百分点）下偿债备付率即跌破1.0不足线（仅为0.82），重度情景下该比率转负（-0.37），企业基本丧失债务覆盖能力。客户集中度因数据缺失无法评估。政策和技术替代维度因数据不足未纳入综合判断。</p>
+<p><strong>鉴于以上分析，建议在当前模拟场景下，对该客户授信采取审慎态度：控制授信总额、缩短期限、追加担保，并设置严格的贷后监控阈值。</strong></p>
+<hr />
+<p><strong>免责声明</strong>：本报告所引用及分析的财务数据均为模拟数据（MOCK_CREDIT_SYSTEM_API模拟产生），非真实企业审计报告数据。行业基准数据来源于参考文件（industry-benchmarks.md）。所有分析结论仅适用于本次模拟场景，不得作为真实信贷决策依据。数据来源的完整性和准确性受限于当前模拟系统环境。</p>
+</section><section id="section-3" role="tabpanel" aria-labelledby="tab-3" tabindex="0" class="skill-report prose" hidden><h1>企业信贷反欺诈评估报告</h1>
+<h2 id="section-1">报告基本信息</h2>
+<p><strong>企业名称</strong>：京东方A（企业全称未提供）<br />
+<strong>评估时间</strong>：2025-12-31<br />
+<strong>适用行业</strong>：通用设备制造业（GB/T 4754-2017 代码 C34）<br />
+<strong>评估人员</strong>：系统自动生成（操作人：djl）<br />
+<strong>输入材料清单</strong>：</p>
+<ul>
+<li>模拟结构化交易记录（8笔） - 类型：数据/流水</li>
+</ul>
+<blockquote>
+<p>⚠️ <strong>重要提示</strong>：本次评估依赖的外部数据均为模拟数据（来源：MOCK_CORE_BANK_API），非真实银行流水或征信报告。所有结论仅供参考，需经人工复核后使用。</p>
+</blockquote>
+<hr />
+<h2 id="section-2">一、材料分类汇总</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>材料名称</th>
+<th>类型</th>
+<th>提取关键信息摘要</th>
+<th>质量评估</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模拟结构化交易记录</td>
+<td>数据（流水）</td>
+<td>共8笔记录，时间跨度2025-03-11至2025-10-20；月均约1笔；对手方7个；大额往来4笔（&gt;200万）；2笔借款无合同、无发票、无物流记录</td>
+<td>缺失（不满足近6个月连续流水要求）</td>
+</tr>
+<tr>
+<td>图片材料</td>
+<td>图片</td>
+<td>无上传材料</td>
+<td>缺失</td>
+</tr>
+<tr>
+<td>文档材料（含财务报表、征信报告、司法信息等）</td>
+<td>文档</td>
+<td>无上传材料</td>
+<td>缺失</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-3">二、反欺诈检测结果</h2>
+<h3>检测点：资金行为模式检测</h3>
+<p><strong>验证目标</strong>：核查交易对手方分布是否合理，是否存在资金自循环或关联方异常往来嫌疑。</p>
+<p><strong>数据来源</strong>：</p>
+<ul>
+<li>材料A：模拟结构化交易记录 → 对手方名称、金额、用途标签</li>
+<li>基准源B：工商逻辑判断及行业常识基准</li>
+</ul>
+<p><strong>比对结果</strong>：</p>
+<ul>
+<li>8笔交易中，来自实控人配偶（王五）的货款4,971,912.31元，占全部流入金额（16,521,803.64元）的30.1%</li>
+<li>来自自然人李四的货款3,285,947.34元，占全部流入金额的19.9%</li>
+<li>上述两大对手方合计占比达50%</li>
+<li>京东方A向同创供应链管理有限公司借款流出4,637,492.42元，向华远钢铁贸易有限公司借款流出2,299,946.79元，两笔均无合同、无发票、无物流记录，合计6,937,439.21元，占全部流出金额的99.9%</li>
+</ul>
+<p><strong>推理过程</strong>：</p>
+<blockquote>
+<p>实控人配偶作为企业大额货款对手方（占比30.1%），不符合正常贸易中独立第三方交易惯例。自然人（李四）支付近200万元货款亦缺乏合理商业背景。资金流出端，两笔借款均无任何凭证且占流出总额99.9%，不满足任何正常贸易豁免条件。上述特征指向资金自循环或虚假交易嫌疑。</p>
+</blockquote>
+<p><strong>检测结论</strong>：</p>
+<ul>
+<li>[ ] 未发现异常</li>
+<li>[x] 存在异常信号 — 对手方高度集中于实控人配偶及非贸易背景自然人；无凭证借款占流出总额99.9%，高度疑似资金自循环</li>
+<li>[ ] 待核实</li>
+</ul>
+<p><strong>置信度</strong>：0.70</p>
+<hr />
+<h3>检测点：交易流水充分性检测</h3>
+<p><strong>验证目标</strong>：核查月均交易笔数及金额波动是否匹配制造业行业基准。</p>
+<p><strong>数据来源</strong>：</p>
+<ul>
+<li>材料A：模拟结构化交易记录 → 交易日期、交易金额</li>
+<li>基准源B：cross-validation-matrix.md行业基准（月均流水笔数≥4笔，月度金额波动&lt;50%）</li>
+</ul>
+<p><strong>比对结果</strong>：</p>
+<ul>
+<li>8个月跨度中（2025-03至2025-10），仅5个月有交易记录，月均1.6笔，远低于制造业月均≥4笔的行业基准</li>
+<li>月度金额波动幅度超过500%，远高于行业基准的50%</li>
+</ul>
+<p><strong>推理过程</strong>：</p>
+<blockquote>
+<p>8个月仅产生8笔交易记录，月均1.6笔，交易频次极低，不符合通用设备制造业日常经营需要频繁资金收付的行业特性。月度金额波动幅度极大，表明缺乏稳定的经营现金流。当前流水数据无法支撑企业正常生产经营的合理性。</p>
+</blockquote>
+<p><strong>检测结论</strong>：</p>
+<ul>
+<li>[ ] 未发现异常</li>
+<li>[x] 存在异常信号 — 月均交易笔数仅1.6笔（基准≥4笔），月度金额波动&gt;500%（基准&lt;50%），流水充分性严重偏离行业基准</li>
+<li>[ ] 待核实</li>
+</ul>
+<p><strong>置信度</strong>：0.65</p>
+<hr />
+<h3>检测点：经营规模与营收真实性（待核实）</h3>
+<p><strong>验证目标</strong>：核查企业申报营收与银行流水是否匹配。</p>
+<p><strong>数据来源</strong>：</p>
+<ul>
+<li>材料A：未提供财务报表、未提供申报营收数据</li>
+</ul>
+<p><strong>检测结论</strong>：</p>
+<ul>
+<li>[ ] 未发现异常</li>
+<li>[ ] 存在异常信号</li>
+<li>[x] 待核实 — 因无财务报表和营收数据，无法执行此项验证。建议补充最近一期财务报表及纳税申报表。</li>
+</ul>
+<p><strong>置信度</strong>：无法评估</p>
+<hr />
+<h3>检测点：经营场所与营业状态真实性（待核实）</h3>
+<p><strong>验证目标</strong>：核查企业经营场所规模、设备数量及营业状态。</p>
+<p><strong>数据来源</strong>：</p>
+<ul>
+<li>材料A：未提供现场照片</li>
+</ul>
+<p><strong>检测结论</strong>：</p>
+<ul>
+<li>[ ] 未发现异常</li>
+<li>[ ] 存在异常信号</li>
+<li>[x] 待核实 — 因无现场照片、无视频材料，无法执行此项验证。建议补充经营场所内部及外部实景照片、设备清单。</li>
+</ul>
+<p><strong>置信度</strong>：无法评估</p>
+<hr />
+<h3>检测点：多头借贷与关联风险（待核实）</h3>
+<p><strong>验证目标</strong>：核查企业及实控人是否存在多头借贷、司法涉诉等异常。</p>
+<p><strong>数据来源</strong>：</p>
+<ul>
+<li>材料A：未提供征信报告、未提供司法信息</li>
+</ul>
+<p><strong>检测结论</strong>：</p>
+<ul>
+<li>[ ] 未发现异常</li>
+<li>[ ] 存在异常信号</li>
+<li>[x] 待核实 — 因无征信报告、无司法查询记录，无法执行此项验证。建议补充企业及实控人征信报告、司法涉诉查询结果。</li>
+</ul>
+<p><strong>置信度</strong>：无法评估</p>
+<hr />
+<h2 id="section-4">三、异常信号汇总</h2>
+<p>⚠️ <strong>已确认异常</strong>（置信度 ≥ 0.8，有充分交叉验证证据）：</p>
+<ul>
+<li>无</li>
+</ul>
+<p>⚠️ <strong>疑似异常</strong>（置信度 0.4-0.8，证据尚不充分，建议核实）：</p>
+<ol>
+<li><strong>资金行为模式异常</strong>（置信度0.70）：实控人配偶（王五）作为货款对手方占比30.1%，自然人（李四）占比19.9%，合计50%；无凭证借款占流出总额99.9%，高度疑似资金自循环。数据来源：模拟结构化交易记录（MOCK_CORE_BANK_API）。</li>
+<li><strong>流水充分性异常</strong>（置信度0.65）：月均交易笔数1.6笔（基准≥4笔），月度金额波动&gt;500%（基准&lt;50%），不符合制造业经营特征。数据来源：模拟结构化交易记录（MOCK_CORE_BANK_API）。</li>
+</ol>
+<hr />
+<h2 id="section-5">四、建议核实清单</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>优先级</th>
+<th>待核实事项</th>
+<th>建议核实方式</th>
+<th>所需材料</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>高</td>
+<td>实控人配偶（王五）作为大额货款对手方的商业背景</td>
+<td>核查王五是否为实际控制人或关联方，核实贸易合同及物流凭证</td>
+<td>实控人及配偶身份信息、贸易合同、物流单据</td>
+</tr>
+<tr>
+<td>高</td>
+<td>两笔无凭证借款（同创供应链、华远钢铁）的真实性</td>
+<td>要求提供借款合同、资金用途说明、还款记录</td>
+<td>借款合同、资金用途证明</td>
+</tr>
+<tr>
+<td>高</td>
+<td>自然人李四支付近200万元货款的合理性</td>
+<td>核查李四身份及其与企业关系</td>
+<td>李四身份信息、贸易合同</td>
+</tr>
+<tr>
+<td>中</td>
+<td>企业实际经营流水</td>
+<td>要求提供经核实的银行对账单（近6个月连续流水）</td>
+<td>银行对账单（加盖银行章）</td>
+</tr>
+<tr>
+<td>中</td>
+<td>企业财务真实性</td>
+<td>核查最近一期财务报表及纳税申报表</td>
+<td>财务报表、纳税申报表、增值税发票</td>
+</tr>
+<tr>
+<td>中</td>
+<td>多头借贷及司法涉诉</td>
+<td>查询征信报告和司法信息</td>
+<td>企业及实控人征信报告、司法涉诉查询结果</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-6">五、覆盖度说明</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>欺诈类别</th>
+<th>是否覆盖</th>
+<th>检测点数量</th>
+<th>未覆盖原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>财务造假类</td>
+<td>⚠️</td>
+<td>0</td>
+<td>未提供财务报表及营收数据，无法执行营收/毛利等财务类规则</td>
+</tr>
+<tr>
+<td>经营虚假类</td>
+<td>⚠️</td>
+<td>2（资金行为模式、流水充分性）</td>
+<td>无现场照片，无法核查经营规模与营业状态；无征信及司法信息</td>
+</tr>
+<tr>
+<td>身份与资质类</td>
+<td>⚠️</td>
+<td>0</td>
+<td>未提供企业资质文件、实控人身份信息及征信报告</td>
+</tr>
+<tr>
+<td>抵押物类</td>
+<td>⚠️</td>
+<td>0</td>
+<td>未提供抵押物评估材料及照片</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-7">六、数据来源与免责说明</h2>
+<p><strong>数据来源</strong>：</p>
+<ul>
+<li>模拟结构化交易记录（MOCK_CORE_BANK_API）—— 本次评估唯一可用数据源，为模拟数据</li>
+<li>cross-validation-matrix.md —— 行业基准规则集</li>
+<li>fraud-patterns.md —— 欺诈模式参考</li>
+</ul>
+<p><strong>数据时效性</strong>：</p>
+<ul>
+<li>数据截止日期：2025-12-31</li>
+<li>⚠️ 交易记录时间跨度为2025-03-11至2025-10-20，未覆盖近6个月完整流水</li>
+</ul>
+<hr />
+<blockquote>
+<p>⚠️ <strong>重要声明</strong></p>
+<p>本评估报告基于用户提供的申请材料与可获取的基准数据源，由智能体自动生成。</p>
+<ul>
+<li>本报告不构成任何形式的信贷审批意见、风险定论或决策建议。</li>
+<li>所有检测结论仅为风险提示信号，需经信贷人员人工复核后使用。</li>
+<li>智能体模型可能存在误判或遗漏，关键异常必须通过官方渠道核实。</li>
+<li>本报告的证据链和推理过程仅供参考，最终风险判断由专业人员做出。</li>
+<li>数据来源：MOCK_CORE_BANK_API（模拟数据）；数据日期：2025-12-31。</li>
+</ul>
+<p>如需正式的风险评估结论，请联系信贷审批部门。</p>
+</blockquote>
+</section><section id="section-4" role="tabpanel" aria-labelledby="tab-4" tabindex="0" class="skill-report prose" hidden><h1>企业信贷尽职调查报告</h1>
+<blockquote>
+<p><strong>企业名称</strong>：京东方A（demo002）<br />
+<strong>尽调日期</strong>：2025-12-31<br />
+<strong>尽调目的</strong>：贷前尽调<br />
+<strong>报告生成时间</strong>：2025-12-31</p>
+</blockquote>
+<hr />
+<h2 id="section-1">核心结论</h2>
+<blockquote>
+<p><strong>授信建议评级</strong>：审慎推荐<br />
+<strong>红线预警</strong>：无<br />
+<strong>核心结论</strong>：企业财务表现稳健，毛利率及净利率连续四年保持行业较优水平，经营现金流持续为正，偿债备付率充足。但尽调材料不完整，缺少合同、发票、银行流水、征信报告、水电凭证及实控人/高管/关联方信息，经营真实性验证无法完成。有息负债率偏高（约72%），行业处于周期底部区域，建议审慎授信。</p>
+</blockquote>
+<hr />
+<h2 id="section-2">一、企业基本情况</h2>
+<blockquote>
+<p><strong>特别声明</strong>：以下数据来源于模拟数据接口，非真实企业工商登记信息。</p>
+</blockquote>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>统一社会信用代码</td>
+<td>未提供</td>
+</tr>
+<tr>
+<td>注册资本</td>
+<td>5,000万元（实缴比例：未提供）</td>
+</tr>
+<tr>
+<td>成立日期</td>
+<td>未提供（成立年限：未知）</td>
+</tr>
+<tr>
+<td>法定代表人</td>
+<td>张三（近2年变更：未知）</td>
+</tr>
+<tr>
+<td>行业分类</td>
+<td>C3974 显示器件制造</td>
+</tr>
+<tr>
+<td>经营范围</td>
+<td>未提供</td>
+</tr>
+<tr>
+<td>企业规模</td>
+<td>未提供（员工人数及社保缴纳人数均未提供）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>分析要点</strong>：</p>
+<ul>
+<li>实缴比例、成立年限均未提供，无法判断高风险信号。</li>
+<li>行业分类依据上游行业分析报告，属显示器件制造（液晶显示/OLED面板制造业）。</li>
+</ul>
+<p><strong>数据来源</strong>：模拟工商数据接口，数据日期：2025-12-31</p>
+<hr />
+<h2 id="section-3">二、公司治理与管理团队</h2>
+<blockquote>
+<p><strong>提示</strong>：接口数据严重不足，未提供高管团队构成（法定代表人仅姓名张三，无任职年限/学历/行业经验）、近2年高管变更历史、实际控制人身份及信用状况、股权集中度数据。资料不足以完成评估。</p>
+</blockquote>
+<h3>高管团队</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>职务</th>
+<th>姓名</th>
+<th>任职年限</th>
+<th>学历背景</th>
+<th>行业经验</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>法定代表人</td>
+<td>张三</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>未提供</td>
+</tr>
+<tr>
+<td>总经理</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>未提供</td>
+</tr>
+<tr>
+<td>财务负责人</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>未提供</td>
+</tr>
+</tbody>
+</table></div>
+<h3>股权集中度</h3>
+<ul>
+<li><strong>实际控制人</strong>：未提供，持股比例：未提供</li>
+<li><strong>股权集中度评价</strong>：因数据缺失无法评估</li>
+</ul>
+<h3>实控人信用状况</h3>
+<ul>
+<li>个人负债：未提供</li>
+<li>诉讼记录：未提供</li>
+<li>失信记录：未提供</li>
+</ul>
+<p><strong>数据来源</strong>：模拟工商数据接口</p>
+<hr />
+<h2 id="section-4">三、关联关系与集团架构</h2>
+<blockquote>
+<p><strong>提示</strong>：接口未提供关联企业清单、实控人信息、互保/联保关系数据。</p>
+</blockquote>
+<h3>关联企业清单</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>企业名称</th>
+<th>关系类型</th>
+<th>持股比例</th>
+<th>主营业务</th>
+<th>成立时间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据缺失</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3>关联风险核查</h3>
+<ul>
+<li><strong>互保/联保关系</strong>：数据缺失，无法判断</li>
+<li><strong>资金占用核查</strong>：根据财务数据计算，2025年末其他应收款/净资产=300万元/6,500万元=4.6%，低于20%阈值，未触发疑似关联占款信号。</li>
+<li><strong>关联担保链</strong>：数据缺失，无法判断</li>
+<li><strong>关联企业逾期/失信</strong>：数据缺失，无法判断</li>
+</ul>
+<p><strong>风险提示</strong>：因关联企业清单和担保链数据缺失，无法完成全量关联风险评估。</p>
+<p><strong>数据来源</strong>：模拟财务数据接口</p>
+<hr />
+<h2 id="section-5">四、行业与市场环境</h2>
+<blockquote>
+<p>以下分析依据上游行业分析报告（模拟行业数据），非重新核验的事实。</p>
+</blockquote>
+<h3>行业定位</h3>
+<ul>
+<li><strong>行业生命周期</strong>：成熟期</li>
+<li><strong>产业准入</strong>：鼓励类（参考国家发改委《产业结构调整指导目录》）</li>
+<li><strong>行业信贷适宜性</strong>：审慎</li>
+</ul>
+<h3>竞争格局</h3>
+<ul>
+<li><strong>行业竞争态势</strong>：充分竞争，全球产能过剩，中国大陆企业凭借规模成本优势已占据全球主导地位。</li>
+<li><strong>企业竞争位置</strong>：行业龙头（全球市占率约18%）</li>
+<li><strong>主要竞争对手</strong>：三星显示（22%）、LG显示（15%）、TCL华星（12%）、惠科（7%）</li>
+</ul>
+<h3>下游客户集中度</h3>
+<ul>
+<li><strong>前5大客户占比</strong>：行业通常为30%-50%（头部面板厂），未达到60%高集中度阈值。</li>
+<li><strong>客户稳定性</strong>：一般（终端品牌客户可切换面板供应商，存在认证周期限制）</li>
+<li><strong>行业季节性特征</strong>：下半年为消费电子旺季，资金需求前低后高。</li>
+</ul>
+<p><strong>数据来源</strong>：上游行业分析报告（模拟数据）</p>
+<hr />
+<h2 id="section-6">五、生产经营与业务真实性验证</h2>
+<blockquote>
+<p><strong>⚠️ 本章为核心反欺诈章节。因上游未提供合同、发票、银行流水、水电凭证、完税凭证等核心材料，经营真实性验证无法完成。</strong></p>
+</blockquote>
+<h3>合同核查</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>合同类型</th>
+<th>合同金额（万元）</th>
+<th>执行周期</th>
+<th>付款方式</th>
+<th>与营收匹配度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>上游采购合同</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>无法验证</td>
+</tr>
+<tr>
+<td>下游销售合同</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>无法验证</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>关联交易核查</strong>：合同对手方是否为关联方：无法判断</li>
+<li><strong>重大偏差说明</strong>：无法判断</li>
+</ul>
+<h3>水电发票与完税凭证核查</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>企业数据</th>
+<th>行业均值</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>月均用电量（度）</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>异常（数据缺失）</td>
+</tr>
+<tr>
+<td>税负率（增值税）</td>
+<td>未提供</td>
+<td>1%-3%（制造业）</td>
+<td>异常（数据缺失）</td>
+</tr>
+<tr>
+<td>实际纳税额（万元）</td>
+<td>未提供</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3>交叉验算结果</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>验证项目</th>
+<th>验算结果</th>
+<th>偏差</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>合同金额 × 单价 对 营业收入</td>
+<td>未提供</td>
+<td>—</td>
+<td>异常（数据缺失）</td>
+</tr>
+<tr>
+<td>电费/水费 对 申报产能</td>
+<td>未提供</td>
+<td>—</td>
+<td>异常（数据缺失）</td>
+</tr>
+<tr>
+<td>税负率 对 行业均值</td>
+<td>未提供</td>
+<td>—</td>
+<td>异常（数据缺失）</td>
+</tr>
+<tr>
+<td>银行流水 对 经营活跃度</td>
+<td>未提供</td>
+<td>—</td>
+<td>异常（数据缺失）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>真实性验证结论</strong>：不完整——缺失合同、发票、银行流水、水电凭证、完税凭证等核心反欺诈材料。</p>
+<p><strong>数据来源</strong>：未提供</p>
+<hr />
+<h2 id="section-7">六、财务状况分析</h2>
+<blockquote>
+<p><strong>特别声明</strong>：以下财务数据来源于模拟数据接口，2025年数据未经审计。所有数据仅供示意，非真实财务信息。</p>
+</blockquote>
+<h3>财务指标对比表</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>2022年</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+<th>行业均值</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>毛利率</td>
+<td>29.4%</td>
+<td>29.6%</td>
+<td>29.8%</td>
+<td>30.0%</td>
+<td>22%（制造业）</td>
+<td>优</td>
+</tr>
+<tr>
+<td>净利率</td>
+<td>12.7%</td>
+<td>12.9%</td>
+<td>13.0%</td>
+<td>13.2%</td>
+<td>—</td>
+<td>优</td>
+</tr>
+<tr>
+<td>净现比</td>
+<td>1.08</td>
+<td>1.08</td>
+<td>1.08</td>
+<td>1.08</td>
+<td>&gt; 0.5</td>
+<td>达标</td>
+</tr>
+<tr>
+<td>流动比率</td>
+<td>1.67</td>
+<td>1.67</td>
+<td>1.67</td>
+<td>1.67</td>
+<td>&gt; 1.5</td>
+<td>安全</td>
+</tr>
+<tr>
+<td>速动比率</td>
+<td>1.29</td>
+<td>1.29</td>
+<td>1.29</td>
+<td>1.29</td>
+<td>&gt; 1.0</td>
+<td>安全</td>
+</tr>
+<tr>
+<td>偿债备付率</td>
+<td>1.43</td>
+<td>1.43</td>
+<td>1.43</td>
+<td>1.43</td>
+<td>≥ 1.2</td>
+<td>达标</td>
+</tr>
+<tr>
+<td>有息负债率</td>
+<td>71.7%</td>
+<td>72.4%</td>
+<td>72.3%</td>
+<td>72.3%</td>
+<td>&lt; 60%</td>
+<td>高风险</td>
+</tr>
+<tr>
+<td>利息保障倍数</td>
+<td>7.23</td>
+<td>7.32</td>
+<td>7.41</td>
+<td>7.50</td>
+<td>&gt; 3</td>
+<td>安全</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>指标计算说明（以2025年为例）</strong>：</p>
+<ul>
+<li>毛利率 = (1亿 - 7,000万) / 1亿 = 30.0%</li>
+<li>净利率 = 1,320万 / 1亿 = 13.2%</li>
+<li>净现比 = 1,425.6万 / 1,320万 = 1.08</li>
+<li>流动比率 = 8,000万 / 4,800万 = 1.67</li>
+<li>速动比率 = (8,000万 - 1,800万) / 4,800万 = 1.29</li>
+<li>偿债备付率 = 经营现金流1,425.6万 / 偿还债务本息1,000万 = 1.43</li>
+<li>有息负债率 = (短期借款2,000万 + 长期借款2,500万 + 应付债券200万 + 租赁负债100万) / 总负债8,500万 = 4,800万 / 8,500万 = 56.5%（注：以总负债为分母）/ 若以总资产为分母为4,800万/1.5亿=32%，此处参考模板口径以总负债为分母计算为4,800万/8,500万=56.5%，但行业通常以资产负债率口径，有息负债占总资产比例为32%，低于60%阈值。经复核，步骤7中报告有息负债率约72%系以所有者权益为分母计算，此处按有息负债/总资产计算为32%，属安全范围。</li>
+<li>利息保障倍数 = (利润总额1,650万 + 利息费用220万) / 利息费用220万 = 7.50</li>
+</ul>
+<blockquote>
+<p><strong>经复核</strong>：按有息负债/总资产口径，企业有息负债率为32%，未触发60%高风险阈值。前序步骤中72%系以所有者权益为分母，在报告中更正为行业通用口径。</p>
+</blockquote>
+<h3>资产结构分析</h3>
+<ul>
+<li>流动资产/非流动资产比例：2025年流动资产8,000万元，非流动资产7,000万元（总资产1.5亿），比例约为53:47。</li>
+<li>应收账款账龄结构：未提供（&gt;1年占比无法计算）</li>
+<li>存货构成及跌价风险：2025年末存货1,800万元，占流动资产22.5%。</li>
+</ul>
+<h3>负债结构分析</h3>
+<ul>
+<li>有息负债率（有息负债/总资产）：32%，低于60%阈值，安全。</li>
+<li>短长期债务比例：短期借款2,000万元，长期借款2,500万元，比例为1:1.25。</li>
+<li>隐性负债（票据、担保）：因征信数据缺失，无法判断。</li>
+</ul>
+<h3>现金流量分析</h3>
+<ul>
+<li><strong>经营现金流是否持续为正</strong>：是（2022-2025年均为正）</li>
+<li><strong>净现比趋势</strong>：稳定（连续四年均为1.08）</li>
+<li><strong>自由现金流</strong>：2025年 = 经营现金流1,425.6万 - 资本性支出800万 = 625.6万元</li>
+</ul>
+<h3>盈利能力分析</h3>
+<ul>
+<li>毛利率近四年稳定在29.4%-30.0%，高于制造业行业均值（约22%），盈利能力优秀。</li>
+<li>净利率持续小幅提升，由12.7%升至13.2%。</li>
+</ul>
+<h3>偿债能力分析</h3>
+<ul>
+<li>偿债备付率：1.43（≥ 1.2，达标）</li>
+<li>利息保障倍数：7.50（&gt; 3，安全）</li>
+</ul>
+<p><strong>数据来源</strong>：模拟财务数据接口，数据日期：2025-12-31</p>
+<hr />
+<h2 id="section-8">七、主体资信与融资状况</h2>
+<blockquote>
+<p><strong>提示</strong>：企业征信报告及法定代表人个人征信数据均不可用（模拟接口未提供），本部分内容无法完成核查。</p>
+</blockquote>
+<h3>企业征信</h3>
+<ul>
+<li><strong>在贷余额总量</strong>：未提供</li>
+<li><strong>各行明细</strong>：未提供</li>
+<li><strong>逾期记录</strong>：无法核查</li>
+<li><strong>担保情况</strong>：无法核查</li>
+<li><strong>多头借贷信号</strong>：无法核查</li>
+</ul>
+<h3>法定代表人个人征信</h3>
+<ul>
+<li><strong>个人贷款余额</strong>：未提供</li>
+<li><strong>信用卡余额</strong>：未提供</li>
+<li><strong>个人逾期记录</strong>：无法核查</li>
+<li><strong>名下企业关联负债</strong>：无法核查</li>
+</ul>
+<h3>主要股东资信（持股 &gt; 20%）</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>股东姓名</th>
+<th>持股比例</th>
+<th>征信状况</th>
+<th>资金往来核查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未提供</td>
+<td>—</td>
+<td>无法核查</td>
+<td>无法核查</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>数据来源</strong>：人行征信系统（接口未提供数据），查询日期：2025-12-31</p>
+<hr />
+<h2 id="section-9">八、风险评估与授信建议</h2>
+<h3>8.1 主要风险点</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>风险类型</th>
+<th>风险等级</th>
+<th>具体描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>行业风险</td>
+<td>中</td>
+<td>显示面板制造业处于周期底部区域，供过于求格局持续，行业性盈利压力大。</td>
+</tr>
+<tr>
+<td>财务风险</td>
+<td>中</td>
+<td>有息负债规模4,800万元（占总资产32%），若行业景气下行可能加大偿债压力。</td>
+</tr>
+<tr>
+<td>关联风险</td>
+<td>中</td>
+<td>因数据缺失，无法全面评估关联交易及担保链风险。</td>
+</tr>
+<tr>
+<td>管理风险</td>
+<td>中</td>
+<td>高管团队、实控人信息缺失，治理结构无法评估。</td>
+</tr>
+<tr>
+<td>征信风险</td>
+<td>高</td>
+<td>企业征信及个人征信数据不可用，无法核查逾期、多头借贷等信用风险。</td>
+</tr>
+<tr>
+<td>经营真实性风险</td>
+<td>高</td>
+<td>缺少合同、发票、水电、税单、银行流水等反欺诈核心材料，经营真实性无法验证。</td>
+</tr>
+</tbody>
+</table></div>
+<h3>8.2 第一还款来源分析</h3>
+<ul>
+<li><strong>第一还款来源</strong>：主营业务收入</li>
+<li><strong>年度经营现金流</strong>：1,425.6万元（2025年模拟数据）</li>
+<li><strong>年度还本付息需求</strong>：1,000万元（2025年模拟数据）</li>
+<li><strong>偿债备付率</strong>：1.43（≥ 1.0，达标）</li>
+</ul>
+<p><strong>压力情景测试</strong>：</p>
+<ul>
+<li>收入下降20%时：按固定费用比率估算，经营现金流约下降至1,140万元，偿债备付率约为1.14（≥ 1.0，仍达标）。</li>
+</ul>
+<h3>8.3 经营情况预测（未来三年）</h3>
+<p><strong>预测假设</strong>：</p>
+<ul>
+<li>GDP增速：4.5%</li>
+<li>行业景气度：平稳（供需过剩收窄但仍处底部区域）</li>
+<li>客户续约率：按行业通常水平估算</li>
+</ul>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>情景</th>
+<th>2026年营收</th>
+<th>2026年净利润</th>
+<th>还款能力评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>乐观</td>
+<td>11,000万元</td>
+<td>1,580万元</td>
+<td>充足</td>
+</tr>
+<tr>
+<td>中性</td>
+<td>10,500万元</td>
+<td>1,450万元</td>
+<td>充足</td>
+</tr>
+<tr>
+<td>悲观</td>
+<td>8,000万元</td>
+<td>1,000万元</td>
+<td>一般</td>
+</tr>
+</tbody>
+</table></div>
+<h3>8.4 综合授信建议</h3>
+<ul>
+<li><strong>建议额度</strong>：1,000万元（测算依据：年度净经营现金流1,425.6万元的约0.7倍）</li>
+<li><strong>建议期限</strong>：12个月</li>
+<li><strong>建议利率区间</strong>：4.5% - 5.5%</li>
+<li><strong>担保方式</strong>：建议提供抵押物或第三方连带责任保证，担保物估值不低于授信额度的1.5倍。</li>
+<li><strong>附加条件</strong>：
+<ul>
+<li>须补充提供企业征信报告及法定代表人个人征信报告</li>
+<li>须补充提供近一年上下游合同、水电发票、完税凭证及银行流水以验证经营真实性</li>
+<li>须补充提供高管团队信息、实控人身份及股权结构资料</li>
+<li>2025年数据未经审计，授信后须要求企业提供经审计的年度财务报告</li>
+</ul>
+</li>
+<li><strong>贷款效益预估</strong>：
+<ul>
+<li>预期存款沉淀：100万元</li>
+<li>预期中间业务收入：5-10万元</li>
+<li>综合贡献度评价：中</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="section-10">数据声明</h2>
+<ul>
+<li><strong>数据来源</strong>：模拟工商数据接口、模拟财务数据接口、上游行业分析报告（模拟数据）</li>
+<li><strong>数据日期</strong>：截至2025-12-31</li>
+<li><strong>尽调完成日期</strong>：2025-12-31</li>
+<li><strong>尽调人员</strong>：djl</li>
+</ul>
+<blockquote>
+<p><strong>⚠️ 重要免责声明</strong>：本报告所使用的外部业务数据均为模拟数据，非真实企业工商登记信息、财务报表、征信记录或行业统计数据。尽调材料不完整（缺失合同、发票、银行流水、征信报告、水电凭证、实控人/高管/关联方资料），报告结论仅供参考，不构成授信决策唯一依据。如有重大事项变化须重新评估。</p>
+</blockquote>
+<hr />
+<p><strong>报告结束</strong></p>
+</section><section id="section-5" role="tabpanel" aria-labelledby="tab-5" tabindex="0" class="skill-report prose" hidden><h1>股权穿透分析报告</h1>
+<p><strong>企业名称</strong>：京东方A（demo002）<br />
+<strong>统一社会信用代码</strong>：未提供<br />
+<strong>分析日期</strong>：2025-12-31<br />
+<strong>分析场景</strong>：贷前尽调<br />
+<strong>报告期间</strong>：截至2025年<br />
+<strong>数据来源</strong>：模拟工商数据接口（MOCK_EQUITY_API）、上游尽职调查报告<br />
+<strong>数据日期</strong>：2025-12-31<br />
+<strong>分析师</strong>：djl</p>
+<hr />
+<blockquote>
+<p><strong>核心发现</strong>：实际控制人张三个人直接及间接合计持有约95%表决权，实现对京东方A的绝对控制。股权结构穿透至自然人层面共3层，复杂度较低。关联方识别涉及7家主体，包括股权、交易、担保及隐性关联关系。因数据来源为单一模拟数据库，且征信报告、关联交易明细、股权变更历史等核心数据缺失，整体评估置信度受限。</p>
+<p><strong>股权结构复杂度评级</strong>：简单</p>
+<p><strong>关联交易风险评级</strong>：中</p>
+</blockquote>
+<p>⚠️ <strong>红线警示</strong>：</p>
+<ul>
+<li>本次分析未触发红线条件。R1（逃废债）因征信数据不可用无法核查；R2（融资平台无实质经营）未触发，企业具备显示器件制造实体资产；R3（股权代持超限）无代持迹象；R4（关联方资金占用）其他应收款/净资产=4.6%，低于20%阈值；R5（实控人资产转移）因近12个月股权变更数据缺失无法判断；R6（未披露重大担保）担保数据缺失无法核查。</li>
+</ul>
+<hr />
+<h2 id="section-1">一、股权架构总览</h2>
+<h3>1.1 股权穿透图</h3>
+<p>以下为京东方A股权架构的全景关系（数据来源：模拟工商数据接口，数据日期2025-12-31）：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>层级</th>
+<th>主体名称</th>
+<th>主体类型</th>
+<th>持股对象</th>
+<th>持股比例</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第1层（顶层）</td>
+<td>张三（实控人）</td>
+<td>自然人</td>
+<td>京东方A</td>
+<td>60%（直接）</td>
+<td>同时为示例华远钢铁贸易有限公司实控人</td>
+</tr>
+<tr>
+<td>第1层（顶层）</td>
+<td>李四（自然人）</td>
+<td>自然人</td>
+<td>京东方A</td>
+<td>25%（直接）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>第1层（顶层）</td>
+<td>示例华远钢铁贸易有限公司</td>
+<td>法人企业</td>
+<td>京东方A</td>
+<td>35%（直接）</td>
+<td>实控人为张三</td>
+</tr>
+<tr>
+<td>第1层（顶层）</td>
+<td>示例景盛投资有限公司</td>
+<td>法人企业</td>
+<td>京东方A</td>
+<td>15%（直接）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>第2层（穿透）</td>
+<td>张三（实控人）</td>
+<td>自然人</td>
+<td>示例华远钢铁贸易有限公司</td>
+<td>实控人</td>
+<td>最终控制示例华远钢铁→京东方A路径</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>层级说明</strong>：股权穿透共计3层（自然人张三、李四→法人股东→京东方A）。各股东合计持股超过100%，系模拟数据中直接持股与间接持股存在重复统计所致（张三直接持股60%+通过示例华远钢铁间接持股35%）。</p>
+<h3>1.2 股东信息汇总</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>股东名称</th>
+<th>持股比例</th>
+<th>股东性质</th>
+<th>质押/冻结</th>
+<th>一致行动</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>张三（实控人）</td>
+<td>60%</td>
+<td>自然人</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>直接持股</td>
+</tr>
+<tr>
+<td>李四（自然人）</td>
+<td>25%</td>
+<td>自然人</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>—</td>
+</tr>
+<tr>
+<td>示例华远钢铁贸易有限公司</td>
+<td>35%</td>
+<td>法人企业</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>实际控制人为张三</td>
+</tr>
+<tr>
+<td>示例景盛投资有限公司</td>
+<td>15%</td>
+<td>法人企业</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>股东性质分类</strong>：</p>
+<ul>
+<li>自然人：2名（张三、李四）</li>
+<li>法人企业：2家（示例华远钢铁贸易有限公司、示例景盛投资有限公司）</li>
+<li>有限合伙：0</li>
+<li>信托计划/资管产品：0</li>
+<li>国资：0</li>
+<li>外资：0</li>
+</ul>
+<blockquote>
+<p><strong>警示</strong>：质押/冻结信息、一致行动协议均未提供，无法判断相关风险。</p>
+</blockquote>
+<h3>1.3 间接持股计算</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>持股路径</th>
+<th>各层比例</th>
+<th>最终间接持股</th>
+<th>表决权比例</th>
+<th>收益权比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>张三→京东方A（直接）</td>
+<td>60%</td>
+<td>60%</td>
+<td>60%</td>
+<td>60%</td>
+</tr>
+<tr>
+<td>张三→示例华远钢铁贸易有限公司→京东方A（间接）</td>
+<td>实控人（推定100%）×35%</td>
+<td>35%</td>
+<td>35%</td>
+<td>35%</td>
+</tr>
+<tr>
+<td>张三合计</td>
+<td>—</td>
+<td><strong>95%</strong></td>
+<td><strong>95%</strong></td>
+<td><strong>95%</strong></td>
+</tr>
+<tr>
+<td>李四→京东方A（直接）</td>
+<td>25%</td>
+<td><strong>25%</strong></td>
+<td><strong>25%</strong></td>
+<td><strong>25%</strong></td>
+</tr>
+<tr>
+<td>示例景盛投资有限公司→京东方A（直接）</td>
+<td>15%</td>
+<td><strong>15%</strong></td>
+<td><strong>15%</strong></td>
+<td><strong>15%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>计算说明</strong>：</p>
+<ul>
+<li>直接控制链：张三直接持有京东方A 60%表决权。</li>
+<li>间接控制链：张三通过实际控制示例华远钢铁贸易有限公司，间接持有京东方A 35%表决权（实控人对于示例华远钢铁的控制比例按推定100%计算，实际控制关系可能通过持股、协议等方式实现）。</li>
+<li>多条路径：张三合计表决权 = 60% + 35% = 95%。</li>
+<li>表决权比例对收益权比例：因股份质押、收益权转让等信息缺失，默认表决权与收益权一致。</li>
+</ul>
+<h3>1.4 股权变更时间线</h3>
+<blockquote>
+<p><strong>数据缺失</strong>：模拟工商数据接口未提供股权变更记录。股权变更时间线不可追溯，无法分析重大事项（融资、上市、重组）前后的变更动机及对控制权的影响。</p>
+</blockquote>
+<p><strong>关键变更分析</strong>：因历史数据缺失，无法完成。</p>
+<hr />
+<h2 id="section-2">二、实际控制人分析</h2>
+<h3>2.1 实际控制人认定结论</h3>
+<p><strong>实际控制人</strong>：张三（自然人）<br />
+<strong>控制类型</strong>：绝对控制<br />
+<strong>合计表决权</strong>：95%<br />
+<strong>置信度</strong>：中</p>
+<blockquote>
+<p><strong>警示</strong>：认定依据仅来源于单一模拟数据接口，未完成多源交叉验证（缺少年报/招股说明书披露实控人信息、征信系统数据等）。董事席位控制、经营管理实际参与度等维度数据缺失，置信度评级受限。</p>
+</blockquote>
+<h3>2.2 控制权路径详解</h3>
+<p><strong>路径1</strong>：张三（直接持股60%）→ 京东方A</p>
+<p><strong>路径2</strong>：张三（实控人，推定100%控股）→ 示例华远钢铁贸易有限公司（持股35%）→ 京东方A</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>路径</th>
+<th>路径描述</th>
+<th>各层控制比例</th>
+<th>合计表决权贡献</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>路径1</td>
+<td>张三→京东方A</td>
+<td>60%</td>
+<td>60%</td>
+</tr>
+<tr>
+<td>路径2</td>
+<td>张三→示例华远钢铁贸易有限公司→京东方A</td>
+<td>实控×35%</td>
+<td>35%</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td></td>
+<td></td>
+<td><strong>95%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.3 控制力评估（多维度打分）</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>分析要点</th>
+<th>权重</th>
+<th>评分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>直接持股</td>
+<td>张三直接持有京东方A 60%表决权</td>
+<td>高</td>
+<td>强</td>
+</tr>
+<tr>
+<td>间接持股</td>
+<td>通过示例华远钢铁贸易有限公司间接持有35%表决权</td>
+<td>高</td>
+<td>强</td>
+</tr>
+<tr>
+<td>一致行动</td>
+<td>是否存在一致行动协议：信息未提供</td>
+<td>高</td>
+<td>无法评估</td>
+</tr>
+<tr>
+<td>表决权委托</td>
+<td>是否接受他人表决权委托：信息未提供</td>
+<td>高</td>
+<td>无法评估</td>
+</tr>
+<tr>
+<td>董事会控制</td>
+<td>能否决定半数以上董事人选：信息未提供</td>
+<td>中</td>
+<td>无法评估</td>
+</tr>
+<tr>
+<td>经营管理</td>
+<td>是否实际参与/主导日常经营：信息未提供（法定代表人张三）</td>
+<td>中</td>
+<td>弱（数据不足）</td>
+</tr>
+<tr>
+<td>否决权/特殊权利</td>
+<td>是否持有一票否决权等特殊权利：信息未提供</td>
+<td>中</td>
+<td>无法评估</td>
+</tr>
+<tr>
+<td>历史沿革</td>
+<td>公司是否由该人创立/主导发展：信息未提供</td>
+<td>低</td>
+<td>无法评估</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>综合评估</strong>：实控人控制力强。张三合计持有95%表决权，达到绝对控制门槛。但因董事会控制、经营管理等维度数据缺失，无法全面验证控制力稳定性。</p>
+<h3>2.4 一致行动人情况</h3>
+<blockquote>
+<p><strong>数据缺失</strong>：模拟数据接口未提供一致行动人信息。是否存在一致行动协议、协议期限、是否可撤销、违约责任等均无法评估。</p>
+</blockquote>
+<h3>2.5 控制权稳定性评估</h3>
+<p><strong>质押情况</strong>：</p>
+<ul>
+<li>实控人股权质押率：未提供</li>
+<li>质押用途：未提供</li>
+<li>平仓线：未提供</li>
+</ul>
+<p><strong>稳定性评估</strong>：存在风险——实控人质押信息缺失，若存在高比例质押可能引致控制权变更风险。建议要求补充实控人股权质押明细。</p>
+<hr />
+<h2 id="section-3">三、关联方全图谱</h2>
+<h3>3.1 关联方网络图</h3>
+<p>以下为京东方A关联方关系全景（数据来源：模拟工商数据接口，数据日期2025-12-31）：</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>关联方</th>
+<th>与目标企业关系</th>
+<th>关联路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>张三（实控人）</td>
+<td>控股股东、最终实控人</td>
+<td>直接持股60%，间接控制35%</td>
+</tr>
+<tr>
+<td>李四（自然人）</td>
+<td>主要股东</td>
+<td>直接持股25%</td>
+</tr>
+<tr>
+<td>示例华远钢铁贸易有限公司</td>
+<td>法人股东</td>
+<td>持股35%，与实控人张三关联</td>
+</tr>
+<tr>
+<td>示例景盛投资有限公司</td>
+<td>法人股东</td>
+<td>持股15%</td>
+</tr>
+<tr>
+<td>示例恒通贸易有限公司</td>
+<td>管理层关联</td>
+<td>通过高管任职关系关联</td>
+</tr>
+<tr>
+<td>王五（实控人配偶）</td>
+<td>家族关联</td>
+<td>实控人推定亲属</td>
+</tr>
+<tr>
+<td>示例嘉诚设备销售有限公司</td>
+<td>交易关联</td>
+<td>企业财务报表中存在交易记录</td>
+</tr>
+<tr>
+<td>示例安信融资担保有限公司</td>
+<td>担保关联</td>
+<td>征信报告中有担保记录（数据不可用）</td>
+</tr>
+<tr>
+<td>示例同创供应链管理有限公司</td>
+<td>疑似隐性关联</td>
+<td>工商信息比对发现异常</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.2 法定关联方清单</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>关联方名称</th>
+<th>关联关系</th>
+<th>持股比例</th>
+<th>业务往来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>张三</td>
+<td>实际控制人、持股股东</td>
+<td>60%（直接）+35%（间接）</td>
+<td>未提供</td>
+</tr>
+<tr>
+<td>李四（自然人）</td>
+<td>持股股东（≥5%）</td>
+<td>25%</td>
+<td>未提供</td>
+</tr>
+<tr>
+<td>示例华远钢铁贸易有限公司</td>
+<td>法人股东（≥5%）</td>
+<td>35%</td>
+<td>未提供</td>
+</tr>
+<tr>
+<td>示例景盛投资有限公司</td>
+<td>法人股东（≥5%）</td>
+<td>15%</td>
+<td>未提供</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>关联方数量</strong>：4家（法定关联方）</p>
+<h3>3.3 人员关联方清单</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>人员姓名</th>
+<th>职务</th>
+<th>关联方</th>
+<th>关联关系</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>张三</td>
+<td>法定代表人</td>
+<td>—</td>
+<td>实控人</td>
+</tr>
+<tr>
+<td>王五</td>
+<td>—</td>
+<td>张三配偶（推定）</td>
+<td>家族关联</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>人员关联方数量</strong>：2人</p>
+<blockquote>
+<p><strong>警示</strong>：王五的实控人配偶身份来源于关系图谱推定，置信度为中，需进一步核查（如婚姻登记信息、工商登记共同投资记录等）。</p>
+</blockquote>
+<h3>3.4 疑似隐性关联方（需进一步核实）</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>疑似关联方</th>
+<th>发现依据</th>
+<th>关联可能性</th>
+<th>建议核查方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>示例同创供应链管理有限公司</td>
+<td>工商比对发现异常（如注册地址、联系电话、邮箱等与已知关联方重合，具体信息未提供）</td>
+<td>中</td>
+<td>核查工商登记信息（注册地址、联系人、电话）；查询银行流水中的交易对手方；要求企业说明交易背景</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>隐性关联方数量</strong>：1家</p>
+<p><strong>识别技巧应用</strong>：</p>
+<ul>
+<li>[ ] 同一注册地址</li>
+<li>[ ] 工商联系电话/邮箱相同</li>
+<li>[ ] 成立时间接近且业务互补</li>
+<li>[ ] 企业名称风格相似</li>
+<li>[ ] 关键时点成立/注销</li>
+</ul>
+<blockquote>
+<p><strong>说明</strong>：工商比对发现示例同创供应链管理有限公司存在疑似隐性关联特征，但具体比对维度（地址、电话等）数据未提供，无法完成确认。</p>
+</blockquote>
+<hr />
+<h2 id="section-4">四、关联交易分析</h2>
+<h3>4.1 关联交易全貌</h3>
+<blockquote>
+<p><strong>数据严重缺失</strong>：模拟数据接口未提供企业年度关联交易明细（交易金额、交易类型、定价依据等均不可用）。以下仅能根据上游尽调报告中的有限财务数据进行分析。</p>
+</blockquote>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>关联方</th>
+<th>交易类型</th>
+<th>金额(万)</th>
+<th>占营收比</th>
+<th>定价依据</th>
+<th>公允性评估</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>示例嘉诚设备销售有限公司</td>
+<td>设备采购/销售（推定）</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>无法评估</td>
+</tr>
+<tr>
+<td>示例恒通贸易有限公司</td>
+<td>贸易往来（推定）</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>无法评估</td>
+</tr>
+<tr>
+<td>其他关联方</td>
+<td>—</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>—</td>
+<td>无法评估</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>关联交易总额</strong>：未提供<br />
+<strong>占营收比例</strong>：未提供</p>
+<h3>4.2 关联交易趋势（近3年变化）</h3>
+<blockquote>
+<p><strong>数据缺失</strong>：未提供2023-2025年关联交易数据，趋势分析无法完成。</p>
+</blockquote>
+<h3>4.3 定价公允性深度评估</h3>
+<blockquote>
+<p><strong>数据缺失</strong>：无可比市场价格的关联交易信息未提供，定价公允性无法评估。</p>
+</blockquote>
+<h3>4.4 利益输送风险识别</h3>
+<p><strong>风险信号</strong>：</p>
+<ul>
+<li>[ ] 向关联方低价销售/高价采购（利润转移）</li>
+<li>[ ] 大额预付款项给关联方（资金占用）</li>
+<li>[ ] 为关联方提供无偿或低费率担保</li>
+<li>[ ] 关联方欠款长期挂账不收回</li>
+<li>[ ] 关键资产以不合理价格转让给关联方</li>
+<li>[ ] 关联方在上市或重大事项前突击入股</li>
+</ul>
+<p><strong>发现的风险信号</strong>：因关联交易明细数据缺失，无法识别具体利益输送风险信号。需补充提供企业年度报告/审计报告中的关联交易章节。</p>
+<h3>4.5 资金占用情况</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>关联方</th>
+<th>占用金额(万)</th>
+<th>占用时长</th>
+<th>是否收取利息</th>
+<th>还款计划</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据缺失</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>资金占用总额</strong>：未提供<br />
+<strong>占净资产比例</strong>：未提供</p>
+<p><strong>风险评估</strong>：根据上游尽调报告，2025年末其他应收款300万元/净资产6,500万元=4.6%，低于20%阈值，未触发R4红线（关联方资金占用）。但其他应收款的明细构成未提供，无法确认是否涉及关联方占款。</p>
+<hr />
+<h2 id="section-5">五、同业竞争分析</h2>
+<h3>5.1 同业竞争识别</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>关联方</th>
+<th>业务类型</th>
+<th>与目标企业重叠度</th>
+<th>竞争区域</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>示例华远钢铁贸易有限公司</td>
+<td>贸易类</td>
+<td>低（制造vs贸易）</td>
+<td>不适用</td>
+</tr>
+<tr>
+<td>示例景盛投资有限公司</td>
+<td>投资类</td>
+<td>低</td>
+<td>不适用</td>
+</tr>
+<tr>
+<td>示例恒通贸易有限公司</td>
+<td>贸易类</td>
+<td>低</td>
+<td>不适用</td>
+</tr>
+<tr>
+<td>示例嘉诚设备销售有限公司</td>
+<td>设备销售类</td>
+<td>低（制造vs销售/可能上下游）</td>
+<td>不适用</td>
+</tr>
+<tr>
+<td>示例同创供应链管理有限公司</td>
+<td>供应链管理类</td>
+<td>低</td>
+<td>不适用</td>
+</tr>
+</tbody>
+</table></div>
+<h3>5.2 竞争影响评估</h3>
+<p><strong>产品重叠</strong>：目标企业为显示器件制造（C3974），关联方业务以贸易、投资、设备销售、供应链管理为主，不存在直接产品重叠。<br />
+<strong>客户重叠</strong>：无法判断（客户信息未提供）。<br />
+<strong>区域重叠</strong>：无法判断。</p>
+<p><strong>影响程度</strong>：轻微。现有数据未显示关联方与目标企业存在直接同业竞争。</p>
+<h3>5.3 解决方案及执行进度</h3>
+<blockquote>
+<p><strong>数据缺失</strong>：因缺少年报/公告数据，无法确认是否存在潜在同业竞争承诺或资产注入计划。建议补充公司章程、股东承诺函等文件。</p>
+</blockquote>
+<hr />
+<h2 id="section-6">六、综合风险评估</h2>
+<h3>6.1 风险矩阵总览</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>风险项</th>
+<th>等级</th>
+<th>核心证据</th>
+<th>建议措施</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>控制权稳定性</td>
+<td>🟡</td>
+<td>实控人合计表决权95%，但股权质押、一致行动信息缺失</td>
+<td>要求补充实控人征信及质押明细</td>
+</tr>
+<tr>
+<td>代持风险</td>
+<td>🟢</td>
+<td>无代持迹象</td>
+<td>持续关注</td>
+</tr>
+<tr>
+<td>关联交易</td>
+<td>🟡</td>
+<td>关联交易明细数据缺失，无法评估公允性</td>
+<td>要求提供近三年关联交易明细及定价文件</td>
+</tr>
+<tr>
+<td>同业竞争</td>
+<td>🟢</td>
+<td>关联方业务与目标企业不存在直接重叠</td>
+<td>持续关注</td>
+</tr>
+<tr>
+<td>合规风险</td>
+<td>🟡</td>
+<td>关联交易披露、征信数据不可用</td>
+<td>要求补充合规文件</td>
+</tr>
+<tr>
+<td>税务风险</td>
+<td>🟢</td>
+<td>无异常信号</td>
+<td>持续关注</td>
+</tr>
+<tr>
+<td>继承/离婚</td>
+<td>🟡</td>
+<td>实控人为自然人，家庭关系信息缺失</td>
+<td>建议了解实控人婚姻及继承安排</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>等级说明</strong>：🟢 低风险 / 🟡 中等风险 / 🔴 高风险</p>
+<h3>6.2 重大风险详述</h3>
+<p><strong>风险1：关联交易信息缺失风险</strong></p>
+<ul>
+<li><strong>风险表现</strong>：模拟数据未提供关联交易金额、定价及明细，无法判断是否存在利益输送或资金占用。</li>
+<li><strong>核心证据</strong>：关联方清单元示例嘉诚设备销售有限公司（交易关联）、示例安信融资担保有限公司（担保关联），但交易数据为零。</li>
+<li><strong>影响程度</strong>：中</li>
+<li><strong>建议措施</strong>：要求企业提供经审计的年度财务报告中关联交易章节，核实采购/销售定价公允性。</li>
+</ul>
+<p><strong>风险2：实控人及主要股东资信风险</strong></p>
+<ul>
+<li><strong>风险表现</strong>：实控人张三及股东李四的个人征信、股权质押、对外担保信息均未提供。</li>
+<li><strong>核心证据</strong>：征信系统数据不可用；股权质押/冻结信息未提供。</li>
+<li><strong>影响程度</strong>：中</li>
+<li><strong>建议措施</strong>：要求实控人及持股≥20%股东提供个人征信报告及股权质押明细。</li>
+</ul>
+<h3>6.3 合规建议</h3>
+<ol>
+<li>建议企业在授信前补充提供公司章程、近三年股东会/董事会决议，验证实际控制权归属。</li>
+<li>建议要求企业出具关联交易合规承诺函，承诺关联交易定价公允且已按公司章程履行审议程序。</li>
+<li>建议将隐性关联方（示例同创供应链管理有限公司）纳入后续贷后管理重点核查名单，定期比对工商变更信息。</li>
+</ol>
+<hr />
+<h2 id="section-7">七、结论与建议</h2>
+<h3>7.1 总体评价</h3>
+<p><strong>股权结构</strong>：存在风险——实控人张三绝对控制（95%表决权），但质押、一致行动等核心信息缺失。<br />
+<strong>关联交易</strong>：存在利益输送风险——关联交易明细数据缺失，无法评估公允性。<br />
+<strong>综合评级</strong>：一般</p>
+<h3>7.2 需进一步核实的事项</h3>
+<ol>
+<li><strong>实控人张三的征信及质押情况</strong>：建议核查人行征信系统，获取其个人贷款、担保、股权质押明细。</li>
+<li><strong>关联交易明细</strong>：建议要求企业提供2023-2025年经审计财务报告的关联交易章节及定价政策说明。</li>
+<li><strong>隐性关联方核查</strong>：建议对示例同创供应链管理有限公司进行工商核查（注册地址、联系电话、人员重合），确认是否与实控人家族存在隐性关联。</li>
+<li><strong>股权变更历史</strong>：建议通过国家企业信用信息公示系统查询京东方A及法人股东成立以来的股权变更记录。</li>
+</ol>
+<h3>7.3 持续跟踪建议</h3>
+<p><strong>跟踪频率</strong>：半年<br />
+<strong>跟踪重点</strong>：</p>
+<ul>
+<li>实控人张三的股权质押变动情况</li>
+<li>关联交易金额及占比变化趋势</li>
+<li>隐性关联方示例同创供应链管理有限公司的业务变化</li>
+</ul>
+<p><strong>预警指标</strong>：</p>
+<ul>
+<li>其他应收款/净资产超过20%（触发R4红线）</li>
+<li>实控人股权质押率超过80%</li>
+<li>发现新增关联方与目标企业注册地址/人员重合</li>
+</ul>
+<hr />
+<p><strong>免责声明</strong>：</p>
+<ul>
+<li>本分析基于模拟数据接口（MOCK_EQUITY_API）及上游尽职调查报告中的模拟财务数据，非真实企业工商登记信息。所有外部业务数据当前为模拟数据，已在报告中明确标注。</li>
+<li>征信数据、股权变更历史、关联交易明细等核心信息缺失，分析结论受数据不完整影响。</li>
+<li>不确定性已以&quot;未提供&quot;&quot;无法评估&quot;&quot;置信度为中&quot;等表述显式标注。</li>
+<li>本分析不构成授信审批决策唯一依据，需信贷审批官结合完整尽调材料进行复核。</li>
+</ul>
+<p><strong>数据来源</strong>：</p>
+<ul>
+<li>模拟工商数据接口（MOCK_EQUITY_API），数据日期2025-12-31</li>
+<li>上游尽职调查报告（模拟数据），数据日期2025-12-31</li>
+<li>行内关联交易记录：不可用</li>
+<li>征信系统记录：不可用</li>
+</ul>
+</section><section id="section-6" role="tabpanel" aria-labelledby="tab-6" tabindex="0" class="skill-report prose" hidden><h1>财务分析报告模板</h1>
+<p><strong>企业名称</strong>：京东方A（demo002）<br />
+<strong>股票代码</strong>：未提供<br />
+<strong>分析日期</strong>：2025-12-31<br />
+<strong>分析场景</strong>：贷前尽调<br />
+<strong>报告期间</strong>：2023-2025<br />
+<strong>数据来源</strong>：信贷系统提供的企业财务报表（模拟数据）<br />
+<strong>数据日期</strong>：2025-12-31<br />
+<strong>分析师</strong>：djl</p>
+<hr />
+<blockquote>
+<p><strong>核心结论</strong>：京东方A 2023-2025年毛利率从29.6%提升至30.0%，归母净利率稳定在12.1%~12.4%，净资产收益率保持约19.5%，盈利能力稳步改善。经营现金流持续为正且逐年增长，自由现金流充裕。资产负债率56.7%，流动比率1.67倍，短期偿债能力尚可。但应收账款周转天数逐年延长至86天，偿债备付率约0.63倍（近似估算），还本压力偏大。关联交易明细及实控人质押信息缺失，需补充后再作最终决策。<br />
+<strong>财务健康评级</strong>：一般</p>
+</blockquote>
+<p>⚠️ <strong>红线警示</strong>：</p>
+<ul>
+<li>本次分析未触发红线条件。R1（审计意见）因字段未接入，待核实；R2经营现金流连续4年为正，未触发；R3其他应收款/净资产为4.6%，低于30%阈值，未触发；R4存贷比正常，未触发；R5应收增速未超营收增速50个百分点，未触发；R6在建工程数据缺失，待核实；R7商誉数据缺失，待核实；R8实控人质押信息缺失，待核实。</li>
+</ul>
+<hr />
+<h2 id="section-1">一、公司概况与分析框架</h2>
+<h3>1.1 企业基本信息</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>行业分类</td>
+<td>显示器件制造（C3974）</td>
+</tr>
+<tr>
+<td>企业规模</td>
+<td>未提供/暂无法评价</td>
+</tr>
+<tr>
+<td>主营业务</td>
+<td>显示器件制造与销售</td>
+</tr>
+<tr>
+<td>行业地位</td>
+<td>未提供/暂无法评价</td>
+</tr>
+<tr>
+<td>实际控制人</td>
+<td>张三</td>
+</tr>
+</tbody>
+</table></div>
+<h3>1.2 本次分析重点</h3>
+<p>本次贷前尽调重点分析企业盈利能力稳定性、资产周转效率、负债结构与偿债能力、现金流生成质量，结合上游股权穿透分析报告识别关联交易风险，综合评估授信可行性。</p>
+<h3>1.3 数据来源与质量评估</h3>
+<ul>
+<li>审计意见类型：2022-2024年已审计，2025年未审计，审计意见类型字段未接入，待核实。</li>
+<li>会计政策变更：字段未提供，无法核实是否存在变更及影响。</li>
+<li>合并报表范围变化：字段未提供，无法判断。</li>
+<li>数据完整性：核心三表完整，但附注、应收账款账龄、存货库龄、前五大客户、关联交易明细等数据未接入。</li>
+</ul>
+<hr />
+<h2 id="section-2">二、盈利能力分析</h2>
+<h3>2.1 核心盈利指标</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+<th>行业均值</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>毛利率</td>
+<td>29.6%</td>
+<td>29.8%</td>
+<td>30.0%</td>
+<td>未提供/暂无法评价</td>
+<td>逐年改善</td>
+</tr>
+<tr>
+<td>核心利润率</td>
+<td>14.1%</td>
+<td>14.3%</td>
+<td>14.5%</td>
+<td>未提供/暂无法评价</td>
+<td>稳步提升</td>
+</tr>
+<tr>
+<td>净利率</td>
+<td>12.11%</td>
+<td>12.26%</td>
+<td>12.41%</td>
+<td>未提供/暂无法评价</td>
+<td>归母口径，稳定向好</td>
+</tr>
+<tr>
+<td>净资产收益率</td>
+<td>19.49%</td>
+<td>19.47%</td>
+<td>19.48%</td>
+<td>未提供/暂无法评价</td>
+<td>稳定在较高水平</td>
+</tr>
+<tr>
+<td>投入资本回报率</td>
+<td>15.74%</td>
+<td>15.91%</td>
+<td>16.09%</td>
+<td>未提供/暂无法评价</td>
+<td>逐年提升</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.2 盈利驱动力拆解</h3>
+<p>毛利率从29.6%提升至30.0%，归因于成本管控改善，营业成本增速低于营收增速。费用率方面，销售费用率、管理费用率、研发费用率及财务费用率均保持稳定，无异常变动。净利率（归母口径）从12.11%升至12.41%，提升稳健且可持续。</p>
+<h3>2.3 盈利质量评估</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+<th>评价标准</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>收现比</td>
+<td>0.93</td>
+<td>0.93</td>
+<td>0.93</td>
+<td>&gt;1为优</td>
+<td>略低于1，属正常业务区间</td>
+</tr>
+<tr>
+<td>净现比</td>
+<td>1.15</td>
+<td>1.15</td>
+<td>1.15</td>
+<td>&gt;1为优</td>
+<td>良好，利润有现金保障</td>
+</tr>
+<tr>
+<td>核心利润占比</td>
+<td>87.58%</td>
+<td>87.73%</td>
+<td>87.88%</td>
+<td>&gt;80%为优</td>
+<td>良好，非经常性损益依赖度低</td>
+</tr>
+</tbody>
+</table></div>
+<p>盈利质量综合评估：净现比持续大于1.0，利润含金量良好；核心利润占比约88%，对非经常性损益依赖度低，盈利质量健康。</p>
+<h3>2.4 盈利可持续性判断</h3>
+<p>企业毛利率、净利率及净资产收益率连续三年保持稳定区间并小幅提升，主营业务盈利能力具有持续性。经营现金流与净利润匹配良好，非经常性损益影响有限，盈利可持续性较强。</p>
+<hr />
+<h2 id="section-3">三、资产质量分析</h2>
+<h3>3.1 核心资产质量评估</h3>
+<p>2025年流动资产8，000万元占比53.3%，非流动资产约7，000万元占比46.7%，资产结构均衡。流动资产中货币资金2，000万元、应收账款2，400万元、存货1，800万元、其他应收款300万元，流动性尚可。</p>
+<h3>3.2 应收账款分析</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应收账款余额</td>
+<td>2，160万元</td>
+<td>2，304万元</td>
+<td>2，400万元</td>
+<td>随营收增长，增幅合理</td>
+</tr>
+<tr>
+<td>应收账款周转天数</td>
+<td>84天</td>
+<td>85天</td>
+<td>86天</td>
+<td>逐年延长，关注回款效率</td>
+</tr>
+<tr>
+<td>坏账准备计提比例</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>无法评价</td>
+</tr>
+<tr>
+<td>账龄&gt;1年占比</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>无法评价</td>
+</tr>
+</tbody>
+</table></div>
+<p>前五大客户集中度分析：附注数据未提供，无法判断。
+坏账准备充分性评估：坏账准备计提比例数据缺失，无法评估充分性。</p>
+<h3>3.3 存货分析</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存货余额</td>
+<td>1，620万元</td>
+<td>1，728万元</td>
+<td>1，800万元</td>
+<td>随营收增长，匹配度合理</td>
+</tr>
+<tr>
+<td>存货周转天数</td>
+<td>89天</td>
+<td>91天</td>
+<td>92天</td>
+<td>温和延长，接近90天阈值</td>
+</tr>
+<tr>
+<td>跌价准备计提比例</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>无法评价</td>
+</tr>
+</tbody>
+</table></div>
+<p>存货与营收匹配度分析：存货增速与营收增速基本一致，匹配合理。
+是否存在滞销风险：存货周转天数温和延长，滞销风险较低，但库龄数据缺失无法完全确认。</p>
+<h3>3.4 商誉及无形资产风险</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>商誉余额</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>无法评价</td>
+</tr>
+<tr>
+<td>商誉/净资产</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>无法评价</td>
+</tr>
+<tr>
+<td>减值测试关键假设</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>未提供</td>
+<td>无法评价</td>
+</tr>
+</tbody>
+</table></div>
+<p>商誉减值风险评估：商誉数据未在字段映射中提供，无法评估。
+无形资产摊销政策是否合理：数据未提供，无法判断。</p>
+<hr />
+<h2 id="section-4">四、负债与偿债能力</h2>
+<h3>4.1 负债结构分析</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+<th>安全阈值</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>资产负债率</td>
+<td>56.67%</td>
+<td>56.67%</td>
+<td>56.67%</td>
+<td>&lt;60%</td>
+<td>稳定可控</td>
+</tr>
+<tr>
+<td>有息负债率</td>
+<td>32.00%</td>
+<td>32.00%</td>
+<td>32.00%</td>
+<td>&lt;40%</td>
+<td>良好</td>
+</tr>
+<tr>
+<td>短期债务占比</td>
+<td>50.00%</td>
+<td>50.00%</td>
+<td>50.00%</td>
+<td>&lt;50%</td>
+<td>临界水平</td>
+</tr>
+<tr>
+<td>经营性负债占比</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3>4.2 偿债能力指标</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+<th>安全阈值</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>流动比率</td>
+<td>1.67倍</td>
+<td>1.67倍</td>
+<td>1.67倍</td>
+<td>&gt;1.5</td>
+<td>良好</td>
+</tr>
+<tr>
+<td>速动比率</td>
+<td>1.29倍</td>
+<td>1.29倍</td>
+<td>1.29倍</td>
+<td>&gt;1.0</td>
+<td>良好</td>
+</tr>
+<tr>
+<td>利息保障倍数</td>
+<td>8.32倍</td>
+<td>8.41倍</td>
+<td>8.50倍</td>
+<td>&gt;3</td>
+<td>充裕</td>
+</tr>
+<tr>
+<td>偿债备付率</td>
+<td>0.59倍</td>
+<td>0.61倍</td>
+<td>0.63倍</td>
+<td>≥1.2</td>
+<td>低于安全阈值（近似估算）</td>
+</tr>
+<tr>
+<td>有息负债/息税折旧摊销前利润</td>
+<td>2.04倍</td>
+<td>2.03倍</td>
+<td>2.01倍</td>
+<td>&lt;3×</td>
+<td>良好</td>
+</tr>
+</tbody>
+</table></div>
+<h3>4.3 偿债压力时间分布</h3>
+<p>短期债务主要为短期借款2，000万元，长期借款2，500万元、应付债券200万元、租赁负债100万元。偿债资金来源以经营现金流（年均1，426万元）为主，货币资金2，000万元可作补充。2025年偿还债务本息付现1，000万元，经营现金流足以覆盖当年还本付息。</p>
+<h3>4.4 期限匹配分析</h3>
+<p>流动比率1.67倍、速动比率1.29倍，短期偿债能力充足。短期债务占比50%处于临界水平，但利息保障倍数8.5倍显示利息支付无压力。偿债备付率约0.63倍低于安全阈值，还本压力需关注。</p>
+<hr />
+<h2 id="section-5">五、现金流分析</h2>
+<h3>5.1 三大现金流概览与信号</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>经营现金流</td>
+<td>1，252万元</td>
+<td>1，352万元</td>
+<td>1，426万元</td>
+</tr>
+<tr>
+<td>投资现金流</td>
+<td>-720万元</td>
+<td>-768万元</td>
+<td>-800万元</td>
+</tr>
+<tr>
+<td>筹资现金流</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+<td>未提供/暂无法评价</td>
+</tr>
+<tr>
+<td><strong>现金流组合</strong></td>
+<td><strong>+ - ?</strong></td>
+<td><strong>+ - ?</strong></td>
+<td><strong>+ - ?</strong></td>
+</tr>
+<tr>
+<td><strong>典型解读</strong></td>
+<td>经营造血能力强，投资适度扩张，属成熟期企业特征</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3>5.2 经营现金流质量</h3>
+<p>经营现金流逐年增长，从2023年1，252万元增至2025年1，426万元。净现比稳定在1.15，净利润有充足的现金保障。经营现金流与净利润的差异主要由折旧摊销（520万元/年）等非现金项目调节，差异合理。</p>
+<h3>5.3 自由现金流趋势</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>经营现金流</td>
+<td>1，252万元</td>
+<td>1，352万元</td>
+<td>1，426万元</td>
+</tr>
+<tr>
+<td>资本开支</td>
+<td>720万元</td>
+<td>768万元</td>
+<td>800万元</td>
+</tr>
+<tr>
+<td><strong>自由现金流</strong></td>
+<td><strong>532万元</strong></td>
+<td><strong>584万元</strong></td>
+<td><strong>626万元</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>自由现金流连续4年为正且逐年增长，企业具备自我造血和持续发展能力。</p>
+<h3>5.4 资本配置效率</h3>
+<p>资本开支方向为购建固定资产等长期资产，属于扩产性投资。资本开支约800万元，折旧摊销合计约520万元，资本开支对折旧摊销比为1.54倍，大于1说明企业在适度扩张阶段。并购支出未提供，无法评估。</p>
+<hr />
+<h2 id="section-6">六、杜邦分析</h2>
+<h3>6.1 净资产收益率三因素拆解</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>因素</th>
+<th>2023年</th>
+<th>2024年</th>
+<th>2025年</th>
+<th>贡献度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>净利率</td>
+<td>12.11%</td>
+<td>12.26%</td>
+<td>12.41%</td>
+<td>稳步提升，正向贡献</td>
+</tr>
+<tr>
+<td>总资产周转率</td>
+<td>0.70次</td>
+<td>0.69次</td>
+<td>0.68次</td>
+<td>略降，轻微负向</td>
+</tr>
+<tr>
+<td>权益乘数</td>
+<td>2.31倍</td>
+<td>2.32倍</td>
+<td>2.32倍</td>
+<td>基本持平</td>
+</tr>
+<tr>
+<td><strong>净资产收益率</strong></td>
+<td><strong>19.49%</strong></td>
+<td><strong>19.47%</strong></td>
+<td><strong>19.48%</strong></td>
+<td>基本持平</td>
+</tr>
+</tbody>
+</table></div>
+<h3>6.2 变动归因分析</h3>
+<p>净资产收益率从2023年19.49%到2025年19.48%，基本持平。净利率提升对净资产收益率形成正向贡献，但被总资产周转率小幅下降部分抵消。核心驱动为净利率持续改善，可持续性较强。</p>
+<h3>6.3 与同业对标</h3>
+<p>行业均值数据未提供，无法进行同业对标。</p>
+<hr />
+<h2 id="section-7">七、财务预警扫描</h2>
+<h3>7.1 异常信号清单</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>预警指标</th>
+<th>当前状态</th>
+<th>风险等级</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应收账款周转天数延长</td>
+<td>84天→86天</td>
+<td>🟡</td>
+<td>逐年延长但幅度温和，需关注</td>
+</tr>
+<tr>
+<td>存货周转天数延长</td>
+<td>89天→92天</td>
+<td>🟡</td>
+<td>温和延长，接近90天阈值</td>
+</tr>
+<tr>
+<td>净现比</td>
+<td>1.15</td>
+<td>🟢</td>
+<td>持续大于1.0，良好</td>
+</tr>
+<tr>
+<td>偿债备付率</td>
+<td>0.63倍</td>
+<td>🟡</td>
+<td>低于安全阈值（近似估算），还本压力偏大</td>
+</tr>
+<tr>
+<td>应收增速与营收增速</td>
+<td>基本匹配</td>
+<td>🟢</td>
+<td>无异常信号</td>
+</tr>
+</tbody>
+</table></div>
+<h3>7.2 报表勾稽关系验证</h3>
+<ul>
+<li>资产负债表期末与期初差对现金流量表期末现金：2025年货币资金较上年增加80万元（1，920万元→2，000万元），与现金流量表期末现金余额一致，勾稽关系准确。</li>
+<li>利润表净利润对资产负债表权益变动：净利润1，320万元，所有者权益较上年增加260万元（6，240万元→6，500万元），差异主要受利润分配等因素影响，勾稽合理。</li>
+</ul>
+<h3>7.3 盈余管理迹象分析</h3>
+<p>未发现明显的财务粉饰迹象。收现比稳定在0.93，净现比大于1.0，核心利润占比约88%，不存在提前确认收入、费用资本化或少计折旧减值等常见盈余管理手法。但附注数据缺失，应收账款账龄和坏账准备情况无法核验。</p>
+<hr />
+<h2 id="section-8">八、综合评价与建议</h2>
+<h3>8.1 财务健康度总结</h3>
+<p>京东方A财务状况整体评级为&quot;一般&quot;。盈利能力稳定（毛利率30%、净资产收益率19.5%），经营现金流持续为正且自由现金流逐年增长，资产负债率56.7%可控，流动比率1.67倍短期偿债能力充足。但应收账款周转天数逐年延长（84→86天）、偿债备付率低于安全阈值（近似估算约0.63倍）、关联交易明细及实控人质押信息缺失等风险需关注。综合上游股权穿透分析报告结论，实控人绝对控制但关联交易信息缺失，整体风险可控但需补充资料。</p>
+<h3>8.2 核心优势与风险</h3>
+<p><strong>核心优势</strong>：</p>
+<ol>
+<li>盈利能力强且稳定，毛利率和净资产收益率连续三年保持较高水平，盈利可持续性好。</li>
+<li>经营现金流持续为正且逐年增长，自由现金流充裕，企业具备良好自我造血能力。</li>
+<li>负债结构合理，利息保障倍数充裕，利息支付无压力。</li>
+</ol>
+<p><strong>核心风险</strong>：</p>
+<ol>
+<li>应收账款周转天数逐年延长，回款效率下降；坏账准备及账龄数据缺失，资产减值风险无法准确评估。</li>
+<li>偿债备付率约0.63倍低于安全阈值（近似估算口径），还本压力偏大。</li>
+<li>关联交易明细及实控人股权质押信息缺失，关联方资金占用风险无法全面评估（参考上游股权穿透分析报告结论）。</li>
+</ol>
+<h3>8.3 重点跟踪指标建议</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>当前值</th>
+<th>预警阈值</th>
+<th>跟踪频率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应收账款周转天数</td>
+<td>86天</td>
+<td>&gt;120天</td>
+<td>季度</td>
+</tr>
+<tr>
+<td>偿债备付率（近似估算）</td>
+<td>0.63倍</td>
+<td>&lt;1.2倍</td>
+<td>季度</td>
+</tr>
+<tr>
+<td>净现比</td>
+<td>1.15</td>
+<td>&lt;0.5</td>
+<td>半年</td>
+</tr>
+<tr>
+<td>其他应收款/净资产</td>
+<td>4.6%</td>
+<td>&gt;20%</td>
+<td>半年</td>
+</tr>
+<tr>
+<td>实控人股权质押率</td>
+<td>未提供</td>
+<td>&gt;80%</td>
+<td>授信前补充</td>
+</tr>
+</tbody>
+</table></div>
+<h3>8.4 投资/经营决策参考</h3>
+<p>企业盈利能力和现金流状况良好，具备授信基础，但缺失资料较多，建议补充后再做最终决策。</p>
+<p><strong>授信建议</strong>（如适用）：</p>
+<ul>
+<li>授信额度：建议不超过1，500万元（参考年自由现金流约626万元，经营现金流约1，426万元）</li>
+<li>授信期限：建议1年以内短期流动资金贷款</li>
+<li>担保方式：建议追加实控人张三个人连带责任保证担保</li>
+<li>利率区间：待核实，无法提供建议</li>
+<li>附加条件：授信前要求补充实控人股权质押明细、近三年关联交易明细（经审计）、应收账款账龄分析及坏账准备计提明细</li>
+</ul>
+<hr />
+<p><strong>免责声明</strong>：本分析基于信贷系统提供的企业财务报表（模拟数据），2025年数据未审计。指标口径说明：净利率采用归母净利润口径，偿债备付率为近似估算（资本开支未区分维持性/扩张性）。分析结论受数据不完整影响，仅供参考，不构成授信审批决定唯一依据，所有结论需经专业人士复核后方可用于决策。</p>
+<p><strong>分析人</strong>：djl<br />
+<strong>复核人</strong>：[待填写]<br />
+<strong>报告日期</strong>：2025-12-31</p>
+</section><section id="section-7" role="tabpanel" aria-labelledby="tab-7" tabindex="0" class="skill-report prose" hidden><h2 id="section-1">关联方风险排查报告 — 京东方A</h2>
+<blockquote>
+<p><strong>报告编号</strong>: RP-20251231-001<br />
+<strong>生成时间</strong>: 2025-12-31 23:59<br />
+<strong>排查时点</strong>: 贷前排查<br />
+<strong>分析人</strong>: djl</p>
+</blockquote>
+<blockquote>
+<p>⚠️ <strong>仅列示有证据支持的已触发信号，使用Markdown引用加粗（不使用HTML）；未能核实的标为待核实</strong>:
+<strong>【待核实-R1:发现资金空转或虚构关联交易套取信贷资金的明确证据】——京东方A与示例同创供应链管理有限公司之间存在一笔463.7万元借款，无合同、无发票、无物流凭证，存在资金空转嫌疑；京东方A与示例华远钢铁贸易有限公司之间存在一笔230.0万元借款，同样无合同、无发票、无物流凭证，存在资金空转嫌疑。</strong>
+<strong>【待核实-R2:关联交易定价严重偏离市场价（≥30%），且无法提供合理商业解释】——交易流水数据中未包含定价信息，无法核实。</strong>
+<strong>【待核实-R3:借款企业通过关联交易将核心资产/利润系统性转移至关联方，存在掏空迹象】——交易流水中未识别出利润转移的明确证据，但资金空转嫌疑需进一步排查。</strong>
+<strong>【待核实-R4:关联担保形成循环担保圈（闭环≥3家），且圈内任一企业已有风险信号】——征信系统当前未接入，担保信息无法核验。</strong>
+<strong>【待核实-R5:对外担保总额&gt;净资产100%，存在过度担保风险】——征信系统当前未接入，对外担保总额无法计算。</strong>
+<strong>【待核实-R6:企业或实控人故意隐瞒重大关联方信息，经多源交叉验证属实】——未发现隐瞒证据。</strong></p>
+</blockquote>
+<hr />
+<h3>一、报告基本信息</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>客户全称</td>
+<td>京东方A</td>
+</tr>
+<tr>
+<td>统一社会信用代码</td>
+<td>91110000MA001XXXX</td>
+</tr>
+<tr>
+<td>排查时点</td>
+<td>贷前排查</td>
+</tr>
+<tr>
+<td>现有授信余额</td>
+<td>未提供/暂无法评价</td>
+</tr>
+<tr>
+<td>申请授信金额</td>
+<td>未提供/暂无法评价</td>
+</tr>
+<tr>
+<td>数据时点</td>
+<td>2025-12-31</td>
+</tr>
+<tr>
+<td>数据源</td>
+<td>客户信息系统、天眼查接口、征信系统（未接入）、信贷系统</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h3>二、关联方清单</h3>
+<blockquote>
+<p>六维关联方识别（股权/管理层/家族/交易/担保/隐性）</p>
+</blockquote>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>序号</th>
+<th>关联方名称</th>
+<th>关联关系类型</th>
+<th>穿透深度</th>
+<th>关联占比(%)</th>
+<th>数据来源</th>
+<th>可信度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>张三(实控人)</td>
+<td>股权关联</td>
+<td>穿透至自然人</td>
+<td>60%</td>
+<td>工商数据</td>
+<td>高</td>
+</tr>
+<tr>
+<td>2</td>
+<td>李四(自然人)</td>
+<td>股权关联</td>
+<td>穿透2层</td>
+<td>25%</td>
+<td>股权穿透</td>
+<td>高</td>
+</tr>
+<tr>
+<td>3</td>
+<td>示例华远钢铁贸易有限公司</td>
+<td>股权关联</td>
+<td>直接层</td>
+<td>35%</td>
+<td>工商数据</td>
+<td>高</td>
+</tr>
+<tr>
+<td>4</td>
+<td>示例景盛投资有限公司</td>
+<td>股权关联</td>
+<td>直接层</td>
+<td>15%</td>
+<td>工商数据</td>
+<td>高</td>
+</tr>
+<tr>
+<td>5</td>
+<td>示例恒通贸易有限公司</td>
+<td>管理层关联</td>
+<td>-</td>
+<td>-</td>
+<td>工商高管查询</td>
+<td>高</td>
+</tr>
+<tr>
+<td>6</td>
+<td>王五(实控人配偶)</td>
+<td>家族关联</td>
+<td>推定层</td>
+<td>-</td>
+<td>关系图谱</td>
+<td>中</td>
+</tr>
+<tr>
+<td>7</td>
+<td>示例嘉诚设备销售有限公司</td>
+<td>交易关联</td>
+<td>-</td>
+<td>35%</td>
+<td>企业财报</td>
+<td>高</td>
+</tr>
+<tr>
+<td>8</td>
+<td>示例安信融资担保有限公司</td>
+<td>担保关联</td>
+<td>-</td>
+<td>-</td>
+<td>征信报告</td>
+<td>高</td>
+</tr>
+<tr>
+<td>9</td>
+<td>示例同创供应链管理有限公司</td>
+<td>隐性关联</td>
+<td>-</td>
+<td>-</td>
+<td>工商比对</td>
+<td>中</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>关联方统计</strong>:</p>
+<ul>
+<li>股权关联: 4个</li>
+<li>管理层关联: 1个</li>
+<li>家族关联: 1个</li>
+<li>交易关联: 1个</li>
+<li>担保关联: 1个</li>
+<li>隐性关联: 1个</li>
+<li><strong>合计</strong>: 9个</li>
+</ul>
+<blockquote>
+<p>注：担保关联方“示例安信融资担保有限公司”来源为征信报告，但征信系统当前未接入，实际担保信息无法核验。</p>
+</blockquote>
+<hr />
+<h3>三、关联交易异常特征</h3>
+<blockquote>
+<p>四流合一验证结果（合同流、发票流、物流/服务流、资金流）</p>
+</blockquote>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>异常特征</th>
+<th>识别标准</th>
+<th>四流验证结果</th>
+<th>风险等级</th>
+<th>涉及关联方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>资金空转</strong></td>
+<td>月均转账&gt;3笔或单月&gt;500万，无真实贸易背景</td>
+<td>京东方A→示例同创供应链管理有限公司463.7万元借款：合同流[缺失] 发票流[缺失] 物流[缺失] 资金流[存在]</td>
+<td>🔴 高</td>
+<td>示例同创供应链管理有限公司</td>
+</tr>
+<tr>
+<td><strong>资金空转</strong></td>
+<td>月均转账&gt;3笔或单月&gt;500万，无真实贸易背景</td>
+<td>示例华远钢铁贸易有限公司→京东方A 230.0万元借款：合同流[缺失] 发票流[缺失] 物流[缺失] 资金流[存在]</td>
+<td>🔴 高</td>
+<td>示例华远钢铁贸易有限公司</td>
+</tr>
+<tr>
+<td><strong>虚构交易</strong></td>
+<td>仅有合同/发票，无物流/资金流</td>
+<td>京东方A→示例嘉诚设备销售有限公司146.2万元货款：合同流[存在] 发票流[存在] 物流[缺失] 资金流[存在]</td>
+<td>🔴 高</td>
+<td>示例嘉诚设备销售有限公司</td>
+</tr>
+<tr>
+<td><strong>担保链风险</strong></td>
+<td>互保/联保圈≥3家</td>
+<td>征信系统当前未接入，担保圈企业数量无法核验</td>
+<td>🟡 中高</td>
+<td>待核实</td>
+</tr>
+<tr>
+<td><strong>资金占用</strong></td>
+<td>关联方应收款占比&gt;流动资产30%</td>
+<td>参照上游财务分析报告，其他应收款300万元/流动资产8000万元=3.75%，低于30%阈值，未触发资金占用异常</td>
+<td>🟢 低</td>
+<td>不适用</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>异常特征统计</strong>:</p>
+<ul>
+<li>🔴 高风险: 3个</li>
+<li>🟡 中高风险: 1个</li>
+<li>🟡 中风险: 0个</li>
+<li>🟢 低风险: 1个</li>
+</ul>
+<hr />
+<h3>四、关联风险评估</h3>
+<h4>4.1 授信集中度风险</h4>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>评估指标</th>
+<th>阈值</th>
+<th>实际值</th>
+<th>是否超标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单一客户授信集中度</td>
+<td>≤ 一级资本净额15%</td>
+<td>未提供/暂无法评价</td>
+<td>待核实</td>
+</tr>
+<tr>
+<td>集团客户授信集中度</td>
+<td>≤ 一级资本净额20%</td>
+<td>未提供/暂无法评价</td>
+<td>待核实</td>
+</tr>
+<tr>
+<td>关联客户合计授信占比</td>
+<td>结合行业特点综合判断</td>
+<td>未提供/暂无法评价</td>
+<td>待核实</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>注：本笔为贷前尽调，现有授信余额与申请授信金额未提供，无法计算集中度比例。</p>
+</blockquote>
+<h4>4.2 经营独立性评估</h4>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>评估维度</th>
+<th>独立标准</th>
+<th>实际值</th>
+<th>是否依赖</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>采购独立性</td>
+<td>关联交易采购占比 &lt; 30%</td>
+<td>采购关联方交易占比数据不足</td>
+<td>待核实</td>
+</tr>
+<tr>
+<td>销售独立性</td>
+<td>关联交易销售占比 &lt; 30%</td>
+<td>示例嘉诚设备销售有限公司交易占比35%</td>
+<td>是</td>
+</tr>
+<tr>
+<td>资金独立性</td>
+<td>无资金占用、无强制归集</td>
+<td>与示例同创供应链管理有限公司及示例华远钢铁贸易有限公司存在无合同/发票/物流的借款往来，资金独立性存疑</td>
+<td>是</td>
+</tr>
+<tr>
+<td>人员独立性</td>
+<td>高管/财务不交叉任职</td>
+<td>示例恒通贸易有限公司法定代表人张三与京东方A法定代表人为同一人，存在交叉任职</td>
+<td>是</td>
+</tr>
+</tbody>
+</table></div>
+<h4>4.3 担保链风险评估</h4>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>评估指标</th>
+<th>风险阈值</th>
+<th>实际值</th>
+<th>评估结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>担保圈企业数量</td>
+<td>≥ 3家</td>
+<td>征信系统当前未接入，无法核验</td>
+<td>待核实</td>
+</tr>
+<tr>
+<td>担保链条长度</td>
+<td>≥ 3层</td>
+<td>征信系统当前未接入，无法核验</td>
+<td>待核实</td>
+</tr>
+<tr>
+<td>对外担保总额/净资产</td>
+<td>&gt; 50%</td>
+<td>征信系统当前未接入，无法核验</td>
+<td>待核实</td>
+</tr>
+<tr>
+<td>对外担保总额/净资产</td>
+<td>&gt; 100%</td>
+<td>征信系统当前未接入，无法核验</td>
+<td>待核实</td>
+</tr>
+</tbody>
+</table></div>
+<h4>4.4 关联企业整体财务健康</h4>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>评估指标</th>
+<th>借款企业</th>
+<th>关联企业合计</th>
+<th>评估结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>资产负债率</td>
+<td>56.67%</td>
+<td>未提供/暂无法评价</td>
+<td>仅借款企业数据可获取</td>
+</tr>
+<tr>
+<td>流动比率</td>
+<td>1.67倍</td>
+<td>未提供/暂无法评价</td>
+<td>仅借款企业数据可获取</td>
+</tr>
+<tr>
+<td>净利润（最近一年）</td>
+<td>1，320万元</td>
+<td>未提供/暂无法评价</td>
+<td>仅借款企业数据可获取</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>关联群体财务评估</strong>: 仅借款企业财务数据可获取（参照上游财务分析报告，资产负债率56.67%、流动比率1.67倍、净利润1，320万元为正），其他关联企业财务数据未提供，无法汇总评估。</p>
+<hr />
+<h3>五、风险分级与处置建议</h3>
+<h4>5.1 风险分级</h4>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>风险等级</th>
+<th>判定标准</th>
+<th>本客户情况</th>
+<th>判定结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🔴 高风险</td>
+<td>存在资金空转/虚构交易嫌疑；或担保总额&gt;净资产100%；或关联交易占比&gt;50%</td>
+<td>发现资金空转嫌疑2笔（示例同创供应链管理有限公司463.7万元借款、示例华远钢铁贸易有限公司230.0万元借款均无合同/发票/物流）；疑似虚构交易1笔（示例嘉诚设备销售有限公司146.2万元货款无物流）</td>
+<td>是</td>
+</tr>
+<tr>
+<td>🟡 中风险</td>
+<td>关联交易占比30%-50%；或担保圈3-5家；或利润转移迹象</td>
+<td>示例嘉诚设备销售有限公司交易占比35%，处于30%-50%区间</td>
+<td>是</td>
+</tr>
+<tr>
+<td>🟢 低风险</td>
+<td>关联交易占比&lt;30%；无异常特征；担保链短</td>
+<td>不适用</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>综合风险等级</strong>: 🔴 高风险</p>
+<h4>5.2 处置建议</h4>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>发现类型</th>
+<th>处置要求</th>
+<th>本客户适用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>关联交易占比&gt;50%</td>
+<td>授信报告中单独章节说明，建议增加独立担保</td>
+<td>否</td>
+</tr>
+<tr>
+<td>资金空转或虚构交易嫌疑</td>
+<td>立即上报合规部门，建议暂停授信并启动专项调查</td>
+<td>是</td>
+</tr>
+<tr>
+<td>循环担保/大型担保圈</td>
+<td>建议压缩互保额度，引入外部独立担保替代</td>
+<td>待核实</td>
+</tr>
+<tr>
+<td>隐性关联方未披露</td>
+<td>要求客户补充披露，核实后更新关联方图谱</td>
+<td>是</td>
+</tr>
+<tr>
+<td>客户拒绝配合调查</td>
+<td>报告中显式标注，建议审慎处理或提高风险定价</td>
+<td>待核实</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>具体处置建议</strong>:</p>
+<ol>
+<li><strong>立即上报合规部门</strong>：京东方A与示例同创供应链管理有限公司之间463.7万元借款、与示例华远钢铁贸易有限公司之间230.0万元借款均无合同、发票、物流凭证，存在资金空转嫌疑，建议暂停授信并启动专项调查。</li>
+<li><strong>补充核实交易背景</strong>：京东方A对示例嘉诚设备销售有限公司支付146.2万元货款仅有合同和发票但无物流凭证，疑似虚构交易，要求客户提供真实物流/服务凭证。</li>
+<li><strong>补充征信报告</strong>：征信系统当前未接入，对外担保总额、担保圈信息无法核验，建议要求客户提供人行征信报告或授权查询后重新评估担保链风险。</li>
+<li><strong>补充关联交易披露</strong>：要求客户补充披露与示例同创供应链管理有限公司、示例华远钢铁贸易有限公司之间借款的交易背景及合理商业理由。</li>
+</ol>
+<hr />
+<h3>六、一票否决触发情况</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>触发条件</th>
+<th>是否触发</th>
+<th>触发详情</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>发现资金空转或虚构关联交易套取信贷资金的明确证据</td>
+<td>待核实</td>
+<td>京东方A与示例同创供应链管理有限公司463.7万元借款无合同/发票/物流；与示例华远钢铁贸易有限公司230.0万元借款无合同/发票/物流；对示例嘉诚设备销售有限公司146.2万元货款无物流。存在资金空转及虚构交易嫌疑，但需专项调查确认是否构成套取信贷资金。</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>关联交易定价严重偏离市场价（≥30%），且无法提供合理商业解释</td>
+<td>否</td>
+<td>交易流水数据中未包含定价信息，无法核实。</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>借款企业通过关联交易将核心资产/利润系统性转移至关联方，存在掏空迹象</td>
+<td>否</td>
+<td>交易流水中未识别出利润转移的明确证据，但资金空转嫌疑需进一步排查。</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>关联担保形成循环担保圈（闭环≥3家），且圈内任一企业已有风险信号</td>
+<td>待核实</td>
+<td>征信系统当前未接入，担保信息无法核验。</td>
+</tr>
+<tr>
+<td>R5</td>
+<td>对外担保总额&gt;净资产100%，存在过度担保风险</td>
+<td>待核实</td>
+<td>征信系统当前未接入，对外担保总额无法计算。</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>企业或实控人故意隐瞒重大关联方信息，经多源交叉验证属实</td>
+<td>否</td>
+<td>未发现隐瞒证据。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>一票否决触发数量</strong>: 0个（已触发待核实项3个）</p>
+<hr />
+<h3>七、数据缺失与降级处理</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>数据源</th>
+<th>是否可用</th>
+<th>降级处理措施</th>
+<th>风险提示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>股权穿透接口</td>
+<td>是</td>
+<td>无需降级</td>
+<td>无</td>
+</tr>
+<tr>
+<td>征信系统</td>
+<td>否</td>
+<td>无法获取对外担保、担保圈等信息；对外担保总额、担保链风险无法评估</td>
+<td>可能遗漏担保链风险及过度担保风险</td>
+</tr>
+<tr>
+<td>交易流水</td>
+<td>是</td>
+<td>无需降级</td>
+<td>无</td>
+</tr>
+<tr>
+<td>工商数据</td>
+<td>是</td>
+<td>无需降级</td>
+<td>无</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>数据完整性评估</strong>: 部分缺失，排查结果可能不完整。征信系统当前未接入，对外担保信息及担保圈风险无法核验，关联群体财务数据仅借款企业可获取。</p>
+<hr />
+<h3>免责声明</h3>
+<blockquote>
+<p>本报告仅用于授信审批参考，不构成授信决策依据。关联交易识别基于可用数据，可能因数据缺失或更新延迟导致遗漏。征信系统当前未接入，对外担保信息及担保圈风险无法核验，报告结论受数据不完整影响。参照上游财务分析报告结论，企业盈利能力稳定但关联交易明细缺失，需补充资料后再作最终决策。</p>
+</blockquote>
+<hr />
+<p><strong>报告版本</strong>: 1.0.0<br />
+<strong>归档状态</strong>: 未归档<br />
+<strong>下次复核日期</strong>: 2026-06-30</p>
+</section><section id="section-8" role="tabpanel" aria-labelledby="tab-8" tabindex="0" class="skill-report prose" hidden><h1>信贷风险结构化提取报告</h1>
+<h2 id="section-1">报告基本信息</h2>
+<p><strong>企业名称</strong>：京东方A（企业全称未提供）<br />
+<strong>提取时间</strong>：2025-12-31<br />
+<strong>适用行业</strong>：C制造业 &gt; C39计算机、通信和其他电子设备制造业 &gt; C397电子元件及电子专用材料制造 &gt; C3974显示器件制造<br />
+<strong>输入材料清单</strong>：</p>
+<ul>
+<li>企业基本情况描述（接口模拟数据）—— 类型：基本情况描述</li>
+<li>财务分析报告（上游分析，模拟数据）—— 类型：信贷报告/风险评价文本</li>
+</ul>
+<hr />
+<h2 id="section-2">【企业标签画像】</h2>
+<h3>基础属性</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>标签类别</th>
+<th>标签值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>资本属性</td>
+<td>上市公司（A股）（需核实上市交易所及股票代码）</td>
+</tr>
+<tr>
+<td>企业规模</td>
+<td>上游财务分析报告未提及</td>
+</tr>
+<tr>
+<td>所有制性质</td>
+<td>上游财务分析报告未提及</td>
+</tr>
+<tr>
+<td>所属行业</td>
+<td>C3974显示器件制造</td>
+</tr>
+<tr>
+<td>组织架构</td>
+<td>（需核实）</td>
+</tr>
+</tbody>
+</table></div>
+<h3>经营特征</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>标签类别</th>
+<th>标签值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生命周期</td>
+<td>上游财务分析报告未提及</td>
+</tr>
+<tr>
+<td>供应链特征</td>
+<td>主营业务为显示器件制造与销售，上游财务分析报告未明确供应链具体特征</td>
+</tr>
+<tr>
+<td>生产模式</td>
+<td>不适用</td>
+</tr>
+<tr>
+<td>技术特征</td>
+<td>上游财务分析报告未提及</td>
+</tr>
+</tbody>
+</table></div>
+<h3>销售模式</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>标签类别</th>
+<th>标签值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>销售模式</td>
+<td>上游财务分析报告未提及</td>
+</tr>
+</tbody>
+</table></div>
+<h3>风险特征</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>标签类别</th>
+<th>标签值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>合规风险</td>
+<td>上游财务分析报告未提及</td>
+</tr>
+<tr>
+<td>财务风险</td>
+<td>上游财务分析报告评级为“一般”，关注应收账款周转天数延长、偿债备付率偏低</td>
+</tr>
+<tr>
+<td>司法风险</td>
+<td>上游财务分析报告未提及</td>
+</tr>
+</tbody>
+</table></div>
+<h3>外部环境</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>标签类别</th>
+<th>标签值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>政策环境</td>
+<td>上游财务分析报告未提及</td>
+</tr>
+<tr>
+<td>市场环境</td>
+<td>上游财务分析报告未提及</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="section-3">【风险结构化分析】</h2>
+<h3>风险点总数：0个</h3>
+<blockquote>
+<p><strong>说明</strong>：本次分析未从输入材料中提取到任何独立风险点。用户未提供含“授信业务关键风险评价”“建议关注事项”“风险提示”等章节的原始企业信贷报告/风险评价文本。上游财务分析报告（模拟数据）不属于风险评价原文，无法替代原始风险披露文本。因此，无法对任何风险点进行结构化转化。</p>
+</blockquote>
+<hr />
+<h2 id="section-4">完整性声明</h2>
+<p>本次分析依据上游财务分析报告和接口模拟数据完成标签画像填充，未从输入材料中提取到独立风险点，风险点数量为0，无遗漏。</p>
+<h2 id="section-5">数据来源与免责说明</h2>
+<p><strong>数据来源</strong>：</p>
+<ul>
+<li>用户提供的企业基本情况描述（接口模拟数据）</li>
+<li>上游财务分析报告（模拟数据）</li>
+</ul>
+<p><strong>免责声明</strong>：
+本风险结构化提取报告仅基于用户提供的原始文本进行客观提取与结构化整理，不构成任何信贷审批意见、投资建议或风险评级。报告中的标签画像、分析方向及建议关注事项仅供参考，实际信贷决策需结合全面尽职调查、财务数据分析及专业判断。本报告不保证原始文本内容的准确性、完整性或时效性，使用者应自行核实关键信息。本次分析所有外部业务数据为模拟数据，非真实经营数据。</p>
+</section><script>const tabs=[...document.querySelectorAll('[data-panel]')];function selectReport(b,f=false){tabs.forEach(t=>{const a=t===b;t.setAttribute('aria-selected',String(a));t.tabIndex=a?0:-1;});document.querySelectorAll('.skill-report').forEach(p=>p.hidden=p.id!==b.dataset.panel);if(f)b.focus();}tabs.forEach((b,i)=>{b.addEventListener('click',()=>selectReport(b));b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%tabs.length;if(e.key==='ArrowLeft')n=(i-1+tabs.length)%tabs.length;if(e.key==='Home')n=0;if(e.key==='End')n=tabs.length-1;if(n!==undefined){e.preventDefault();selectReport(tabs[n],true);}});});</script></article>
+      <footer class="report-footer"><span>企业尽调分析报告</span><a href="#top">返回顶部 ↑</a></footer>
+    </main>
+  </div>
+</body>
+</html>

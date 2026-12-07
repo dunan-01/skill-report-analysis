@@ -1,0 +1,1 @@
+{"status":"insufficient_data","summary":"因实时外部数据源不可用（live_policy_search=false, credit_report_api=false），无法获取近3-6个月货币政策、宏观经济、监管政策等真实指标数据（如LPR、MLF、社融、PMI、M1-M2增速等），无法完成趋势研判与驱动因素分析。依赖的policy-indicators.md已提供指标定义模板，但无最新数值支撑。","evidence_refs":["query_skill_data","references/policy-indicators.md"]}

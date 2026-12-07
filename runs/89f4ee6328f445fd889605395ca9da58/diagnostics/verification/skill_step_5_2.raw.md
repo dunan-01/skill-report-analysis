@@ -1,0 +1,3 @@
+
+
+{"status":"completed","summary":"步骤5报告聚合完成。基于verification-report-template.md模板输出结构化反欺诈评估报告，包含：报告基本信息、材料分类汇总（降级模式运行）、5个检测点（2个已执行、3个待核实）、异常信号汇总（2项疑似异常）、建议核实清单（6项）、覆盖度说明、数据来源与免责声明。所有结论标注数据来源为模拟结构化交易记录（MOCK_CORE_BANK_API），缺失维度标注为待核实。","evidence_refs":["query_skill_data","assets/verification-report-template.md","references/fraud-patterns.md","references/cross-validation-matrix.md","references/confidence-rules.md"]}
