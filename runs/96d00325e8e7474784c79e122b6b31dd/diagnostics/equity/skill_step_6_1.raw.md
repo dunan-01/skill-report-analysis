@@ -1,1 +1,0 @@
-{"status":"insufficient_data","summary":"MOCK_EQUITY_API未返回关联交易明细数据，无年报/关联交易系统接入。上游尽调报告（MOCK_DUE_DILIGENCE_API模拟数据）标识关联企业清单未提供、关联担保链信息缺失，仅计算其他应收款/净资产=300万/6500万=4.62%（低于20%阈值）。缺少交易类型、金额、定价依据、可比市场价格等核心数据，无法计算定价偏离度或进行公允性深度分析。","evidence_refs":["MOCK_EQUITY_API","MOCK_DUE_DILIGENCE_API"]}

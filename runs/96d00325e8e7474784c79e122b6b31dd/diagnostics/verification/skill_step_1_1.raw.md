@@ -1,1 +1,0 @@
-{"status":"completed","summary":"输入材料仅含模拟结构化交易流水8条（来源：MOCK_CORE_BANK_API），无图片类、文档类材料。流水提取结果：总交易额19,735,526.72元；涉及对手方8家（含自然人李四、实控人配偶王五）；月均流水约2.47M（按8个月跨度计算）。识别适用欺诈模式：收入虚报、流水造假、多头套贷、关联方隐匿。缺失图片、财务报表、征信报告，无法提取场所/设备/装修/财务核心指标信息。","evidence_refs":["query_skill_data(MOCK_VERIFICATION_API)","fraud-patterns.md"]}

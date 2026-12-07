@@ -1,1 +1,0 @@
-{"status":"completed","summary":"企业基本情况分析完成。企业名称：京东，通用设备制造业（C34），注册资本5000万元，成立年限/实缴比例/经营范围/社保人数/章程核心条款均缺失（未提供），法人张三（变更历史未提供）。标注⚠️部分字段缺失。","evidence_refs":["query_skill_data（MOCK_DUE_DILIGENCE_API - customer_info）"]}

@@ -1,1 +1,0 @@
-{"status":"completed","summary":"京东所属行业为通用设备制造业。从cross-validation-matrix.md加载的适用行业基准：小微制造业月均流水/年营收比正常区间1.2-2倍。适用反欺诈规则集：(1)经营规模真实性——收入与场所规模匹配行业基准；(2)申报信息一致性——关键字段比对；(3)资金行为模式——对手方集中度与自循环检测；(4)装修投入真实性（需视觉数据，当前不可用）。无用户自定义规则。","evidence_refs":["query_skill_data(MOCK_VERIFICATION_API)","cross-validation-matrix.md"]}

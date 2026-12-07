@@ -1,1 +1,0 @@
-{"status":"completed","summary":"关联关系与集团架构梳理完成。关联企业清单、实控人信息、互保/联保关系均未提供。计算其他应收款/净资产：2025年300万/6500万=4.62%，低于20%阈值，未发现疑似关联占款信号。因数据不足，无法完成关联担保链核查及关联企业逾期/失信判定。","evidence_refs":["query_skill_data（MOCK_DUE_DILIGENCE_API - financial_records）"]}

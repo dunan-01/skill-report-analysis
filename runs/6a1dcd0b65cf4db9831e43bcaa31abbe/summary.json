@@ -1,1 +1,0 @@
-{"run_id":"6a1dcd0b65cf4db9831e43bcaa31abbe","status":"failed","mode":"agentscope","company_id":"demo001","report_period":"2025","error":"AgentScope 调用异常: Retries exhausted: 2/2","diagnostics":"diagnostics/","audit":"audit.jsonl"}

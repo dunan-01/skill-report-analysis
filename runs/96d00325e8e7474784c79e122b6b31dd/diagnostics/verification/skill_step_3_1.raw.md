@@ -1,1 +1,0 @@
-{"status":"completed","summary":"基于步骤2的规则集与现有材料（仅8条模拟流水），构建2个检测点：(1)资金行为模式检测——验证目标：流水对手方集中度与自循环转账识别；数据源：MOCK_CORE_BANK_API交易流水+fraud-patterns.md模式库；判断标准：对手方<5家且金额高度集中为异常。无图片/征信/工商数据，无法构建经营规模/申报信息一致性/装修投入检测点。","evidence_refs":["query_skill_data(MOCK_VERIFICATION_API)","fraud-patterns.md","cross-validation-matrix.md"]}

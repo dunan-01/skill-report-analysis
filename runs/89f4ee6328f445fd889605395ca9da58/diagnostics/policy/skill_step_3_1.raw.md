@@ -1,1 +1,0 @@
-{"status":"insufficient_data","summary":"无真实货币政策、监管、宏观及国际环境数据，无法识别尾部风险信号；无历史政策周期真实对比数据，无法参照应对经验；模拟数据不支撑分级判定。资料缺口无法满足步骤3要求。","evidence_refs":["query_skill_data: demo002_MOCK_POLICY_API","references/risk-alert-rules.md"]}

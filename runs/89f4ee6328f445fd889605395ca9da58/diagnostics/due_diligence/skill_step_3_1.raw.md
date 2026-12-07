@@ -1,1 +1,0 @@
-{"status":"insufficient_data","summary":"公司治理与管理团队评估无法完成。接口数据严重不足：未提供高管团队构成（法定代表人仅姓名张三，无任职年限/学历/行业经验）、近2年高管变更历史、实际控制人身份及信用状况、股权集中度数据。资料不足以完成评估。","evidence_refs":["MOCK_DUE_DILIGENCE_API/customer_info"]}

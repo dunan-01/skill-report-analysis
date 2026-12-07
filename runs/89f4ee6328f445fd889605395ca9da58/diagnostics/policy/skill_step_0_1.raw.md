@@ -1,1 +1,0 @@
-{"status":"insufficient_data","summary":"接口返回为模拟数据，无实时官方发布数据。无法获取近3个月内央行、统计局、金融监管总局等官方最新货币政策、宏观经济、监管及区域政策数据，所有必需指标（如LPR、M2、GDP、PMI等）均无真实数值支撑。数据缺口无法满足步骤0数据确认与验证要求。","evidence_refs":["query_skill_data: demo002_MOCK_POLICY_API"]}

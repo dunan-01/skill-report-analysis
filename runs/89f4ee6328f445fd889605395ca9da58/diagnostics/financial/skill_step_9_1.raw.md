@@ -1,1 +1,0 @@
-{"status":"completed","summary":"已根据全部数据生成完整Markdown财报分析报告。","evidence_refs":["query_financial_data(report_period=2025)","calculate_financial_indicators(report_period=2025)","get_data_quality_summary(report_period=2025)","上游股权穿透分析报告"]}

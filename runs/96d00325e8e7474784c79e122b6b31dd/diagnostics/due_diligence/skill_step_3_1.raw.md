@@ -1,1 +1,0 @@
-{"status":"completed","summary":"公司治理与管理团队评估完成。仅有法人张三（企业全称未提供）基本信息，总经理/财务负责人等高管信息、任职年限、学历、行业经验均缺失。股权结构、实控人信息、个人征信均未提供。评估结论因数据严重不足无法形成量化判断。","evidence_refs":["query_skill_data（MOCK_DUE_DILIGENCE_API - customer_info）"]}

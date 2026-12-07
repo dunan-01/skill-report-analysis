@@ -1,1 +1,0 @@
-{"status":"completed","summary":"资产质量：应收账款周转天数逐年延长（84→86天），账龄和坏账准备数据缺失；存货周转天数约92天，库龄及跌价准备未提供；商誉余额未披露，无法评估。负债结构：资产负债率56.7%，有息负债率32%，流动比率1.67倍，速动比率1.29倍，短期偿债能力尚可。其他应收款/净资产=4.6%，低于20%阈值。附注缺失，应收账款账龄、存货库龄、商誉等明细无法核实。","evidence_refs":["query_financial_data(report_period=2025)","calculate_financial_indicators(report_period=2025)","get_data_quality_summary(report_period=2025)"]}

@@ -1,1 +1,0 @@
-{"status":"completed","summary":"主体资信与融资状况核查完成。企业征信报告、法定代表人个人征信、主要股东资信均未提供（信用报告API不可用），标注"未纳入征信维度"。基于财务报表模拟数据推算：有息负债2025年为短期借款2000万+长期借款2500万+应付债券200万+租赁负债100万=4800万，较2022年3620万持续增长，连续4年呈上升趋势。","evidence_refs":["query_skill_data（MOCK_DUE_DILIGENCE_API - credit_report=null, financial_records）"]}

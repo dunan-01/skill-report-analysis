@@ -1,1 +1,0 @@
-{"status":"insufficient_data","summary":"所有外部业务数据为模拟数据，无近3-6个月真实官方数据支撑。无法获取LPR、M2、社融、PMI、GDP等核心指标的真实数值及趋势变化，无法完成趋势研判与驱动因素分解。资料缺口无法满足步骤1要求。","evidence_refs":["query_skill_data: demo002_MOCK_POLICY_API","references/policy-indicators.md"]}

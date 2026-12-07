@@ -1,1 +1,0 @@
-{"status":"completed","summary":"政策驱动力分析完成：京东所属行业为通用设备制造业。根据policy-regulatory-framework.md，通用设备制造业未被明确列入限制类或淘汰类目录。产业结构调整指导目录中该行业一般归类为允许类/鼓励类（具备产业升级方向时）。当前未获取到针对通用设备制造业的专项收紧政策文件或补贴退坡量化数据。结论：政策方向判断为中性偏支持（推断），但无具体量化文件可引用，对企业盈利中枢的量化影响无法测算（政策信息不足）。","evidence_refs":["references/policy-regulatory-framework.md"]}

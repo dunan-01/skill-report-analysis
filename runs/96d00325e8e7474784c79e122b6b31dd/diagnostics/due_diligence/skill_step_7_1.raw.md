@@ -1,1 +1,0 @@
-{"status":"completed","summary":"财务状况分析完成。基于2022-2025年CAS模拟数据（2025年未审计）计算六大指标：毛利率稳定在30%左右、净利率约13%、净现比约1.08（达标）、流动比率1.67（安全）、速动比率1.29（安全）、有息负债率约57%-60%（临近高风险阈值）、偿债备付率1.38-1.43（达标）、利息保障倍数7.2-7.5（安全）。应收账款账龄/存货跌价/隐性负债因无明细数据无法判定。","evidence_refs":["query_skill_data（MOCK_DUE_DILIGENCE_API - financial_records 2022-2025）","references/industry-analysis-guide.md"]}

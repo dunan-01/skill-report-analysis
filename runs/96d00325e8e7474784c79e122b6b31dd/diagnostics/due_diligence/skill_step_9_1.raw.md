@@ -1,1 +1,0 @@
-{"status":"completed","summary":"风险评估与授信建议生成完成。触发红线D4（生产经营真实性验证核心材料全部缺失，无法完成交叉验证），出具否决意见。风险等级CCC。建议暂缓授信，待补充完整经营真实性材料后再评估。第一还款来源量化：2025年经营现金流1425.6万，还本付息1000万，偿债备付率1.43（模拟数据计算），压力情景下1.14仍达标。但D4红线触发导致整体建议为禁止授信。","evidence_refs":["query_skill_data（MOCK_DUE_DILIGENCE_API）","上游行业分析报告","references/risk-rating-policy.md","references/industry-analysis-guide.md"]}
