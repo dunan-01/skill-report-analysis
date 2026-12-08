@@ -147,8 +147,8 @@ body { line-height:1.9; -webkit-font-smoothing:antialiased; }
 .report-module-heading h2 { font-size:15px; margin:0; padding:0; border:0; }
 .report-module-heading h2::after { display:none; }
 .report-module-heading > span { font-size:11px; color:var(--muted); }
-.skill-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding-bottom:30px; border-bottom:1px solid var(--line); margin-bottom:32px; }
-.skill-tabs button { display:flex; align-items:center; gap:10px; min-height:60px; padding:14px 16px; border:1px solid #e0e7e1; border-radius:8px; background:#f8faf7; color:#52655a; text-align:left; font:inherit; font-size:14px; line-height:1.5; cursor:pointer; transition:background .15s,border-color .15s; }
+.skill-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:22px; }
+.skill-tabs button { display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 12px; border:1px solid #e0e7e1; border-radius:8px; background:#f8faf7; color:#52655a; text-align:left; font:inherit; font-size:14px; line-height:1.5; cursor:pointer; transition:background .15s,border-color .15s; }
 .skill-tabs button:hover { background:#edf3e9; border-color:#aec8b7; }
 .skill-tabs button[aria-selected="true"] { background:#edf4e9; border-color:#53846b; color:#1e573f; box-shadow:inset 3px 0 #397453; font-weight:600; }
 .tab-number { flex:none; font-size:10px; color:#8c9c8e; font-variant-numeric:tabular-nums; }
@@ -184,7 +184,7 @@ button:focus-visible, .skill-report:focus-visible { outline:2px solid #36856a; o
   .report-module-heading { align-items:flex-start; }
   .report-module-heading > span { font-size:10px; }
   .skill-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; padding-bottom:24px; }
-  .skill-tabs button { padding:10px; min-height:56px; font-size:11px; gap:7px; }
+  .skill-tabs button { padding:8px 10px; min-height:44px; font-size:11px; gap:7px; }
   .tab-arrow { display:none; }
   .prose h2 { font-size:19px; }
   .prose table { font-size:12px; }
@@ -250,7 +250,7 @@ button:focus-visible, .skill-report:focus-visible { outline:2px solid #36856a; o
   .prose th { background:#f5f7fd; color:#53698d; }
   .prose tbody tr:nth-child(even) { background:#fafbfe; }
   .prose tbody tr:hover { background:#f3f6ff; }
-  .skill-tabs { gap:10px; }
+  .skill-tabs { gap:6px; }
   .skill-tabs button { background:#fff; border-color:#e0e6f0; color:#546c8e; border-radius:8px; }
   .skill-tabs button:hover { background:#f7f9ff; border-color:#b6c3f6; }
   .skill-tabs button[aria-selected="true"] { background:#f1f4ff; border-color:#93a7fa; color:#3555c9; box-shadow:inset 2px 0 #4c69ed; }
@@ -262,4 +262,24 @@ button:focus-visible, .skill-report:focus-visible { outline:2px solid #36856a; o
 @media screen and (max-width:640px) {
   .masthead { padding:16px; } .report-layout { padding:0 12px; margin-top:16px; }
   .brand { font-size:15px; } .edition { font-size:10px; padding:6px 9px; }
+}
+
+/* Compact on-screen navigation; long report text keeps its original typography. */
+@media screen {
+  .investigation-hero { padding:14px 24px; }
+  .investigation-hero h1 { margin:7px 0 3px; font-size:22px; line-height:1.4; }
+  .investigation-meta { margin-top:10px; padding-top:9px; gap:12px; }
+  .investigation-meta dt { margin-bottom:2px; font-size:11px; }
+  .investigation-meta dd { font-size:13px; }
+  .investigation-layout .report > article { padding:14px 24px 0; }
+  .skill-tabs { display:flex; flex-wrap:wrap; gap:6px; padding-bottom:12px; margin-bottom:18px; }
+  .skill-tabs button { flex:0 1 auto; min-height:32px; max-width:100%; padding:5px 10px; gap:6px; font-size:13px; line-height:1.5; border-radius:5px; }
+  .tab-number { font-size:10px; }
+  .tab-arrow { display:none; }
+}
+@media screen and (max-width:640px) {
+  .investigation-hero { padding:12px 16px; }
+  .investigation-hero h1 { font-size:19px; }
+  .investigation-layout .report > article { padding:12px 16px 0; }
+  .skill-tabs button { min-height:40px; padding:7px 10px; font-size:12px; }
 }

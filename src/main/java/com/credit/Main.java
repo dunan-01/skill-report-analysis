@@ -41,6 +41,7 @@ public final class Main {
 
     /** 后台单线程调查执行器 */
     final ExecutorService runner;
+    final java.util.concurrent.Semaphore qaSlots = new java.util.concurrent.Semaphore(2);
 
     /** runs/ 输出目录 */
     final Path root;
@@ -117,6 +118,7 @@ public final class Main {
                 reports.put(n.key(), "/api/jobs/" + j.id + "/reports/" + n.key());
             }
             result.put("reports", reports);
+            result.put("redline_review", RedlineReview.fromArtifacts(j.artifacts, j.r.mode()));
         }
         return result;
     }
@@ -154,6 +156,23 @@ public final class Main {
 
         try {
             if ("POST".equals(exchange.getRequestMethod())) {
+                var qaRoute = Pattern.compile("/api/jobs/([0-9a-f]{32})/qa").matcher(path);
+                if (qaRoute.matches()) {
+                    var job = jobs.get(qaRoute.group(1));
+                    if (job == null) { jsonResponse(exchange,404,map("error","调查不存在，请重新打开当前调查。")); return; }
+                    String type = Objects.toString(exchange.getRequestHeaders().getFirst("Content-Type"), "").split(";")[0].strip();
+                    if (!type.equals("application/json")) { jsonResponse(exchange,415,map("error","请使用 JSON 提交问题。")); return; }
+                    byte[] body = exchange.getRequestBody().readNBytes(65537);
+                    if (body.length > 65536) { jsonResponse(exchange,413,map("error","问题及上下文过长。")); return; }
+                    InvestigationQa.Question question;
+                    try { question = InvestigationQa.Question.parse(Support.parse(new String(body,StandardCharsets.UTF_8))); }
+                    catch (Exception invalid) { jsonResponse(exchange,400,map("error","问题格式无效，问题须为1—2000字，上下文最多6条。")); return; }
+                    if (!qaSlots.tryAcquire()) { jsonResponse(exchange,429,map("error","问答请求较多，请稍后重试。")); return; }
+                    try { jsonResponse(exchange,200,job.qa.answer(question,job.status,job.artifacts,env)); }
+                    catch (IllegalStateException busy) { jsonResponse(exchange,409,map("error",busy.getMessage())); }
+                    finally { qaSlots.release(); }
+                    return;
+                }
                 if (!"/api/jobs".equals(path)) {
                     jsonResponse(exchange, 404, map("error", "接口不存在。"));
                     return;
@@ -192,7 +211,7 @@ public final class Main {
                 return;
             }
 
-            if (Set.of("/", "/app.js", "/app.css").contains(path)) {
+            if (Set.of("/", "/app.js", "/app.css", "/qa.js").contains(path)) {
                 var name = "/".equals(path) ? "index.html" : path.substring(1);
                 var contentType = name.endsWith("js") ? "text/javascript"
                     : name.endsWith("css") ? "text/css"
@@ -201,7 +220,7 @@ public final class Main {
                 return;
             }
 
-            var pattern = Pattern.compile("/api/jobs/([0-9a-f]{32})(?:/(audit|events|reports/[a-z_]+))?");
+            var pattern = Pattern.compile("/api/jobs/([0-9a-f]{32})(?:/(audit|events|reports/[a-z_]+|qa/context|qa/sources/[0-9a-f]{24}))?");
             var m = pattern.matcher(path);
             if (m.matches()) {
                 var j = jobs.get(m.group(1));
@@ -223,6 +242,14 @@ public final class Main {
                     if ("events".equals(sub)) {
                         stream(exchange, j);
                         return;
+                    }
+                    if ("qa/context".equals(sub)) {
+                        jsonResponse(exchange,200,j.qa.context(j.status,j.artifacts)); return;
+                    }
+                    if (sub.startsWith("qa/sources/")) {
+                        var source = j.qa.source(sub.substring(11),j.status,j.artifacts);
+                        if (source != null) { send(exchange,200,source.label()+"\n\n"+source.text(),"text/plain"); return; }
+                        jsonResponse(exchange,404,map("error","当前调查中没有此出处。")); return;
                     }
                     var name = sub.substring(8);
                     if ("succeeded".equals(j.status) && j.artifacts.containsKey(name)) {
@@ -398,6 +425,7 @@ public final class Main {
         final String id;
         final Request r;
         final AuditTrail trail;
+        final InvestigationQa qa;
         final String started;
         volatile String status;
         volatile String finished;
@@ -410,6 +438,7 @@ public final class Main {
             this.id = UUID.randomUUID().toString().replace("-", "");
             this.r = r;
             this.trail = new AuditTrail(root.resolve(id), r);
+            this.qa = new InvestigationQa(id, r, trail);
         }
     }
 }

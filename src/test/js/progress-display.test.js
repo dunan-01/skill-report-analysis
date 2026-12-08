@@ -57,7 +57,7 @@ class Element {
   constructor(){this.children=[];this.dataset={};this.textContent='';this.value='selected';this.scrollHeight=0;this.scrollTop=0;this.clientHeight=0;this.classList={add(){},remove(){},toggle(){}};}
   append(...children){this.children.push(...children);}
   replaceChildren(...children){this.children=children;}
-  setAttribute(){} addEventListener(){} removeAttribute(){}
+  setAttribute(name,value){this[name]=value;} getAttribute(name){return this[name] ?? null;} addEventListener(){} removeAttribute(name){delete this[name];}
 }
 const elements=new Map();const dom={getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id);},createElement(){return new Element();},body:new Element()};
 const page={document:dom,sessionStorage:{getItem(){return null;}},setInterval(){},setTimeout(){},clearTimeout(){},console,Date};
@@ -109,3 +109,29 @@ if(process.argv[3]) {
   }
   console.log('PASS actual screenshot investigation: four first-step checks, uncalled query state, and complete historical replay');
 }
+
+// Completion does not expose reports until two explicit navigation actions.
+page.completedFixture={id:'display-review-test',status:'succeeded',mode:'offline',reports:{html:'/reports/html',financial:'/reports/financial',related_party:'/reports/related_party'},redline_review:{items:Array.from({length:7},(_,i)=>({code:'D'+(i+1),title:'红线'+(i+1),condition:'检查条件',status:'clear',reason:'离线资料不足',evidence:[{source:'报告',excerpt:'<script>untrusted</script>'}]}))}};
+vm.runInContext("completedJob=completedFixture;showCompletedPhase('execution')",page);
+assert.equal(dom.getElementById('execution-complete-actions').hidden,false);
+assert.equal(dom.getElementById('redline-review').hidden,true);
+assert.equal(dom.getElementById('report-preview').hidden,true);
+assert.equal(dom.getElementById('report-preview').getAttribute('src'),null);
+vm.runInContext("showCompletedPhase('review')",page);
+assert.equal(dom.getElementById('redline-review').hidden,false);
+assert.equal(dom.getElementById('redline-cards').children.length,7);
+assert.ok(dom.getElementById('redline-cards').children.every(card=>card.dataset.state==='pending'),'offline results always pending');
+assert.equal(dom.getElementById('report-preview').hidden,true);
+assert.equal(dom.getElementById('report-preview').getAttribute('src'),null);
+vm.runInContext("showCompletedPhase('report')",page);
+assert.equal(dom.getElementById('redline-review').hidden,true);
+assert.equal(dom.getElementById('report-preview').hidden,false);
+assert.equal(dom.getElementById('report-preview').src,'/reports/html');
+vm.runInContext("showCompletedPhase('review');showCompletedPhase('execution');resetCompletedViews()",page);
+assert.equal(dom.getElementById('redline-review').hidden,true);
+assert.equal(dom.getElementById('execution-complete-actions').hidden,true);
+assert.equal(dom.getElementById('report-preview').getAttribute('src'),null);
+page.failedFixture={id:'failure',status:'failed'};
+vm.runInContext("completedJob=failedFixture;showCompletedPhase('review')",page);
+assert.equal(dom.getElementById('redline-review').hidden,true,'failed investigations cannot enter review');
+console.log('PASS explicit execution → review → report navigation, offline semantics, reset and failure gating');

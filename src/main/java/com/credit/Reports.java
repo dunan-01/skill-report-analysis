@@ -178,11 +178,25 @@ final class Reports {
         List<String> header = List.of();
         String currentTitle = "";
         boolean inTable = false;
-        var renames = Map.of(
-                "净资产收益率(ROE)", "净资产收益率", "净资产收益率（ROE）", "净资产收益率",
-                "投入资本回报率(ROIC)", "投入资本回报率", "投入资本回报率（ROIC）", "投入资本回报率",
-                "偿债备付率(DSCR)", "偿债备付率", "偿债备付率（DSCR）", "偿债备付率",
-                "有息负债/EBITDA", "有息负债/息税折旧摊销前利润");
+        // Only explicit presentation aliases are accepted. Accounting qualifications remain visible.
+        var renames = Map.ofEntries(
+                Map.entry("净资产收益率(ROE)", "净资产收益率"), Map.entry("净资产收益率（ROE）", "净资产收益率"),
+                Map.entry("投入资本回报率(ROIC)", "投入资本回报率"), Map.entry("投入资本回报率（ROIC）", "投入资本回报率"),
+                Map.entry("偿债备付率(DSCR)", "偿债备付率"), Map.entry("偿债备付率（DSCR）", "偿债备付率"),
+                Map.entry("有息负债/EBITDA", "有息负债/息税折旧摊销前利润"),
+                Map.entry("净利率（归母口径）", "净利率"), Map.entry("净利率(归母口径)", "净利率"),
+                Map.entry("净资产收益率（归母口径）", "净资产收益率"), Map.entry("净资产收益率(归母口径)", "净资产收益率"),
+                Map.entry("净现比（归母口径）", "净现比"), Map.entry("净现比(归母口径)", "净现比"),
+                Map.entry("偿债备付率（近似估算）", "偿债备付率"), Map.entry("偿债备付率(近似估算)", "偿债备付率"),
+                Map.entry("短期债务占比（有息负债中）", "短期债务占比"), Map.entry("短期债务占比(有息负债中)", "短期债务占比"));
+        var expectedLabels = new HashMap<String, Set<String>>();
+        for (var section : sections(template())) {
+            var labels = new HashSet<String>();
+            for (var table : tables(section.body())) {
+                for (var row : table.subList(1, table.size())) labels.add(row.get(0).replace("**", "").strip());
+            }
+            expectedLabels.put(section.title(), labels);
+        }
         for (var original : s.split("\\n", -1)) {
             String line = original;
             var heading = Pattern.compile("^\\s*#{2,6}\\s*(.*?)\\s*#*\\s*$").matcher(line);
@@ -193,7 +207,7 @@ final class Reports {
                 else if (title.equals("免责声明")) line = "**免责声明**";
             }
             if (line.startsWith("### ")) {
-                output.addAll(collected); collected.clear();
+                appendFinancialNotes(output, collected);
                 currentTitle = line;
                 header = List.of();
                 inTable = false;
@@ -209,8 +223,10 @@ final class Reports {
                     inTable = true;
                 } else {
                     String label = row.get(0).replace("**", "").strip();
-                    if (currentTitle.startsWith("### 2.1 ") || currentTitle.startsWith("### 4.2 ") || currentTitle.startsWith("### 6.1 ")) {
-                        if (renames.containsKey(label)) row.set(0, renames.get(label));
+                    String canonical = renames.get(label);
+                    if (canonical != null && expectedLabels.getOrDefault(currentTitle, Set.of()).contains(canonical)) {
+                        row.set(0, canonical);
+                        collected.add("指标口径说明：" + canonical + "原报告标注为“" + label + "”。");
                     }
                     if (currentTitle.equals("### 2.1 核心盈利指标") && label.equals("总资产收益率") && row.size()==header.size()) {
                         var values = new ArrayList<String>();
@@ -222,11 +238,11 @@ final class Reports {
                 line = "| "+String.join(" | ",row)+" |";
             } else {
                 inTable = false;
-                output.addAll(collected); collected.clear();
+                appendFinancialNotes(output, collected);
             }
             output.add(line);
         }
-        output.addAll(collected);
+        appendFinancialNotes(output, collected);
         String result = String.join("\n", output)+"\n";
         for (var pair : List.of(
                 Map.entry("审计意见字段未在本次数据接口中接入", "审计意见资料未提供"),
@@ -242,6 +258,15 @@ final class Reports {
         result = result.replaceAll("(?m)(?<=[\\u4e00-\\u9fffA-Z）)])\\s*=\\s*([+-]?\\d[\\d,]*(?:\\.\\d+)?(?:%|％|倍|天|次|万元|亿元|元)?)(?![ \\t]*[/+*×÷=−-])(?=$|[\\s，。；、,;）])", "为$1");
         result = result.replaceAll("\n{3,}", "\n\n");
         return result;
+    }
+
+    private static void appendFinancialNotes(List<String> output, List<String> notes) {
+        if (notes.isEmpty()) return;
+        // A blank line is required: GFM otherwise parses prose as additional table rows.
+        output.add("");
+        output.addAll(notes);
+        output.add("");
+        notes.clear();
     }
 
     static List<String> cells(String line) {
@@ -305,7 +330,12 @@ final class Reports {
                 var templateKeys = templateTable.stream().skip(1).map(r -> r.get(0))
                         .filter(k -> !k.startsWith("[") && !k.equals("...")).toList();
                 if (!templateKeys.isEmpty() && !reportKeys.equals(templateKeys)) {
-                    errors.add("指标缺失/多余：" + templateSec.title() + "、" + String.join("、", reportKeys));
+                    var missing = templateKeys.stream().filter(k -> !reportKeys.contains(k)).toList();
+                    var extra = reportKeys.stream().filter(k -> !templateKeys.contains(k)).distinct().toList();
+                    var duplicates = reportKeys.stream().filter(k -> Collections.frequency(reportKeys, k) > 1).distinct().toList();
+                    errors.add("指标缺失/多余或顺序不符：" + templateSec.title()
+                            + "；缺少：" + String.join("、", missing) + "；多余：" + String.join("、", extra)
+                            + "；重复：" + String.join("、", duplicates) + "；模板顺序：" + String.join("、", templateKeys));
                 }
             }
         }

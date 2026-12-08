@@ -6,8 +6,13 @@ trap 'rm -rf "$classes"' EXIT
 find src/main/java src/test/java -name '*.java' | sort > "$classes/sources.txt"
 javac --release 17 -encoding UTF-8 -cp 'lib/*' -d "$classes" @"$classes/sources.txt"
 cp -R src/main/resources/. "$classes/"
+java -cp "$classes:lib/*" com.credit.QaMarkdownTest
+java -cp "$classes:lib/*" com.credit.QaRelevanceTest
+java -cp "$classes:lib/*" com.credit.InvestigationQaTest
+java -cp "$classes:lib/*" com.credit.RedlineReviewTest
 java -cp "$classes:lib/*" com.credit.LogicParityRegressionTest
 java -cp "$classes:lib/*" com.credit.FinancialReportRegressionTest
+java -cp "$classes:lib/*" com.credit.FinancialMetricAliasTest
 java -cp "$classes:lib/*" com.credit.ProgressDisplayTest | tee "$classes/result.txt"
 fixtures=$(sed -n 's/.*fixtures: //p' "$classes/result.txt")
 node src/test/js/progress-display.test.js "$fixtures"

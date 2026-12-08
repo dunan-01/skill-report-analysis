@@ -85,6 +85,9 @@ final class Analysis {
             Support.write(htmlPath, Reports.render(bodies, req));    // 渲染所有技能报告到单页 HTML
 
             paths.put("html", htmlPath);
+            var redlinePath = audit.root.resolve("redline-review.json");
+            Support.write(redlinePath, Support.json(RedlineReview.build(bodies, req.mode())));
+            paths.put("redline_review", redlinePath);
 
             var summary = map(                                       // 构建 summary.json
                     "run_id", audit.id,
@@ -111,6 +114,7 @@ final class Analysis {
                     "status", "succeeded",
                     "audit", "audit.jsonl",
                     "diagnostics", "diagnostics/",
+                    "redline_review_path", "redline-review.json",
                     "financial_report_path", audit.root.relativize(
                             (Path) paths.get("financial")).toString(),
                     "related_party_report_path", audit.root.relativize(
@@ -141,6 +145,7 @@ final class Analysis {
                     "report_period", req.period(),
                     "error", Support.redact(Support.str(e.getMessage())),
                     "diagnostics", "diagnostics/",
+                    "redline_review_path", "redline-review.json",
                     "audit", "audit.jsonl"
             );
             Support.write(audit.root.resolve("summary.json"), Support.json(summary));

@@ -2,8 +2,11 @@ const $ = id => document.getElementById(id);
 const form = $('investigation-form');
 let activeJob = null;
 let pollTimer = null;
+let completedJob = null;
+let displayedStage = 'input';
 
 function remember(id) {
+  if (typeof CustomEvent !== 'undefined') globalThis.dispatchEvent?.(new CustomEvent('investigation-change'));
   try { id ? sessionStorage.setItem('investigation-job', id) : sessionStorage.removeItem('investigation-job'); } catch (_) {}
 }
 function busy(value) {
@@ -40,17 +43,10 @@ async function poll() {
     $('investigation-context').textContent = [job.summary?.report_period && `${job.summary.report_period}年度`, job.summary?.scenario].filter(Boolean).join(' · ');
     $('job-reference').textContent = `调查编号：${job.id}`;
     if (job.status === 'succeeded') {
-      renderDownloads(job);
-      setPhase('report');
-      showState('调查已完成', job.mode === 'offline' ? '全部技能离线预览已生成。预览中的分析内容仅供演示。' : '全流程技能调查已完成，可查看合并报告。', job.status);
-      $('status-badge').textContent = job.mode === 'offline' ? '预览完成' : '已完成';
-      $('open-report').href = job.reports.html;
-      $('financial-download').href = job.reports.financial;
-      $('related-download').href = job.reports.related_party;
-      $('report-actions').hidden = false;
-      $('report-preview').src = job.reports.html;
-      $('report-preview').hidden = false;
+      if (!completedJob || completedJob.id !== job.id) displayedStage = 'execution';
+      completedJob = job;
       busy(false);
+      showCompletedPhase(['review','report'].includes(displayedStage) ? displayedStage : 'execution');
       showNewInvestigation();
     } else if (job.status === 'failed') {
       showState('调查未完成', job.error, job.status);
@@ -76,6 +72,7 @@ form.addEventListener('submit', async event => {
   if (!form.reportValidity()) return;
   clearTimeout(pollTimer);
   $('form-error').hidden = true;
+  resetCompletedViews();
   $('report-actions').hidden = true;
   $('all-downloads').hidden = true;
   $('report-preview').hidden = true;
@@ -327,12 +324,13 @@ if (activeJob) { busy(true); connectEvents(activeJob); poll(); }
 function showNewInvestigation() {
   if ($('new-investigation')) return;
   const button = node('button', '新建调查', 'secondary'); button.id = 'new-investigation'; button.type = 'button';
-  button.onclick = () => { eventSource?.close(); clearTimeout(pollTimer); document.body.classList.remove('is-investigating'); setPhase('input'); activeJob = null; remember(null); button.remove(); };
+  button.onclick = () => { eventSource?.close(); clearTimeout(pollTimer); resetCompletedViews(); document.body.classList.remove('is-investigating'); $('live-workspace').hidden=true; $('investigation-overview').hidden=true; setPhase('input'); activeJob = null; remember(null); button.remove(); };
   $('job-state').append(button);
 }
 
 function setPhase(phase) {
-  for (const name of ['input', 'execution', 'report']) $('phase-' + name).classList.toggle('active', name === phase);
+  displayedStage = phase;
+  for (const name of ['input', 'execution', 'review', 'report']) $('phase-' + name).classList.toggle('active', name === phase);
 }
 function setConnection(state) {
   const element = $('event-connection'); element.dataset.state = state;
@@ -368,3 +366,71 @@ function renderDownloads(job) {
     const link = node('a', '下载' + (agentNames[key] || key)); link.href = url; link.download = key + '.md'; container.append(link);
   }
 }
+
+// The review is a read-only result display. Navigation never approves or reruns an investigation.
+function resetCompletedViews() {
+  completedJob = null;
+  for (const id of ['execution-complete-actions','redline-review','report-stage-back','report-actions','all-downloads','report-preview']) $(id).hidden = true;
+  $('report-preview').removeAttribute('src');
+}
+function showCompletedPhase(phase) {
+  if (!completedJob || completedJob.status !== 'succeeded') return;
+  const job = completedJob;
+  setPhase(phase);
+  $('live-workspace').hidden = phase !== 'execution';
+  $('execution-complete-actions').hidden = phase !== 'execution';
+  $('redline-review').hidden = phase !== 'review';
+  for (const id of ['report-stage-back','report-actions','all-downloads','report-preview']) $(id).hidden = phase !== 'report';
+  $('status-badge').textContent = job.mode === 'offline' ? '预览完成' : '执行完成';
+  if (phase === 'review') {
+    renderRedlineReview(job);
+    showState('红线复核 · 结果展示', '请查看各项判断、资料缺口和原文依据；下一步仅切换到报告展示，不代表审批通过。', 'succeeded');
+  } else if (phase === 'report') {
+    renderDownloads(job);
+    $('open-report').href = job.reports.html;
+    $('financial-download').href = job.reports.financial;
+    $('related-download').href = job.reports.related_party;
+    if ($('report-preview').getAttribute('src') !== job.reports.html) $('report-preview').src = job.reports.html;
+    showState('报告产出', job.mode === 'offline' ? '当前为模拟数据离线预览，未执行模型业务分析。' : '九份技能报告已生成，可查看合并报告或下载各技能报告。', 'succeeded');
+  } else {
+    showState('流水线执行完成', '请点击“下一步：红线复核”，查看本次调查的 D1–D7 结果后进入报告。', 'succeeded');
+  }
+}
+function renderRedlineReview(job) {
+  const review = job.redline_review;
+  const provided = Array.isArray(review?.items) && review.items.length === 7 ? review.items : Array.from({length:7},(_,i)=>({code:'D'+(i+1),title:'红线 D'+(i+1),status:'pending',reason:'服务未提供本项展示数据，当前保持待核实。'}));
+  const items = provided.map(item=>({...item,status:job.mode === 'offline' || !['triggered','pending','clear'].includes(item.status) ? 'pending' : item.status}));
+  const counts = {triggered:0,pending:0,clear:0};for (const item of items) counts[item.status]++;
+  $('redline-counts').textContent = `报告提示触发 ${counts.triggered} 项 · 待核实 ${counts.pending} 项 · 报告列示未触发 ${counts.clear} 项`;
+  $('redline-notice').textContent = review?.notice || '仅展示已有调查结果；缺少明确结果的项目保持待核实，不代表人工审批。';
+  $('redline-alert').hidden = counts.triggered === 0;
+  $('redline-alert').textContent = counts.triggered ? '已有报告提示红线触发：须在报告摘要中红色警示，并建议暂停授信，待核实后重新评估。' : '';
+  $('redline-task-reference').textContent = '调查编号：' + job.id;
+  const labels={triggered:'报告提示触发',pending:'待核实',clear:'报告列示未触发'};
+  const cards=$('redline-cards');cards.replaceChildren();
+  for (const item of items) {
+    const card=node('article',undefined,'redline-card');card.dataset.state=item.status;
+    const heading=node('div',undefined,'redline-card-heading');heading.append(node('span',item.code,'redline-code'),node('h3',item.title),node('span',labels[item.status],'redline-status'));card.append(heading);
+    const reason=item.reason || '本项缺少明确判断，待核实。';
+    const brief=node('p',reason,'redline-reason redline-brief');brief.title=reason;card.append(brief);
+    const details=node('details',undefined,'redline-details');
+    const summary=node('summary','查看依据');summary.setAttribute('aria-label',item.code+' '+item.title+'：展开条件与完整依据');details.append(summary);
+    details.append(node('p',reason,'redline-reason'));
+    if(item.condition)details.append(node('p','红线条件：'+item.condition,'redline-condition'));
+    if(item.basis)details.append(node('p','核查依据：'+item.basis,'redline-basis'));
+    for(const evidence of item.evidence || [])details.append(node('blockquote',(evidence.source || '报告原文')+'：'+evidence.excerpt,'redline-evidence'));
+    card.append(details);
+    cards.append(card);
+  }
+}
+function navigateCompleted(phase) {
+  showCompletedPhase(phase);
+  globalThis.scrollTo?.({top:0,behavior:'auto'});
+}
+$('to-redline-review').addEventListener('click',()=>navigateCompleted('review'));
+$('review-back').addEventListener('click',()=>navigateCompleted('execution'));
+$('review-to-report').addEventListener('click',()=>navigateCompleted('report'));
+$('report-back-to-review').addEventListener('click',()=>navigateCompleted('review'));
+
+// Read-only accessor used by the isolated global Q&A widget.
+globalThis.getCurrentInvestigationId = () => activeJob;
