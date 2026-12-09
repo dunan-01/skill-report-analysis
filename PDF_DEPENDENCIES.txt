@@ -1,0 +1,14 @@
+PDF export dependencies added on 2026-12-08
+
+Apache PDFBox 3.0.8 standalone application bundle (Apache License 2.0).
+Official release: https://pdfbox.apache.org/download.html
+Source distribution artifact: https://repo.maven.apache.org/maven2/org/apache/pdfbox/pdfbox-app/3.0.8/pdfbox-app-3.0.8.jar
+The JAR includes its Apache LICENSE and NOTICE files.
+
+CreditReportSans-Regular is a renamed static weight-400 instance of Noto Sans SC,
+distributed under SIL OFL 1.1. Font license and source notes are in resources/fonts/.
+
+SHA-256 of bundled files:
+f6b3a80c39747ff0ef5d06708bc03882152403de58dbef4a1fbffbee568eceb1  lib/pdfbox-app-3.0.8.jar
+8cfc9145507424b23f9043f2c05cd1fe5d41c4be3e979a30e7cbef0edb00a0e1  src/main/resources/fonts/CreditReportSans-Regular.ttf
+1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9  src/main/resources/fonts/OFL-NotoSansSC.txt

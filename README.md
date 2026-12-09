@@ -1,17 +1,17 @@
 # 企业尽调分析工作台（Java 17 / AgentScope）
 
-本项目通过九个技能开展企业尽调分析，支持网页操作、实时步骤与审计展示，以及 Markdown 和合并 HTML 报告输出。当前实现为 Java，构建与运行不需要 Python。
+本项目通过八个技能开展企业尽调分析，支持网页操作、实时步骤与审计展示，以及 PDF 下载和合并 HTML 报告展示。当前实现为 Java，构建与运行不需要 Python。
 
-当前使用 AgentScope Java **2.0.4**。官方 `ReActAgent` 承担模型推理和工具调用，官方 `LocalTeamClient` 管理团队任务板、依赖与任务状态；项目自己的 `AgentTeamPipeline` 负责固定九技能流程的创建、执行驱动、线程池和结果交接。当前没有直接使用一个名为 `TeamPipeline` 的 Java 官方类。
+当前使用 AgentScope Java **2.0.4**。官方 `ReActAgent` 承担模型推理和工具调用，官方 `LocalTeamClient` 管理团队任务板、依赖与任务状态；项目自己的 `AgentTeamPipeline` 负责固定八技能流程的创建、执行驱动、线程池和结果交接。当前没有直接使用一个名为 `TeamPipeline` 的 Java 官方类。
 
 ## 当前能力与边界
 
 - 支持 Java 17；构建脚本、Maven 配置和测试脚本均以 Java 17 为目标。
 - 内网存在兼容模型接口时，可以执行完整智能体调查，无需访问公网。
-- 没有模型接口时，可以使用离线预览验证九技能依赖、模拟数据和报告输出。
-- 当前业务数据来自打包的 `mock/*.json`，未接入真实行业、政策、财务或征信数据库。输入真实企业名称不会自动查询该企业的真实资料。
+- 没有模型接口时，可以使用离线预览验证八技能依赖、模拟数据和报告输出。
+- 默认使用打包的 `mock/*.json`。现已支持配置真实业务接口；须完成接口地址、鉴权和字段适配才能查询内网数据。仅输入真实企业名称不会自动接通外部数据库。
 - 用户材料目前仅支持不超过 10000 字的文本。尚未实现 PDF、Word、Excel、图片上传与解析；把文件放进目录不会自动读取。
-- 当前网页服务只监听 `127.0.0.1`，仅本机可访问；没有 `--host` 参数。供其他内网电脑访问前，需要修改监听配置或配置可访问本机服务的反向代理。
+- 默认监听 `127.0.0.1`；可通过 `--host` 或 `SERVER_HOST` 配置内网监听，通过 `PUBLIC_BASE_URL` 配置信贷系统浏览器可访问的工作台地址。
 - 同一服务同时只允许一个完整调查任务运行，任务内部按依赖并行或串行执行技能。
 
 ## 环境要求
@@ -109,7 +109,7 @@ ENV_FILE=/path/to/project.env ./run.sh
 
 红线复核仅从已有尽调报告汇总明确的判断并展示原文依据，不新增模型调用或业务节点，不执行征信授权、人工审批或授信放行。未提及、资料不足或互相矛盾的结果保持待核实；“报告列示未触发”不等同人工核验通过。离线预览七项均为待核实。
 
-报告仍在原有九技能流程中生成；新增的是展示顺序，不会等点击下一步才重新调用模型写报告。红线展示数据保存为 `runs/<调查ID>/redline-review.json`，成功任务的状态 API 通过 `redline_review` 返回。
+报告仍在原有八技能流程中生成；新增的是展示顺序，不会等点击下一步才重新调用模型写报告。红线展示数据保存为 `runs/<调查ID>/redline-review.json`，成功任务的状态 API 通过 `redline_review` 返回。
 
 ### 全局只读问答
 
@@ -131,7 +131,106 @@ ENV_FILE=/path/to/project.env ./run.sh
 | `POST /api/jobs/{id}/qa` | 提问，JSON 为 `{"question":"当前主要风险是什么？","history":[]}` |
 | `GET /api/jobs/{id}/qa/sources/{source_id}` | 回答所引用的当前调查原文片段 |
 
-`history` 可省略，最多6条 `user` / `assistant` 消息。问题最多2000字；回答返回 `answer`、安全渲染的 `answer_html`、`citations`、`answer_mode`、`notice` 和本次范围快照。接口沿用现有服务的调查访问边界，服务重启后任务仍按原有机制处理。
+`history` 可省略，最多6条 `user` / `assistant` 消息。问题最多2000字；回答返回 `answer`、安全渲染的 `answer_html`、`citations`、`answer_mode`、`notice` 和本次范围快照。接口沿用现有服务的调查访问边界，服务重启后可恢复本版本保存的任务展示记录，执行中断不会自动重跑。
+
+### 报告页与 PDF 下载
+
+报告产出阶段直接展示报告，不再显示顶部任务状态、企业概览和事件接收提示。返回红线复核、打开合并报告以及所有下载按钮位于报告预览下方。下载提供八份技能 PDF 和包含八个技能的合并 PDF，不再显示 Markdown 下载入口。
+
+PDF 按需从已有报告导出，不调用模型，不改写原始报告、调查结果或审计文件。由 Java PDFBox 生成，支持中文嵌入字体、A4 分页、表格换行及跨页重复表头。PDF 的纸张排版与网页不同，报告正文、数值及口径说明沿用原文。Java 17 内网运行不需要 Python、Chrome 或系统字体安装。
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /api/jobs/{id}/pdf/all` | 下载八技能合并 PDF |
+| `GET /api/jobs/{id}/pdf/financial` | 下载财报 PDF |
+| `GET /api/jobs/{id}/pdf/{技能key}` | 下载指定技能 PDF |
+
+成功任务状态中的 `pdf_reports` 提供上述地址。尚未完成的任务返回409；并发导出繁忙时返回429。原有 `reports` 接口保留用于网页展示及兼容，报告内部仍以 Markdown 归档，不影响现有模型写作和交付校验流程。
+
+离线部署请保留 `lib/pdfbox-app-3.0.8.jar`。中文字体和 SIL OFL 许可证位于 `src/main/resources/fonts/`，已随构建打包进 JAR；字体及 Java 依赖均无需在内网临时下载。
+
+## 信贷系统接入：传参后返回调查工作台
+
+信贷系统后端调用风控引擎的 `POST /api/jobs`。引擎先保存任务记录，再交给后台执行，立即返回 `job_id` 和 `workbench_url`。信贷系统保存这两个值，客户经理直接打开工作台地址或在 iframe 中展示；页面从地址绑定的任务读取参数和进度，无需再次填写企业信息，关闭页面不会停止后台调查。
+
+### 内网地址配置
+
+保留现有 `LLM_*` 模型配置，在 `.env` 中增加：
+
+```dotenv
+SERVER_HOST=0.0.0.0
+PUBLIC_BASE_URL=http://risk-engine.internal:8000
+```
+
+启动：
+
+```bash
+./run.sh --port 8000
+# 也可使用 ./run.sh --host 0.0.0.0 --port 8000
+```
+
+`PUBLIC_BASE_URL` 必须是客户经理的浏览器实际可访问的服务根地址，不能填写 `0.0.0.0`。经反向代理访问时填写网关的外部根地址，例如 `https://risk.internal.example`，由网关将 `/`、`/workbench/`、`/api/` 和静态资源转发到本服务。当前使用独立服务根路径，不支持在该配置中填写 `/risk/` 等路径前缀。留空时按直连请求的 `Host` 返回 HTTP 地址，不自动信任转发头。
+
+### 发起调查
+
+```bash
+curl -X POST 'http://risk-engine.internal:8000/api/jobs' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "request_id": "LOAN-2026-0001-DD-01",
+    "company_id": "DEMO001",
+    "company_name": "示例制造股份有限公司",
+    "report_period": "2025",
+    "scenario": "贷前尽调",
+    "operator": "customer-manager-001"
+  }'
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `request_id` | 建议传入，信贷系统本次调查请求的唯一编号，1—128位字母、数字或 `_.:-`。可用 `Idempotency-Key` 请求头代替；两处同时传入时须一致 |
+| `company_id` | 必填，企业 ID，沿用现有1—64位字母、数字、下划线或连字符规则 |
+| `company_name` | 企业名称，建议传入，最多200字 |
+| `report_period` | 必填，四位年度字符串，如 `"2025"` |
+| `scenario` | 必填，调查场景，如 `"贷前尽调"` |
+| `operator` | 必填，客户经理或发起人的标识 |
+| `mode` | 可省略，默认 `agentscope`，调用模型；联调不调用模型时显式填 `offline` |
+| `user_materials` | 可选，已有材料的纯文本，沿用现有格式；整个请求体仍限制16KB |
+
+新任务返回 **HTTP 202**，示例：
+
+```json
+{
+  "id": "0123456789abcdef0123456789abcdef",
+  "job_id": "0123456789abcdef0123456789abcdef",
+  "request_id": "LOAN-2026-0001-DD-01",
+  "status": "queued",
+  "reused": false,
+  "workbench_url": "http://risk-engine.internal:8000/workbench/0123456789abcdef0123456789abcdef",
+  "status_url": "http://risk-engine.internal:8000/api/jobs/0123456789abcdef0123456789abcdef",
+  "events_url": "http://risk-engine.internal:8000/api/jobs/0123456789abcdef0123456789abcdef/events"
+}
+```
+
+`status` 是返回时的实际状态，后台已启动时可能为 `running`。旧字段 `id` 保留，与 `job_id` 相同。`Location` 响应头指向 `status_url`。返回工作台地址不表示报告已完成。
+
+### 展示与后续查询
+
+- 信贷系统打开 `workbench_url`，或作为 iframe 的 `src`；专属页直接进入该项调查，不显示参数录入表单或“新建调查”按钮。
+- 每个地址固定对应一个 `job_id`，不会被浏览器缓存中的另一项调查覆盖。地址不存在时显示错误，不自动切换到其他企业。
+- 页面沿用 SSE 和轮询展示真实执行过程，结束后仍按“流水线 → 红线复核 → 报告”点击下一步展示，并可使用只读全局问答。
+- 信贷系统后端也可 `GET status_url` 查询 `queued`、`running`、`succeeded`、`failed`。成功结果中的 `reports` 提供报告路径，`redline_review` 提供现有红线汇总。
+- 相同 `request_id`、相同参数重复提交返回 **HTTP 200**、`reused: true` 和原任务地址，不重复执行。参数改变返回 **409**。需要重新调查时使用新的 `request_id`，不要重复使用旧请求编号。
+- 保持现有单任务运行限制：另一项调查进行中时，新请求返回 **409**，不会创建一个未执行的新任务；由信贷系统稍后重试。
+- `request_id` 不是企业 ID。同一家企业不同年度、不同场景或重新调查，应使用不同请求编号。
+
+信贷系统从后端发起 HTTP 请求，不需要为这条调用配置浏览器 CORS。iframe 展示与统一身份认证、访问权限按实际内网网关方案接入；本次没有新增 SSO 协议或回调通知，信贷系统可使用状态查询接口。
+
+### 地址与服务重启
+
+从本版本开始创建的 HTTP 任务保存 `runs/<job_id>/job.json`，记录请求参数、业务请求编号、状态和相对产物路径，不记录模型密钥。工作台进度、报告和问答接口可在服务重启后通过相同 `job_id` 恢复访问，重复请求识别也会恢复。部署时保留同一个 `runs/` 目录。
+
+重启前尚未完成的任务会明确标记为失败并说明中断原因，不会自动重跑模型或续接内存中的 Agent；重新调查须由信贷系统使用新的 `request_id` 发起。旧版本只有报告文件、没有 `job.json` 的历史目录不自动导入为 HTTP 任务。
 
 ## 命令行运行
 
@@ -147,7 +246,7 @@ ENV_FILE=/path/to/project.env ./run.sh
   --mode offline
 ```
 
-离线模式仍执行九节点依赖流程，但将 70 个模型业务步骤明确标记为跳过。生成内容是模拟数据预览，不代表已经完成模型调查或风险核验。
+离线模式仍执行八节点依赖流程，但将 64 个模型业务步骤明确标记为跳过。生成内容是模拟数据预览，不代表已经完成模型调查或风险核验。
 
 ### 使用内网模型执行完整调查
 
@@ -170,7 +269,7 @@ CLI 默认模式为 `agentscope`。可用 `--runs-dir` 指定输出目录；默�
 
 ```text
 提交并校验调查参数
-  → 创建调查 ID、审计记录和九技能任务板
+  → 创建调查 ID、审计记录和八技能任务板
   → 领取依赖已满足的技能任务
   → 为当前技能创建 Toolbox 和分析 ReActAgent，注册工具
   → 程序真实执行必需的数据准备工具
@@ -179,15 +278,14 @@ CLI 默认模式为 `agentscope`。可用 `--runs-dir` 指定输出目录；默�
   → 创建独立报告 Agent，传入模板和分析资料快照
   → 生成报告、规范化、校验及必要修正
   → 将通过校验的报告写回任务板，放行下游
-  → 九技能完成后归档 Markdown、合并 HTML 和调查摘要
+  → 八技能完成后归档 Markdown、合并 HTML 和调查摘要
 ```
 
-### 九技能依赖与业务步骤
+### 八技能依赖与业务步骤
 
 | 节点 | 技能 | 必需直接上游 | 步骤数 |
 | --- | --- | --- | --- |
 | `industry` | 行业分析 | 无 | 10 |
-| `policy` | 信贷政策环境分析 | 无 | 6 |
 | `risk_evidence` | 风险逆向思维链 | 无 | 6 |
 | `verification` | 反欺诈多模态交叉验证 | 无 | 7 |
 | `due_diligence` | 尽调主引擎 | 行业分析 | 10 |
@@ -196,11 +294,11 @@ CLI 默认模式为 `agentscope`。可用 `--runs-dir` 指定输出目录；默�
 | `related_party` | 关联交易识别与风险排查 | 财务报表深度分析 | 4 |
 | `risk_extraction` | 信贷风险结构化提取 | 财务报表深度分析 | 7 |
 
-共 70 个业务步骤。前四个节点并行启动；行业报告通过后即可启动尽调，不等待与其无依赖的节点。
+共 64 个业务步骤。前三个节点并行启动；行业报告通过后即可启动尽调，不等待与其无依赖的节点。
 
 ### 工具注册与取数门禁
 
-`Toolkit.registerAgentTool()` 注册的是当前技能可以调用的工具，不是在注册九个技能本身。当前必需工具为：
+`Toolkit.registerAgentTool()` 注册的是当前技能可以调用的工具，不是在注册八个技能本身。当前必需工具为：
 
 | 技能范围 | 前置工具执行顺序 |
 | --- | --- |
@@ -222,7 +320,7 @@ Agent 在分析期间仍可追加调用已注册工具。前置取数与 Agent �
 - 报告先生成一次，交付校验失败最多再修正两次；修正不重新执行已完成的业务步骤。
 - 报告通过交付校验后才完成团队任务并解锁下游。交付成功不表示企业无风险或缺失资料已经核验。
 - 技能最终失败会使完整调查失败，并取消其余未完成任务。
-- 最终合并 HTML 是九份报告的页面组织，不额外调用一个综合分析 Agent。
+- 最终合并 HTML 是八份报告的页面组织，不额外调用一个综合分析 Agent。
 
 ## 输出与排查
 
@@ -230,6 +328,7 @@ Agent 在分析期间仍可追加调用已注册工具。前置取数与 Agent �
 runs/<调查ID>/
 ├── audit.jsonl                 # 实际事件、工具执行、步骤状态和报告校验审计
 ├── summary.json                # 调查完成或失败摘要
+├── job.json                    # HTTP任务参数、业务编号、状态与产物索引
 ├── redline-review.json         # D1–D7 只读展示结果及报告原文依据
 ├── diagnostics/
 │   ├── team-board.json         # 官方任务板状态快照
@@ -258,10 +357,10 @@ runs/<调查ID>/
 | 进入步骤前取数失败 | 查询工具事件中的状态、异常和数据源返回 |
 | 报告经两次修正仍失败 | 对照 `*.validation.json` 和 `*.raw.md`，检查真实缺失项与模板格式 |
 | 年度不存在 | 使用当前模拟数据中的 2022—2025，或修改数据提供层接入实际年度 |
-| 其他电脑无法访问网页 | 当前只监听 `127.0.0.1`，修改端口不会自动开放内网监听 |
+| 其他电脑无法访问网页 | 检查 `--host` / `SERVER_HOST`、内网连通性，以及 `PUBLIC_BASE_URL` 是否为浏览器可访问地址 |
 | 修改代码或 CSS 后没有变化 | 重新 `./build.sh`，重启 Java 服务并刷新页面 |
 
-任务执行状态和团队存储当前在内存中，服务重启不会自动恢复或继续旧调查。历史输出文件会保留，可直接打开已保存的 HTML 报告。已生成的 HTML 内嵌样式，更换 JAR 不会自动重渲染历史文件。
+Agent 执行上下文和团队存储仍在内存中；HTTP 任务元数据已持久化，服务重启可恢复本版本保存的任务展示与报告访问，未完成任务会标记中断，不会继续执行。历史输出文件会保留，可直接打开已保存的 HTML 报告。已生成的 HTML 内嵌样式，更换 JAR 不会自动重渲染历史文件。
 
 ## 内网离线部署
 
@@ -279,7 +378,7 @@ runs/<调查ID>/
 
 网页、CSS、技能文档、报告模板和模拟 JSON 均已打包到 JAR，不依赖公网 CDN。部署运行不需要 Python、Node.js 或 Maven，也不需要复制临时测试用的 JDK 下载目录。内网机器自行安装 JDK 17 即可。
 
-若要在目标机器重新编译，还需带上源码、`build.sh` 和 `src/main/resources/`。本项目的脚本面向 Bash；Windows 可使用相应 Shell，或直接通过 Java 启动（类路径分隔符为 `;`）：
+若要在目标机器重新编译，还需带上源码、`build.sh`、`copy-resources.sh`、`src/main/resources/` 及根目录的八个技能目录。本项目的脚本面向 Bash；Windows 可使用相应 Shell，或直接通过 Java 启动（类路径分隔符为 `;`）：
 
 ```powershell
 java --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED -Dfile.encoding=UTF-8 -cp "target/credit-analysis.jar;lib/*" com.credit.Main --env-file .env
@@ -292,23 +391,25 @@ chmod +x test-progress.sh
 ./test-progress.sh
 ```
 
-脚本使用 Java 17 编译目标，运行只读问答与引用隔离检查、数据门禁与步骤契约检查、财务报告保留验证、九技能 SDK 本机模型替身测试，以及前端渲染和事件顺序测试。需要 Node.js 运行前端测试，并允许测试进程监听本机临时端口；不需要真实模型密钥。
+脚本使用 Java 17 编译目标，运行只读问答与引用隔离检查、数据门禁与步骤契约检查、财务报告保留验证、八技能 SDK 本机模型替身测试，以及前端渲染和事件顺序测试。需要 Node.js 运行前端测试，并允许测试进程监听本机临时端口；不需要真实模型密钥。
 
-2026-12-07 已使用真实 **Temurin JDK 17.0.21.1（macOS ARM64）** 完成编译、回归测试，以及网页启动、九技能离线调查、报告下载、审计与 SSE 接口验证。AgentScope 模型协议通过本机替身验证，尚未与用户内网模型做实际联调。
+2026-12-07 已使用真实 **Temurin JDK 17.0.21.1（macOS ARM64）** 完成编译、回归测试，以及网页启动、八技能离线调查、报告下载、审计与 SSE 接口验证。AgentScope 模型协议通过本机替身验证，尚未与用户内网模型做实际联调。
 
 开发入口：
 
 | 文件 | 职责 |
 | --- | --- |
-| `src/main/java/com/credit/Main.java` | 网页服务、调查提交、CLI、报告和事件接口 |
-| `src/main/java/com/credit/Support.java` | 九技能节点与依赖、请求校验、公共方法 |
+| `src/main/java/com/credit/Main.java` | 网页服务、信贷系统调查提交与工作台地址、CLI、报告和事件接口 |
+| `src/main/java/com/credit/PdfReports.java` | 从已有报告生成单技能及合并中文 PDF，不修改调查产物 |
+| `src/main/java/com/credit/JobStore.java` | HTTP任务元数据原子保存、任务恢复及中断标记 |
+| `src/main/java/com/credit/Support.java` | 八技能节点与依赖、请求校验、公共方法 |
 | `src/main/java/com/credit/Analysis.java` | 调查入口、最终归档与合并报告 |
 | `src/main/java/com/credit/AgentTeamPipeline.java` | 官方任务板适配、任务执行驱动与结果交接 |
 | `src/main/java/com/credit/Agents.java` | 当前技能的提示词、分析与报告 Agent、交付校验 |
 | `src/main/java/com/credit/AgentScopeAgent.java` | 官方 ReActAgent、工具注册、前置取数和审计包装 |
-| `src/main/java/com/credit/SkillExecution.java` | 70 步解析与执行、结构化结果、写作资料快照 |
+| `src/main/java/com/credit/SkillExecution.java` | 64 步解析与执行、结构化结果、写作资料快照 |
 | `src/main/java/com/credit/Toolbox.java` | 工具 Schema、业务分派与数据准备门禁 |
-| `src/main/java/com/credit/DataProvider.java` | 模拟数据读取和字段转换，真实业务数据接入点 |
+| `src/main/java/com/credit/DataProvider.java` | Mock/真实接口统一入口、独立业务适配方法与任务内快照 |
 | `src/main/java/com/credit/Indicators.java` | 财务指标的确定性计算 |
 | `src/main/java/com/credit/InvestigationQa.java` | 当前调查资料检索、独立只读问答、原文引用核对 |
 | `src/main/resources/qa.js` | 可拖动全局问答窗口与任务隔离对话 |
@@ -316,4 +417,16 @@ chmod +x test-progress.sh
 | `src/main/java/com/credit/Reports.java` | 报告整理、交付规则与 HTML 渲染 |
 | `src/main/java/com/credit/AuditTrail.java` | 事件序列、审计落盘与 SSE 所需记录 |
 
-运行时资源以 `src/main/resources/` 为准。仓库根目录的各技能目录及其溯源资料用于参考，修改这些目录不会自动替换 JAR 中的资源；修改运行时文档和模板后需重新构建。
+技能文档以根目录的八个技能目录为唯一维护来源，不再维护 `src/main/resources/skills/` 副本。修改技能的 `SKILL.md`、`assets/*.md` 或 `references/*.md` 后，运行 `./build.sh` 并重启服务即可生效。
+
+`build.sh` 与测试脚本通过 `copy-resources.sh` 将这些文件复制到临时构建目录的 `skills/`；Maven 通过资源配置打包到相同路径（建议使用 `mvn clean package`）。运行时继续从 JAR 内读取技能，不依赖启动目录，也不要求部署时携带根目录技能文件。溯源、测试与旧脚本不作为技能运行资源打包。
+
+其余运行时资源仍维护在 `src/main/resources/`。
+
+当前启用8个技能、64个业务步骤。查看旧任务时，工作台事件和合并报告页面按当前启用节点展示；历史原始报告文件和完整审计记录保留，不会因技能调整被改写。
+
+### 真实业务数据接口
+
+已支持保留现有技能工具、通过统一 HTTP 客户端与独立业务适配方法接入内网数据。默认仍为 Mock。
+设置 `DATA_PROVIDER_MODE=real`、`DATA_PROVIDER_CONFIG` 及接口地址/鉴权后重启服务。
+详见 [真实接口配置接入](docs/真实接口配置接入.md)；配置样例位于 `config/`，具体接口清单待最终确定后另行整理。

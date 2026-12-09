@@ -8,7 +8,7 @@ risk_level: high
 version: 2.0.0
 status: draft
 data_sources:
-  - 统一接口 data_provider.get_financial_data(company_id, company_name)（当前 mock）
+  - 统一接口 DataProvider.get(company_id, company_name)（当前 mock）
   - 用户提交材料及管道传入的必需上游报告
 upstream_skills:
   - equity-penetration-analysis
@@ -22,7 +22,7 @@ downstream_skills:
 
 ## AgentScope 数据接入与工具调用（本 Demo 实际执行规范）
 
-本技能通过 `agentscope_demo/` 中的 AgentScope Agent 执行。企业财务数据不再假定只能由用户上传文件取得；当前 Demo 的数据源为 `data_provider` 统一数据层，内部通过 `mock_source` 生成虚拟演示数据，接入真实接口时只需替换 `data_provider.get_financial_data` 实现。
+本技能通过 Java 主程序中的技能 Agent 执行。企业财务数据不再假定只能由用户上传文件取得；当前 Demo 的数据源为 `DataProvider` 统一数据层，内部通过 固定 Mock 样本提供虚拟演示数据，接入真实接口时只需替换 `DataProvider.get` 实现。
 
 ### 输入参数
 - `company_id`：必需，信贷系统中的企业唯一 ID，用于数据查询；不得用企业名称替代。
@@ -32,14 +32,14 @@ downstream_skills:
 - `operator`：操作人标识。
 
 ### 数据来源及字段映射
-- 数据通过 `data_provider.get_financial_data(company_id)` 统一获取，当前使用 `mock_source` 内部生成虚拟数据，生产环境替换为真实接口调用。
+- 数据通过 `DataProvider.get(company_id)` 统一获取，当前使用 `mock_source` 内部生成虚拟数据，生产环境替换为真实接口调用。
 - 返回结构包含 `company` 企业信息和 `records` 财务科目记录列表；查询条件为 `company_id`，支持多年度趋势分析。
 - 字段代码：严格使用 Excel 中的详细字段代码（如 `SY02`、`ZCFZ38`、`XJ25`、`ANNEX13`）。财务简表代码（如 `B-SYJB02`）单独保留，不与详细代码混用。
 - 原始字段的来源系统、来源记录 ID、审计标志随查询结果传递，技术来源信息在审计日志留存；客户经理报告只保留业务来源名称、报告期和审计状态。
 
 ### AgentScope 注册工具
 1. `query_financial_data(report_period)`：查询已获取的财务原始科目；Agent 必须先调用该工具。
-2. `calculate_financial_indicators(report_period)`：使用 `agentscope_demo/tools/indicator_calculator.py` 内置公式计算指标；实际计算规则以该 Python 工具为准，`references/financial-indicators-calculation.md` 为方法参考，字段映射 JSON 不保存或执行公式。模型必须依据工具返回的数值和口径说明，不得凭空心算或修改公式；公式和字段代码仅供内部使用，不写入客户经理报告。
+2. `calculate_financial_indicators(report_period)`：使用 `src/main/java/com/credit/Indicators.java` 内置公式计算指标；实际计算规则以该 Java 工具为准，`references/financial-indicators-calculation.md` 为方法参考，字段映射 JSON 不保存或执行公式。模型必须依据工具返回的数值和口径说明，不得凭空心算或修改公式；公式和字段代码仅供内部使用，不写入客户经理报告。
 3. `get_data_quality_summary(report_period)`：检查核心字段覆盖、来源系统、审计标志和待确认口径。
 
 AgentScope 的 `Toolkit` 注册上述工具，Agent 按本节要求自主调用。数据获取、字段映射和计算均封装在工具层，模型只接收工具返回的数据。
@@ -53,7 +53,7 @@ AgentScope 的 `Toolkit` 注册上述工具，Agent 按本节要求自主调用�
 - 行业均值、审计意见、附注、账龄、前五大客户/供应商、商誉减值测试等未在当前Excel字段映射中提供；未接入前只能标注数据缺口，不得生成相关事实判断。
 
 ### 审计追踪
-  每次执行至少记录：run_id、company_id、report_period、analysis_scenario、operator、开始/结束时间、模式/模型、查询字段记录数、source_system、source_record_id、工具调用事件、映射配置版本、报告路径、warnings。审计日志写入 `agentscope_demo/audit/`。
+  每次执行至少记录：run_id、company_id、report_period、analysis_scenario、operator、开始/结束时间、模式/模型、查询字段记录数、source_system、source_record_id、工具调用事件、映射配置版本、报告路径、warnings。审计日志写入 `runs/<任务ID>/audit.jsonl`。
 
 ## 目标角色
 
@@ -97,7 +97,7 @@ AgentScope 的 `Toolkit` 注册上述工具，Agent 按本节要求自主调用�
 
 列出输入参数:企业名称、股票代码(如有)、报告期、分析场景(贷前尽调/贷后检视/风险预警)。
 确认数据时间范围(近3-5年)和会计准则(企业会计准则/国际财务报告准则)。
-运行 `scripts/validate_financial_report.py` 检查输入参数完整性和三表勾稽关系。
+运行 `./run.sh --validate financial --input <文件路径>` 检查输入参数完整性和三表勾稽关系。
 
 - ✅ 验证通过 → 进入步骤 1
 - ❌ 验证失败 → 返回缺失清单,要求用户补充(如"请提供2021-2023年完整三表")
@@ -403,7 +403,7 @@ ROE = 税负系数 × 利息负担系数 × 经营利润率 × 资产周转率 �
       "executor": "ai",
       "data_source": {"type": "API", "endpoint": "get_financial_data", "company_id": "DEMO001", "report_period": "2023"},
       "result": "pass",
-      "validation_script": "validate_financial_report.py"
+      "validation_script": "./run.sh --validate financial --input <文件路径>"
     },
     {
       "step": "数据收集与质量评估",
@@ -487,7 +487,7 @@ ROE = 税负系数 × 利息负担系数 × 经营利润率 × 资产周转率 �
 ```
 
 **技能 执行流程**:
-1. 数据确认 → 验证输入参数完整性,运行 validate_financial_report.py
+1. 数据确认 → 验证输入参数完整性,运行 ./run.sh --validate financial --input <文件路径>
 2. 数据收集 → 获取2021-2023年三表 + 审计报告 + 附注
 3. 数据质量评估 → 审计意见:标准无保留,会计政策无重大变更
 4. 盈利能力分析 → 毛利率28.5%(行业均值25.2%),净现比1.2(盈利质量良好)
@@ -544,7 +544,7 @@ XX贸易公司近期有逾期记录,请分析其2023年财报,评估风险。
 
 ## 当前 Demo 接入与编排
 
-本技能通过 `agentscope_demo/data_provider.py` 的 `get_financial_data` 获取模拟接口数据；
+本技能通过 `src/main/java/com/credit/DataProvider.java` 的 `get_financial_data` 获取模拟接口数据；
 模型不直接联网查询原业务数据源。生产接入时替换该接口实现，保留字段契约和不可用状态。
-上游依赖以 `orchestration/analysis_pipeline.py` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
+上游依赖以 `src/main/java/com/credit/Support.java` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
 独立调用本技能时直接使用用户材料，不自动执行上下游。模拟数据不能表述为实时政策、征信或视觉核验成功。

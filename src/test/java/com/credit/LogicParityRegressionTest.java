@@ -14,7 +14,7 @@ public class LogicParityRegressionTest {
         String clean=Skills.analysis(document);
         check(clean.contains("保留A")&&clean.contains("保留B"),"resume business sections after internal sections");
         check(!clean.contains("删除示例")&&!clean.contains("删除内部")&&!clean.contains("example"),"omit examples and multiline code");
-        check(Skills.analysis(Skills.text(node("policy"))).contains("## 输出格式"),"policy output requirements survive");
+        check(Skills.analysis(Skills.text(node("industry"))).contains("## 输出格式"),"industry output requirements survive");
         check(Skills.analysis(Skills.text(node("due_diligence"))).contains("## 一票否决条件"),"due diligence veto requirements survive");
         check(Skills.analysis(Skills.text(node("financial"))).contains("## 数据接入"),"financial data requirements survive");
         var parsed=SkillExecution.parse("前言\n```json\n{\"status\":\"insufficient_data\",\"summary\":\"资料不足\",\"evidence_refs\":[\"用户材料\"]}\n```",null);
@@ -39,16 +39,16 @@ public class LogicParityRegressionTest {
             AgentScopeAgent.executeTool(genericBox,new AuditTrail(Files.createTempDirectory("credit-source-check-"),r),"query_skill_data",map(),"data","preflight");check(Agents.deliveryErrors(n.key(),"# "+r.name()+"\n\n模拟数据",r.name(),genericBox).isEmpty(),"valid generic report accepted");
         }
         Path root=Files.createTempDirectory("credit-step-parity-");
-        var generic=new Toolbox(node("policy"),r);var trail=new AuditTrail(root.resolve("retry"),r);AtomicInteger calls=new AtomicInteger();
+        var generic=new Toolbox(node("industry"),r);var trail=new AuditTrail(root.resolve("retry"),r);AtomicInteger calls=new AtomicInteger();
         AgentScopeAgent.prepareData(generic,trail);
-        SkillExecution.execute(prompt->{int count=calls.incrementAndGet();return new AgentScopeAgent.Response(count==1?"没有JSON":"",count==1?null:map("status","insufficient_data","summary","资料不足","evidence_refs",List.of("用户材料")));},node("policy"),"task",root.resolve("retry"),generic,trail);
-        check(calls.get()==Skills.steps(node("policy")).size()+1,"exactly one format retry, completed steps are not rerun");
-        check(generic.skillStepEvents.size()==6&&generic.skillStepEvents.stream().allMatch(v->obj(v).get("status").equals("limited")),"limited is a valid business outcome");
+        SkillExecution.execute(prompt->{int count=calls.incrementAndGet();return new AgentScopeAgent.Response(count==1?"没有JSON":"",count==1?null:map("status","insufficient_data","summary","资料不足","evidence_refs",List.of("用户材料")));},node("industry"),"task",root.resolve("retry"),generic,trail);
+        check(calls.get()==Skills.steps(node("industry")).size()+1,"exactly one format retry, completed steps are not rerun");
+        check(generic.skillStepEvents.size()==Skills.steps(node("industry")).size()&&generic.skillStepEvents.stream().allMatch(v->obj(v).get("status").equals("limited")),"limited is a valid business outcome");
         AtomicInteger failedCalls=new AtomicInteger();boolean failed=false;
-        try{SkillExecution.execute(prompt->{failedCalls.incrementAndGet();return new AgentScopeAgent.Response("无效",null);},node("policy"),"task",root.resolve("fail"),generic,new AuditTrail(root.resolve("fail"),r));}catch(IllegalArgumentException expected){failed=true;}
+        try{SkillExecution.execute(prompt->{failedCalls.incrementAndGet();return new AgentScopeAgent.Response("无效",null);},node("industry"),"task",root.resolve("fail"),generic,new AuditTrail(root.resolve("fail"),r));}catch(IllegalArgumentException expected){failed=true;}
         check(failed&&failedCalls.get()==2,"two format failures stop the current step and pipeline");
         var cancelledTrail=new AuditTrail(root.resolve("cancel"),r);boolean cancelled=false;
-        try{SkillExecution.execute(prompt->{throw new InterruptedException();},node("policy"),"task",root.resolve("cancel"),generic,cancelledTrail);}catch(InterruptedException expected){cancelled=true;}
+        try{SkillExecution.execute(prompt->{throw new InterruptedException();},node("industry"),"task",root.resolve("cancel"),generic,cancelledTrail);}catch(InterruptedException expected){cancelled=true;}
         check(cancelled&&cancelledTrail.after(0).stream().anyMatch(e->e.get("status").equals("cancelled"))&&cancelledTrail.after(0).stream().noneMatch(e->e.get("status").equals("failed")),"cancellation is not a parse failure");
         // No model-reported completion or forged audit entry may bypass the data gate.
         var missing=new Toolbox(node("industry"),r);missing.audit.add(map("tool","query_skill_data","status","success"));
@@ -66,7 +66,7 @@ public class LogicParityRegressionTest {
         check(sourceError&&broken.successfulTools.isEmpty()&&brokenTrail.after(0).stream().anyMatch(e->e.get("status").equals("failed")),"source exception is audited and prevents later analysis");
         var settings=new AgentScopeAgent.Settings("http://127.0.0.1:1/v1","test","test",false);
         var analyst=new AgentScopeAgent(settings,generic,trail,"分析系统提示");
-        var writer=analyst.reportWriter(settings,generic,trail,SkillExecution.writerSystem("policy"));
+        var writer=analyst.reportWriter(settings,generic,trail,SkillExecution.writerSystem("industry"));
         check(analyst.model==writer.model&&analyst.delegate.getStateStore()!=writer.delegate.getStateStore()&&!analyst.context.equals(writer.context),"same model, isolated writer state and session");
         System.out.println("PASS "+checks+" Python behavior parity assertions");
     }

@@ -60,7 +60,7 @@ downstream_skills: []
 > **先读后写**：在开始任何推理之前，必须先执行以下数据确认步骤：
 > 1. 读取并列出所有输入数据（财务报表、信贷报告、目标风险点）
 > 2. 确认数据的时间范围、会计准则（CAS/IFRS）和报表口径（合并/母公司）
-> 3. 运行 `scripts/validate_financial_data.py` 验证数据完整性和勾稽关系
+> 3. 运行 `./run.sh --validate risk_evidence --input <文件路径>` 验证数据完整性和勾稽关系
 > 4. 仅在验证通过后进入步骤 1
 
 ### 步骤 1：信号识别
@@ -360,7 +360,7 @@ downstream_skills: []
 
 ## 当前 Demo 接入与编排
 
-本技能通过 `agentscope_demo/data_provider.py` 的 `get_risk_evidence_data` 获取模拟接口数据；
+本技能通过 `src/main/java/com/credit/DataProvider.java` 的 `get_risk_evidence_data` 获取模拟接口数据；
 模型不直接联网查询原业务数据源。生产接入时替换该接口实现，保留字段契约和不可用状态。
-上游依赖以 `orchestration/analysis_pipeline.py` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
+上游依赖以 `src/main/java/com/credit/Support.java` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
 独立调用本技能时直接使用用户材料，不自动执行上下游。模拟数据不能表述为实时政策、征信或视觉核验成功。

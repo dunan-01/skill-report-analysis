@@ -101,7 +101,7 @@ downstream_skills:
 
 列出输入参数：行业名称、GB/T 4754-2017 行业代码、地理范围、分析目的。
 确认数据时间范围和政策文件有效期。
-运行 `scripts/validate_industry.py` 检查输入参数完整性。
+运行 `./run.sh --validate industry --input <文件路径>` 检查输入参数完整性。
 
 - ✅ 验证通过 → 进入步骤 1
 - ❌ 验证失败 → 返回缺失清单，要求用户补充
@@ -490,7 +490,7 @@ downstream_skills:
 
 ## 当前 Demo 接入与编排
 
-本技能通过 `agentscope_demo/data_provider.py` 的 `get_industry_data` 获取模拟接口数据；
+本技能通过 `src/main/java/com/credit/DataProvider.java` 的 `get_industry_data` 获取模拟接口数据；
 模型不直接联网查询原业务数据源。生产接入时替换该接口实现，保留字段契约和不可用状态。
-上游依赖以 `orchestration/analysis_pipeline.py` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
+上游依赖以 `src/main/java/com/credit/Support.java` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
 独立调用本技能时直接使用用户材料，不自动执行上下游。模拟数据不能表述为实时政策、征信或视觉核验成功。

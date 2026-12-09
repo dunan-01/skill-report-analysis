@@ -4,9 +4,12 @@ let activeJob = null;
 let pollTimer = null;
 let completedJob = null;
 let displayedStage = 'input';
+let loadingJob = null;
+let readyJob = null;
 
 function remember(id) {
   if (typeof CustomEvent !== 'undefined') globalThis.dispatchEvent?.(new CustomEvent('investigation-change'));
+  if (document.body.dataset?.jobId) return;
   try { id ? sessionStorage.setItem('investigation-job', id) : sessionStorage.removeItem('investigation-job'); } catch (_) {}
 }
 function busy(value) {
@@ -31,8 +34,8 @@ async function poll() {
   clearTimeout(pollTimer);
   if (!activeJob) return;
   $('retry-status').hidden = true;
+  const requestedJob = activeJob;
   try {
-    const requestedJob = activeJob;
     const job = await request(`/api/jobs/${requestedJob}`);
     if (activeJob !== requestedJob) return;
     if (job.started_at && !jobStarted) jobStarted = Date.parse(job.started_at);
@@ -57,19 +60,22 @@ async function poll() {
       showState(job.status === 'queued' ? '正在准备调查' : '正在开展调查', job.mode === 'offline' ? '正在按依赖执行所有节点的离线预览。' : '技能 Agent 正按依赖执行分析与报告校验，请保持本地服务运行。', 'running');
       $('status-badge').textContent = '进行中';
       busy(true);
-      pollTimer = setTimeout(poll, 1800);
+      if (loadingJob !== requestedJob) pollTimer = setTimeout(poll, 1800);
     }
+    return job;
   } catch (error) {
+    if (activeJob !== requestedJob) return null;
     showState('暂时无法获取进度', `${error.message} 如果任务已提交，请先重新检查进度，避免重复调查。`, 'failed');
     $('status-badge').textContent = '连接中断';
     $('retry-status').hidden = false;
     busy(false);
     if (error.status === 404) { eventSource?.close(); showNewInvestigation(); }
+    return null;
   }
 }
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (!form.reportValidity()) return;
+  if (document.body.dataset?.jobId || !form.reportValidity()) return;
   clearTimeout(pollTimer);
   $('form-error').hidden = true;
   resetCompletedViews();
@@ -85,8 +91,7 @@ form.addEventListener('submit', async event => {
     });
     activeJob = job.id;
     remember(activeJob);
-    connectEvents(activeJob, true);
-    await poll();
+    await loadInvestigation(activeJob);
   } catch (error) {
     $('form-error').textContent = error.message;
     $('form-error').hidden = false;
@@ -94,8 +99,11 @@ form.addEventListener('submit', async event => {
     if (activeJob) $('retry-status').hidden = false;
   }
 });
-$('retry-status').addEventListener('click', poll);
-try { activeJob = sessionStorage.getItem('investigation-job'); } catch (_) {}
+$('retry-status').addEventListener('click', () => readyJob === activeJob ? poll() : loadInvestigation(activeJob));
+// A dedicated workbench is bound to its server-supplied task ID, never browser history.
+const workbenchJob = document.body.dataset?.jobId || null;
+if (workbenchJob) activeJob = workbenchJob;
+else try { activeJob = sessionStorage.getItem('investigation-job'); } catch (_) {}
 // 在下方事件模块初始化后恢复订阅。
 
 // SSE 按事件编号断线续传；界面状态仅依据事件，不模拟百分比或模型思考。
@@ -269,7 +277,7 @@ function renderExecutionLog() {
   if (!log.children.length) log.append(node('p', '当前范围暂无审计记录；业务步骤开始后自动追加。', 'live-note'));
   log.scrollTop = atBottom ? log.scrollHeight : previousTop;
 }
-function applyEvent(event) {
+function applyEvent(event, replay = false) {
   if (event.id <= eventCursor) return;
   eventCursor = event.id;
   if (event.audit) auditEvents.push(event);
@@ -287,16 +295,71 @@ function applyEvent(event) {
   else agent.steps.set(event.step, LiveProgress.merge(agent, event));
   renderExecutionLog();
   renderAgents();
-  if (event.step === 'job' && ['succeeded','failed'].includes(event.status)) { eventSource?.close(); setConnection('finished'); jobEnded = Date.parse(event.time); poll(); }
+  if (event.step === 'job' && ['succeeded','failed'].includes(event.status)) { eventSource?.close(); setConnection('finished'); jobEnded = Date.parse(event.time); if (!replay) poll(); }
 }
-function connectEvents(id, reset = false) {
+async function loadInvestigation(id) {
+  if (!id) return;
+  loadingJob = id; readyJob = null;
+  clearTimeout(pollTimer); eventSource?.close();
+  resetCompletedViews();
+  selectedAgent = 'industry'; eventCursor = 0; agents.clear(); auditEvents.length = 0;
+  $('agent-list').replaceChildren(); $('agent-steps').replaceChildren(); $('execution-log').replaceChildren();
+  jobStarted = null; jobEnded = null; lastActivity = null;
+  document.body.dataset.loadingInvestigation = 'true';
+  document.body.classList.add('is-investigating');
+  setPhase('execution');
+  $('investigation-loading').hidden = false;
+  $('live-workspace').hidden = true; $('investigation-overview').hidden = true;
+  $('investigation-loading-title').textContent = '正在加载调查记录…';
+  $('investigation-loading-message').textContent = '正在读取企业信息、技能名称和执行进度，请稍候。';
+  busy(true);
+  try {
+    const initial = await poll();
+    if (activeJob !== id) return;
+    if (!initial) throw new Error('任务信息暂时无法读取，请重新检查进度。');
+    $('investigation-loading-message').textContent = ['succeeded','failed'].includes(initial.status)
+      ? '正在恢复已有调查记录，不会重新启动调查。' : '正在加载本次调查的执行记录。';
+    const history = await request(`/api/jobs/${id}/events?history=1`);
+    if (activeJob !== id) return;
+    for (const event of history.events || []) applyEvent(event, true);
+    eventCursor = Math.max(eventCursor, history.cursor || 0);
+    // 取数期间任务可能刚好结束，回放后重新核对状态再展示。
+    const current = await poll();
+    if (activeJob !== id) return;
+    if (!current) throw new Error('任务状态暂时无法核对，请重新检查进度。');
+    readyJob = id;
+    $('investigation-overview').hidden = false;
+    $('live-workspace').hidden = false;
+    if (['succeeded','failed'].includes(current.status)) {
+      setConnection('finished');
+      $('event-freshness').textContent = '已有调查记录已加载';
+    } else {
+      connectEvents(id);
+      pollTimer = setTimeout(poll, 1800);
+    }
+  } catch (error) {
+    if (activeJob !== id) return;
+    eventSource?.close();
+    $('live-workspace').hidden = true; $('investigation-overview').hidden = true;
+    $('execution-complete-actions').hidden = true;
+    showState('调查记录加载失败', error.message, 'failed');
+    $('status-badge').textContent = '加载失败';
+    $('retry-status').hidden = false;
+    busy(false);
+  } finally {
+    if (activeJob === id && loadingJob === id) {
+      loadingJob = null;
+      delete document.body.dataset.loadingInvestigation;
+      $('investigation-loading').hidden = true;
+    }
+  }
+}
+function connectEvents(id) {
   eventSource?.close();
-  if (reset) { selectedAgent = 'industry'; eventCursor = 0; agents.clear(); auditEvents.length = 0; $('execution-log').replaceChildren(); jobStarted = Date.now(); jobEnded = null; lastActivity = null; }
-  ensureAgent('industry');
   setPhase('execution');
   $('investigation-overview').hidden = false;
   setConnection('connecting');
-  document.body.classList.add('is-investigating'); $('live-workspace').hidden = false; renderAgents();
+  document.body.classList.add('is-investigating'); $('live-workspace').hidden = false;
   eventSource = new EventSource(`/api/jobs/${id}/events?after=${eventCursor}`);
   eventSource.onopen = () => { if (id === activeJob) setConnection('connected'); };
   eventSource.onmessage = message => {
@@ -319,9 +382,10 @@ setInterval(() => {
 }, 1000);
 
 $('audit-scope').addEventListener('change', renderExecutionLog);
-if (activeJob) { busy(true); connectEvents(activeJob); poll(); }
+if (activeJob) loadInvestigation(activeJob);
 
 function showNewInvestigation() {
+  if (workbenchJob) return;
   if ($('new-investigation')) return;
   const button = node('button', '新建调查', 'secondary'); button.id = 'new-investigation'; button.type = 'button';
   button.onclick = () => { eventSource?.close(); clearTimeout(pollTimer); resetCompletedViews(); document.body.classList.remove('is-investigating'); $('live-workspace').hidden=true; $('investigation-overview').hidden=true; setPhase('input'); activeJob = null; remember(null); button.remove(); };
@@ -330,6 +394,7 @@ function showNewInvestigation() {
 
 function setPhase(phase) {
   displayedStage = phase;
+  document.body.classList.toggle('is-report-stage',phase === 'report');
   for (const name of ['input', 'execution', 'review', 'report']) $('phase-' + name).classList.toggle('active', name === phase);
 }
 function setConnection(state) {
@@ -363,7 +428,7 @@ function renderDownloads(job) {
   const container = $('all-downloads'); container.replaceChildren(); container.hidden = false;
   for (const [key, url] of Object.entries(job.reports || {})) {
     if (['html','financial','related_party'].includes(key)) continue;
-    const link = node('a', '下载' + (agentNames[key] || key)); link.href = url; link.download = key + '.md'; container.append(link);
+    const link = node('a', '下载' + (agentNames[key] || key) + ' PDF'); link.href = job.pdf_reports?.[key] || `/api/jobs/${job.id}/pdf/${key}`; link.download = key + '.pdf'; container.append(link);
   }
 }
 
@@ -388,10 +453,11 @@ function showCompletedPhase(phase) {
   } else if (phase === 'report') {
     renderDownloads(job);
     $('open-report').href = job.reports.html;
-    $('financial-download').href = job.reports.financial;
-    $('related-download').href = job.reports.related_party;
+    $('merged-download').href = job.pdf_reports?.all || `/api/jobs/${job.id}/pdf/all`;
+    $('financial-download').href = job.pdf_reports?.financial || `/api/jobs/${job.id}/pdf/financial`;
+    $('related-download').href = job.pdf_reports?.related_party || `/api/jobs/${job.id}/pdf/related_party`;
     if ($('report-preview').getAttribute('src') !== job.reports.html) $('report-preview').src = job.reports.html;
-    showState('报告产出', job.mode === 'offline' ? '当前为模拟数据离线预览，未执行模型业务分析。' : '九份技能报告已生成，可查看合并报告或下载各技能报告。', 'succeeded');
+    showState('报告产出', job.mode === 'offline' ? '当前为模拟数据离线预览，未执行模型业务分析。' : `${Object.keys(job.reports || {}).filter(key=>key!=='html').length}份技能报告已生成，可查看合并报告或下载各技能报告。`, 'succeeded');
   } else {
     showState('流水线执行完成', '请点击“下一步：红线复核”，查看本次调查的 D1–D7 结果后进入报告。', 'succeeded');
   }

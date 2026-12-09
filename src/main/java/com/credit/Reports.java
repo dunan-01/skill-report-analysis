@@ -675,6 +675,10 @@ final class Reports {
     }
 
     static String render(Map<String, String> reportData, Support.Request req) {
+        return render(reportData,req,now());
+    }
+
+    static String render(Map<String, String> reportData, Support.Request req, String generatedAt) {
         var tabs = new StringBuilder();
         var panels = new StringBuilder();
         var tabIndex = 0;
@@ -702,7 +706,7 @@ final class Reports {
                     .append(body).append("</section>");
             tabIndex++;
         }
-        var metadata = investigationHeader(req.name(), req.period(), req.scenario(), now());
+        var metadata = investigationHeader(req.name(), req.period(), req.scenario(), generatedAt);
         var script = "<script>const tabs=[...document.querySelectorAll('[data-panel]')];function selectReport(b,f=false){tabs.forEach(t=>{const a=t===b;t.setAttribute('aria-selected',String(a));t.tabIndex=a?0:-1;});document.querySelectorAll('.skill-report').forEach(p=>p.hidden=p.id!==b.dataset.panel);if(f)b.focus();}tabs.forEach((b,i)=>{b.addEventListener('click',()=>selectReport(b));b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%tabs.length;if(e.key==='ArrowLeft')n=(i-1+tabs.length)%tabs.length;if(e.key==='Home')n=0;if(e.key==='End')n=tabs.length-1;if(n!==undefined){e.preventDefault();selectReport(tabs[n],true);}});});</script>";
         var templateVars = map(
                 "title", escape(req.name() + " 尽调分析报告"),

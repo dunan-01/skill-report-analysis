@@ -1,0 +1,32 @@
+package com.credit;
+import static com.credit.Support.*;
+import java.nio.file.*;
+import java.util.*;
+
+/** Disabling a skill updates the visible workflow without destroying historical evidence. */
+public class EnabledWorkflowTest {
+    static int checks;
+    static void check(boolean ok,String message){checks++;if(!ok)throw new AssertionError(message);}
+    public static void main(String[]args)throws Exception {
+        var keys=NODES.stream().map(Node::key).toList();
+        check(keys.equals(List.of("industry","risk_evidence","verification","due_diligence","equity","financial","related_party","risk_extraction")),"exact eight-skill registry");
+        check(NODES.stream().mapToInt(n->Skills.steps(n).size()).sum()==64,"sixty-four enabled business steps");
+        check(NODES.stream().filter(n->n.upstream().isEmpty()).count()==3,"three independent roots");
+        for(var node:NODES)check(keys.containsAll(node.upstream()),"every dependency exists: "+node.key());
+        check(Skills.workflows().keySet().equals(new LinkedHashSet<>(keys)),"API and UI plans match registry");
+        check(Main.enabledEvent(map("agent","system"))&&Main.enabledEvent(map("agent","industry")),"system and enabled skill events visible");
+        check(!Main.enabledEvent(map("agent","retired_skill")),"disabled historical skill not reintroduced by SSE replay");
+        var root=Files.createTempDirectory("credit-enabled-workflow-");var request=new Request("DEMO001","八技能验证企业","2025","贷前尽调","tester","offline",map());
+        var job=new Main.Job(request,root);var bodies=new LinkedHashMap<String,String>();var artifacts=new LinkedHashMap<String,Path>();
+        for(var node:NODES){String body="# "+node.label()+"\n\n模拟报告正文："+node.key()+"。\n";bodies.put(node.key(),body);Path path=job.trail.root.resolve(node.key()+".md");write(path,body);artifacts.put(node.key(),path);}
+        String stamp="2026-12-01T10:20:30+08:00",clean=Reports.render(bodies,request,stamp);
+        String old=clean.replace("</nav>","<button role=\"tab\" data-panel=\"retired-section\">历史停用节点</button></nav>");
+        Path html=job.trail.root.resolve("archive.html");write(html,old);artifacts.put("html",html);job.artifacts=artifacts;job.status="succeeded";
+        var before=InvestigationQaTest.fingerprints(job.trail.root);String view=Main.currentReportView(job,Files.readString(html));
+        check(!view.contains("历史停用节点")&&view.contains(stamp),"historical report view uses active skills and original timestamp");
+        check(java.util.regex.Pattern.compile("data-panel=\"").matcher(view).results().count()==8,"eight report tabs");
+        check(Files.readString(html).equals(old)&&before.equals(InvestigationQaTest.fingerprints(job.trail.root)),"view projection never rewrites historical outputs");
+        check(Main.currentReportView(job,clean).equals(clean),"current report remains byte-for-byte unchanged");
+        System.out.println("PASS "+checks+" enabled-workflow and historical-view assertions");
+    }
+}

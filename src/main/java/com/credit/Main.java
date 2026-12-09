@@ -41,6 +41,9 @@ public final class Main {
 
     /** 后台单线程调查执行器 */
     final ExecutorService runner;
+    final JobStore jobStore;
+    final String publicBaseUrl;
+    final java.util.concurrent.Semaphore pdfSlots = new java.util.concurrent.Semaphore(2);
     final java.util.concurrent.Semaphore qaSlots = new java.util.concurrent.Semaphore(2);
 
     /** runs/ 输出目录 */
@@ -53,19 +56,39 @@ public final class Main {
         this.jobs = new ConcurrentHashMap<>();
         this.runner = Executors.newSingleThreadExecutor();
         this.root = root;
-        this.env = env;
+        this.env = Map.copyOf(env);
+        DataProvider.configured(env); // 启动即校验接口配置，不发起网络请求。
+        this.publicBaseUrl = validatePublicBaseUrl(env.getOrDefault("PUBLIC_BASE_URL", ""));
+        this.jobStore = new JobStore(root);
+        for (var job : jobStore.load()) jobs.put(job.id,job);
     }
 
-    /** 创建调查任务（同一时间只能有一个进行中任务） */
-    synchronized Job create(Request r) {
+    record Submission(Job job, boolean reused) {}
+
+    synchronized Job create(Request r) { return submit(r, "").job(); }
+
+    /** Same investigation execution as before; request_id identifies a credit-system submission. */
+    synchronized Submission submit(Request r, String requestId) {
+        if ("real".equals(env.getOrDefault("DATA_PROVIDER_MODE", "mock").strip())
+                && ("offline".equals(r.mode()) || r.companyName().isBlank()))
+            throw new IllegalArgumentException("真实数据模式须使用 agentscope 模式并提供企业名称。");
+        if (!requestId.isEmpty()) {
+            var existing=jobs.values().stream().filter(j->requestId.equals(j.requestId)).findFirst().orElse(null);
+            if (existing!=null) {
+                if(!existing.r.equals(r))throw new IllegalArgumentException("request_id 已用于其他调查参数，请使用新的 request_id。");
+                return new Submission(existing,true);
+            }
+        }
         if (jobs.values().stream().anyMatch(j -> Set.of("queued", "running").contains(j.status))) {
             throw new IllegalStateException("已有调查进行中，请等待完成后再提交。");
         }
-        var j = new Job(r, root);
+        var j = new Job(UUID.randomUUID().toString().replace("-", ""),r,root,Support.now(),requestId);
+        jobStore.save(j);
         jobs.put(j.id, j);
         runner.submit(() -> {
             j.status = "running";
             try {
+                jobStore.save(j);
                 j.artifacts = Analysis.run(r, j.trail, env);
                 j.trail.emit("system", "job", "succeeded", "调查完成");
                 j.finished = Support.now();
@@ -77,12 +100,32 @@ public final class Main {
                 j.finished = Support.now();
                 j.status = "failed";
             } finally {
-                synchronized (j.trail) {
-                    j.trail.notifyAll();
-                }
+                try { jobStore.save(j); }
+                catch(Exception persistence){System.err.println("["+j.id+"] 任务状态保存失败，请检查调查目录写权限。");}
+                synchronized (j.trail) { j.trail.notifyAll(); }
             }
         });
-        return j;
+        return new Submission(j,false);
+    }
+
+    static String validatePublicBaseUrl(String value) {
+        value=value.strip().replaceAll("/+$", "");
+        if(value.isEmpty())return "";
+        var uri=URI.create(value);
+        if(!Set.of("http","https").contains(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null
+                ||uri.getQuery()!=null||uri.getFragment()!=null||!(uri.getPath()==null||uri.getPath().isEmpty()))
+            throw new IllegalArgumentException("PUBLIC_BASE_URL 须为浏览器可访问的 http/https 服务根地址，不含路径、凭证或查询参数。");
+        return value;
+    }
+    String baseUrl(HttpExchange exchange) {
+        if(!publicBaseUrl.isEmpty())return publicBaseUrl;
+        String host=exchange.getRequestHeaders().getFirst("Host");
+        return validatePublicBaseUrl("http://"+(host==null?exchange.getLocalAddress().getHostString()+":"+exchange.getLocalAddress().getPort():host));
+    }
+    Map<String,Object> submissionResponse(HttpExchange exchange,Submission submission) {
+        var j=submission.job();String base=baseUrl(exchange),api=base+"/api/jobs/"+j.id;
+        return map("id",j.id,"job_id",j.id,"request_id",j.requestId,"status",j.status,"reused",submission.reused(),
+                "workbench_url",base+"/workbench/"+j.id,"status_url",api,"events_url",api+"/events");
     }
 
     /** 构建任务状态快照（含 workflow、节点列表、报告 URL） */
@@ -91,6 +134,8 @@ public final class Main {
             "id", j.id,
             "status", j.status,
             "mode", j.r.mode(),
+            "request_id", j.requestId,
+            "workbench_url", "/workbench/"+j.id,
             "summary", j.r.context(),
             "started_at", j.started,
             "workflow", Skills.workflows(),
@@ -118,6 +163,9 @@ public final class Main {
                 reports.put(n.key(), "/api/jobs/" + j.id + "/reports/" + n.key());
             }
             result.put("reports", reports);
+            var pdfReports = Support.map("all", "/api/jobs/"+j.id+"/pdf/all");
+            for(var node:Support.NODES)pdfReports.put(node.key(),"/api/jobs/"+j.id+"/pdf/"+node.key());
+            result.put("pdf_reports",pdfReports);
             result.put("redline_review", RedlineReview.fromArtifacts(j.artifacts, j.r.mode()));
         }
         return result;
@@ -187,20 +235,33 @@ public final class Main {
                 InputStream is = exchange.getRequestBody();
                 var raw = is.readNBytes(16385);
                 if (raw.length == 0 || raw.length > 16384) {
-                    throw new IllegalArgumentException();
+                    jsonResponse(exchange,raw.length==0?400:413,map("error","调查参数为空或超过16KB限制。"));return;
                 }
-                Request r;
+                Request r;String requestId;
                 try {
-                    r = Request.validate(Support.parse(new String(raw, StandardCharsets.UTF_8)));
+                    var body=Support.parse(new String(raw, StandardCharsets.UTF_8));
+                    if(!(body instanceof Map<?,?>))throw new IllegalArgumentException();
+                    var params=new java.util.LinkedHashMap<>(Support.obj(body));
+                    Object businessId=params.remove("request_id");
+                    String headerId=exchange.getRequestHeaders().getFirst("Idempotency-Key");
+                    if(businessId!=null&&!(businessId instanceof String))throw new IllegalArgumentException();
+                    requestId=businessId==null?(headerId==null?"":headerId):((String)businessId);
+                    if(headerId!=null&&!headerId.equals(requestId))throw new IllegalArgumentException();
+                    if(!requestId.isEmpty()&&!requestId.matches("[A-Za-z0-9_.:-]{1,128}"))throw new IllegalArgumentException();
+                    params.putIfAbsent("mode","agentscope");
+                    r = Request.validate(params);
                 } catch (Exception e) {
                     jsonResponse(exchange, 400,
-                        map("error", "参数无效，请检查企业 ID、四位报告年度、调查场景和操作人。"));
+                        map("error", "参数无效，请检查企业 ID、四位报告年度、调查场景、操作人，以及 request_id（1—128位字母、数字、_.:-）。"));
                     return;
                 }
                 try {
-                    var j = create(r);
-                    jsonResponse(exchange, 202, map("id", j.id, "status", "queued"));
-                } catch (IllegalStateException e) {
+                    baseUrl(exchange); // Validate URL configuration before creating an investigation.
+                    var submission = submit(r,requestId);
+                    var response=submissionResponse(exchange,submission);
+                    exchange.getResponseHeaders().set("Location",(String)response.get("status_url"));
+                    jsonResponse(exchange, submission.reused()?200:202, response);
+                } catch (IllegalStateException | IllegalArgumentException e) {
                     jsonResponse(exchange, 409, map("error", e.getMessage()));
                 }
                 return;
@@ -209,6 +270,13 @@ public final class Main {
             if (!"GET".equals(exchange.getRequestMethod())) {
                 jsonResponse(exchange, 405, map("error", "请求方法不支持"));
                 return;
+            }
+
+            var workbench = Pattern.compile("/workbench/([0-9a-f]{32})").matcher(path);
+            if(workbench.matches()) {
+                // Keep the requested identity in the page even if unavailable; never fall back to another job.
+                String page=Support.resource("index.html").replace("<body>","<body class=\"task-workbench\" data-job-id=\""+workbench.group(1)+"\" data-loading-investigation=\"true\">");
+                send(exchange,200,page,"text/html");return;
             }
 
             if (Set.of("/", "/app.js", "/app.css", "/qa.js").contains(path)) {
@@ -220,7 +288,7 @@ public final class Main {
                 return;
             }
 
-            var pattern = Pattern.compile("/api/jobs/([0-9a-f]{32})(?:/(audit|events|reports/[a-z_]+|qa/context|qa/sources/[0-9a-f]{24}))?");
+            var pattern = Pattern.compile("/api/jobs/([0-9a-f]{32})(?:/(audit|events|reports/[a-z_]+|pdf/[a-z_]+|qa/context|qa/sources/[0-9a-f]{24}))?");
             var m = pattern.matcher(path);
             if (m.matches()) {
                 var j = jobs.get(m.group(1));
@@ -228,6 +296,24 @@ public final class Main {
                     var sub = m.group(2);
                     if (sub == null) {
                         jsonResponse(exchange, 200, snapshot(j));
+                        return;
+                    }
+                    if(sub.startsWith("pdf/")) {
+                        if(!"succeeded".equals(j.status)){jsonResponse(exchange,409,map("error","调查报告尚未成功生成，暂不能下载 PDF。"));return;}
+                        String key=sub.substring(4);
+                        if(!key.equals("all")&&Support.NODES.stream().noneMatch(n->n.key().equals(key))){jsonResponse(exchange,404,map("error","报告不存在。"));return;}
+                        if(!pdfSlots.tryAcquire()){jsonResponse(exchange,429,map("error","PDF 正在导出，请稍后重试。"));return;}
+                        try {
+                            var reports=new java.util.LinkedHashMap<String,String>();
+                            for(var node:Support.NODES)if(key.equals("all")||node.key().equals(key))reports.put(node.key(),Files.readString(j.artifacts.get(node.key())));
+                            byte[] pdf=PdfReports.render(j.r,reports);
+                            String label=key.equals("all")?"合并尽调报告":Support.NODES.stream().filter(n->n.key().equals(key)).findFirst().orElseThrow().label();
+                            String filename=java.net.URLEncoder.encode(j.r.name()+"-"+label+".pdf",StandardCharsets.UTF_8).replace("+","%20");
+                            exchange.getResponseHeaders().set("Content-Type","application/pdf");
+                            exchange.getResponseHeaders().set("Content-Disposition","attachment; filename=\"report-"+key+".pdf\"; filename*=UTF-8''"+filename);
+                            exchange.getResponseHeaders().set("Cache-Control","no-store");exchange.getResponseHeaders().set("X-Content-Type-Options","nosniff");
+                            exchange.sendResponseHeaders(200,pdf.length);try(var output=exchange.getResponseBody()){output.write(pdf);}
+                        }finally{pdfSlots.release();}
                         return;
                     }
                     if ("audit".equals(sub)) {
@@ -240,6 +326,12 @@ public final class Main {
                         return;
                     }
                     if ("events".equals(sub)) {
+                        if ("history=1".equals(exchange.getRequestURI().getRawQuery())) {
+                            var events = j.trail.after(0);
+                            int cursor = events.isEmpty() ? 0 : ((Number) events.get(events.size()-1).get("id")).intValue();
+                            jsonResponse(exchange, 200, map("events", events.stream().filter(Main::enabledEvent).toList(), "cursor", cursor));
+                            return;
+                        }
                         stream(exchange, j);
                         return;
                     }
@@ -252,8 +344,9 @@ public final class Main {
                         jsonResponse(exchange,404,map("error","当前调查中没有此出处。")); return;
                     }
                     var name = sub.substring(8);
-                    if ("succeeded".equals(j.status) && j.artifacts.containsKey(name)) {
+                    if ("succeeded".equals(j.status) && (name.equals("html")||Support.NODES.stream().anyMatch(n->n.key().equals(name))) && j.artifacts.containsKey(name)) {
                         var content = Files.readString(j.artifacts.get(name));
+                        if(name.equals("html"))content=currentReportView(j,content);
                         send(exchange, 200, content,
                             "html".equals(name) ? "text/html" : "text/plain");
                         return;
@@ -262,12 +355,27 @@ public final class Main {
             }
 
             jsonResponse(exchange, 404,
-                map("error", "任务或文件不存在，服务重启后请重新发起调查。"));
+                map("error", "任务或文件不存在，请核对工作台地址及服务使用的调查输出目录。"));
         } catch (IOException e) {
             exchange.close();
         } catch (Exception e) {
             jsonResponse(exchange, 500, map("error", "服务处理失败，请查看终端。"));
         }
+    }
+
+    /** Project archived workbenches onto the enabled registry without rewriting archived files. */
+    static boolean enabledEvent(Map<String,Object> event) {
+        String agent=Support.str(event.get("agent"));
+        return agent.equals("system")||Support.NODES.stream().anyMatch(n->n.key().equals(agent));
+    }
+    static String currentReportView(Job job,String archived) throws IOException {
+        long tabs=Pattern.compile("data-panel=\"[^\"]+\"").matcher(archived).results().count();
+        if(tabs==Support.NODES.size())return archived;
+        var reports=new java.util.LinkedHashMap<String,String>();
+        for(var node:Support.NODES)reports.put(node.key(),Files.readString(job.artifacts.get(node.key())));
+        var timestamp=Pattern.compile("<time datetime=\"([^\"]+)\"").matcher(archived);
+        String generatedAt=timestamp.find()?timestamp.group(1):job.finished==null?job.started:job.finished;
+        return Reports.render(reports,job.r,generatedAt);
     }
 
     void stream(HttpExchange exchange, Job j) throws IOException {
@@ -302,6 +410,8 @@ public final class Main {
                 var events = j.trail.after(after);
                 var terminal = Set.of("succeeded", "failed").contains(j.status);
                 for (var e : events) {
+                    after = ((Number)e.get("id")).intValue();
+                    if(!enabledEvent(e))continue;
                     var line = "id: " + e.get("id") + "\ndata: " + Support.json(e) + "\n\n";
                     os.write(line.getBytes(StandardCharsets.UTF_8));
                     after = ((Number) e.get("id")).intValue();
@@ -401,7 +511,8 @@ public final class Main {
 
         var app = new Main(runsDir, env);
         var executor = Executors.newCachedThreadPool();
-        var server = HttpServer.create(new InetSocketAddress("127.0.0.1",
+        String host=params.getOrDefault("host",env.getOrDefault("SERVER_HOST","127.0.0.1"));
+        var server = HttpServer.create(new InetSocketAddress(host,
             Integer.parseInt(params.getOrDefault("port", "8000"))), 0);
         server.setExecutor(executor);
         server.createContext("/", Objects.requireNonNull(app::handle));
@@ -418,7 +529,7 @@ public final class Main {
             executor.shutdownNow();
         }));
         server.start();
-        System.out.println("Server running on http://127.0.0.1:" + server.getAddress().getPort());
+        System.out.println("Server running on http://"+(host.contains(":")?"["+host+"]":host)+":" + server.getAddress().getPort());
     }
 
     final static class Job {
@@ -427,16 +538,17 @@ public final class Main {
         final AuditTrail trail;
         final InvestigationQa qa;
         final String started;
+        final String requestId;
         volatile String status;
         volatile String finished;
         volatile String error;
         volatile Map<String, Path> artifacts;
 
         Job(Request r, Path root) {
-            this.started = Support.now();
-            this.status = "queued";
-            this.id = UUID.randomUUID().toString().replace("-", "");
-            this.r = r;
+            this(UUID.randomUUID().toString().replace("-", ""),r,root,Support.now(),"");
+        }
+        Job(String id, Request r, Path root, String started, String requestId) {
+            this.started=started;this.requestId=requestId;this.status="queued";this.id=id;this.r=r;
             this.trail = new AuditTrail(root.resolve(id), r);
             this.qa = new InvestigationQa(id, r, trail);
         }

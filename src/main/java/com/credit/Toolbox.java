@@ -15,6 +15,7 @@ import java.util.Set;
 
 final class Toolbox {
 
+    final DataProvider provider;
     final Support.Node node;
     final Support.Request request;
     Map<String, Object> payload;
@@ -30,11 +31,20 @@ final class Toolbox {
     String model;
 
     Toolbox(Support.Node node, Support.Request request) {
+        this(node, request, DataProvider.configured(Map.of()));
+    }
+
+    Toolbox(Support.Node node, Support.Request request, DataProvider provider) {
         this(node, request, Set.of("financial", "related_party").contains(node.key())
-                ? DataProvider.get(node.key(), request) : null);
+                ? provider.load(node.key(), request) : null, provider);
     }
 
     Toolbox(Support.Node node, Support.Request request, Map<String, Object> initialPayload) {
+        this(node, request, initialPayload, DataProvider.configured(Map.of()));
+    }
+
+    private Toolbox(Support.Node node, Support.Request request, Map<String, Object> initialPayload, DataProvider provider) {
+        this.provider = provider;
         this.node = node;
         this.request = request;
         this.payload = initialPayload;
@@ -63,7 +73,7 @@ final class Toolbox {
         audit.add(auditEntry);
 
         if ("query_skill_data".equals(name)) {
-            this.payload = DataProvider.get(node.key(), request);
+            this.payload = provider.load(node.key(), request);
             auditEntry.put("provider", node.provider());
             auditEntry.put("source_summary", DataProvider.summarize(payload));
             return payload;
@@ -89,7 +99,7 @@ final class Toolbox {
             case "get_data_source_status" -> map(
                     "status", "success",
                     "data_sources", payload.get("data_source_availability"),
-                    "note", "征信系统当前未接入。"
+                    "note", provider.real() ? payload.getOrDefault("data_source_note", "数据源可用性以本次接口实际返回为准。") : "征信系统当前未接入。"
             );
             default -> throw new IllegalArgumentException(name);
         };
@@ -236,7 +246,11 @@ final class Toolbox {
         return map(
                 "status", "success",
                 "period_quality", periodQuality,
-                "limitations", qualityJson.get("limitations"),
+                "limitations", provider.real() ? payload.getOrDefault("limitations", List.of(
+                        "缺失字段不推测填充，数据完整性及审计状态以接口实际返回为准。",
+                        "SY31为归母净利润，不是扣非归母净利润；缺失时回退SY30并标注口径。",
+                        "ROIC未扣除受限货币资金；DSCR以XJ32资本开支总额近似维持性资本开支，ANNEX07期间口径需确认。",
+                        "应收/存货周转天数按365天制；流动比率和速动比率以倍数输出。")) : qualityJson.get("limitations"),
                 "source_systems", rows.stream()
                         .map(r -> str(obj(r).get("source_system")))
                         .distinct()

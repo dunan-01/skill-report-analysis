@@ -7,7 +7,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Full SDK execution against a local model stub: all 70 real steps and isolated writers. */
+/** Full SDK execution against a local model stub: all 64 real steps and isolated writers. */
 public class ProgressDisplayTest {
     static int checks;
     static void check(boolean condition,String message){checks++;if(!condition)throw new AssertionError(message);}
@@ -94,7 +94,9 @@ public class ProgressDisplayTest {
                 }
                 recorded.addAll(trail.after(0));
             }
-            check(total==70,"all original seventy steps executed");
+            check(NODES.size()==8,"eight enabled skills");
+            check(NODES.stream().filter(n->n.upstream().isEmpty()).count()==3,"three independent roots");
+            check(total==64,"all sixty-four enabled business steps executed");
             var details=map();for(Node n:NODES)details.put(n.key(),Skills.stepDetails(n));
             write(root.resolve("step-details.json"),json(details));
             write(root.resolve("events.json"),json(recorded));write(root.resolve("workflows.json"),json(workflows));

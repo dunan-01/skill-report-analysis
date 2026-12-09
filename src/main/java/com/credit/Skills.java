@@ -136,7 +136,6 @@ final class Skills {
     static List<String> focus(String key) {
         return switch (key) {
             case "industry" -> List.of("行业周期与景气变化", "产业链供需、竞争格局与企业位置", "行业风险及情景变化对授信的影响");
-            case "policy" -> List.of("货币、监管及区域政策环境", "政策向融资成本和信贷需求的传导", "政策风险及差异化授信影响");
             case "risk_evidence" -> List.of("从目标风险反向定位证据与数据缺口", "偿债压力、集中度及财务异常线索", "风险链条的支持证据与反证");
             case "verification" -> List.of("图像、文档和交易记录的材料覆盖", "经营、财务及身份信息的交叉一致性", "异常信号与待核实事项；无原始图片时不作视觉核验");
             case "due_diligence" -> List.of("企业经营、治理及资信材料", "结合上游行业报告核查业务真实性", "尽调风险、证据缺口及授信关注事项");
@@ -151,7 +150,6 @@ final class Skills {
     static String analysisLabel(String key) {
         return switch (key) {
             case "industry" -> "研判行业周期、产业链与竞争风险";
-            case "policy" -> "分析政策环境、传导路径与信贷影响";
             case "risk_evidence" -> "反向核查风险证据、异常线索与反证";
             case "verification" -> "交叉核验材料一致性与欺诈异常信号";
             case "due_diligence" -> "调查经营真实性、治理与主体资信";
@@ -167,7 +165,6 @@ final class Skills {
         if (!tool.equals("query_skill_data")) return LABELS.getOrDefault(tool, "执行业务工具");
         return switch (key) {
             case "industry" -> "查询行业统计、市场观察与行业基准材料";
-            case "policy" -> "查询政策文档、政策背景与数据可用性";
             case "risk_evidence" -> "查询目标风险、财务记录与证据限制";
             case "verification" -> "查询图像、文档及交易核验材料";
             case "due_diligence" -> "查询客户档案、财报及走访与征信材料覆盖";

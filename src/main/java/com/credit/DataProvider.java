@@ -9,14 +9,56 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** 数据提供层。加载 mock JSON 文件、替换占位符、汇总数据摘要。生产接入时替换 get() 实现 */
+/** 数据入口：默认 Mock；真实模式由配置驱动的 HTTP 适配器组装技能数据包。 */
 final class DataProvider {
+    private final BusinessDataClient client;
+    private final Map<String, Object> snapshots = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** 根据技能 key 加载对应 mock/{key}.json，将 DEMO001 和公司名替换为请求参数 */
-    static Map<String, Object> get(String key, Support.Request r) {
-        var json = Support.resource("mock/" + key + ".json");
-        return obj(bind(Support.parse(json), r));
+    private DataProvider(BusinessDataClient client) { this.client = client; }
+    static DataProvider configured(Map<String, String> env) {
+        return new DataProvider(BusinessDataClient.configured(env));
     }
+    boolean real() { return client != null; }
+    String provenanceRule() {
+        return real()
+                ? "当前已启用真实接口接入，覆盖参考资料中默认 Mock 或默认未接入的环境说明；若实际返回仍含模拟标记则须保留。只依据实际返回的来源、日期和可用性陈述，不把接口返回等同于独立核验。保留模拟标记、缺口和口径限制，不得补造未调用的数据。"
+                : "所有外部业务数据当前是模拟数据，须明确注明，不得声称已查询实时权威数据库。";
+    }
+    /** 保留原入口，供默认 Mock 调用及兼容既有测试。生产执行使用任务内配置实例。 */
+    static Map<String, Object> get(String key, Support.Request r) {
+        if (Support.NODES.stream().noneMatch(n -> n.key().equals(key)))
+            throw new IllegalArgumentException("未知数据类型：" + key);
+        return obj(bind(Support.parse(Support.resource("mock/" + key + ".json")), r));
+    }
+    Map<String, Object> load(String key, Support.Request r) {
+        if (Support.NODES.stream().noneMatch(n -> n.key().equals(key)))
+            throw new IllegalArgumentException("未知数据类型：" + key);
+        String cacheKey = key + "\n" + Support.json(r.context());
+        Object value = snapshots.computeIfAbsent(cacheKey, ignored -> switch (key) {
+            case "industry" -> getIndustryData(r);
+            case "risk_evidence" -> getRiskEvidenceData(r);
+            case "verification" -> getVerificationData(r);
+            case "due_diligence" -> getDueDiligenceData(r);
+            case "equity" -> getEquityData(r);
+            case "financial" -> getFinancialData(r);
+            case "related_party" -> getRelatedPartyData(r);
+            case "risk_extraction" -> getRiskExtractionData(r);
+            default -> throw new IllegalArgumentException("未知数据类型");
+        });
+        // 每个调用者拿独立副本，工具的内部状态不能污染任务快照。
+        return obj(Support.parse(Support.json(value)));
+    }
+    private Map<String, Object> fetch(String key, Support.Request r) {
+        return real() ? client.fetch(key, r) : get(key, r);
+    }
+    private Map<String, Object> getIndustryData(Support.Request r) { return fetch("industry", r); }
+    private Map<String, Object> getRiskEvidenceData(Support.Request r) { return fetch("risk_evidence", r); }
+    private Map<String, Object> getVerificationData(Support.Request r) { return fetch("verification", r); }
+    private Map<String, Object> getDueDiligenceData(Support.Request r) { return fetch("due_diligence", r); }
+    private Map<String, Object> getEquityData(Support.Request r) { return fetch("equity", r); }
+    private Map<String, Object> getFinancialData(Support.Request r) { return fetch("financial", r); }
+    private Map<String, Object> getRelatedPartyData(Support.Request r) { return fetch("related_party", r); }
+    private Map<String, Object> getRiskExtractionData(Support.Request r) { return fetch("risk_extraction", r); }
 
     /** 递归替换 JSON 中的 DEMO001 和公司名占位符 */
     private static Object bind(Object value, Support.Request r) {

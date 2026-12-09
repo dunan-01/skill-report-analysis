@@ -29,7 +29,10 @@ final class Analysis {
             audit.emit("system", "request", "running",
                     "核对企业和报告期");                               // 审计记录：开始核对企业信息
 
-            var raw = DataProvider.get("financial", req);           // 加载财务 mock 数据
+            var provider = DataProvider.configured(upstream);
+            if (provider.real() && "offline".equals(req.mode()))
+                throw new IllegalArgumentException("真实数据模式不支持模拟离线预览，请使用 agentscope 模式");
+            var raw = provider.load("financial", req);           // 读取本任务财务数据快照
             var records = Support.arr(raw.get("records"));          // 取财务记录列表
             var periods = DataProvider.periods(records);            // 提取所有可用报告期
 
@@ -41,7 +44,7 @@ final class Analysis {
             audit.emit("system", "request", "succeeded",
                     "企业和报告期核对完成");                           // 审计记录：校验通过
 
-            var results = pipeline(req, audit, upstream);            // 执行全部技能 Agent
+            var results = new AgentTeamPipeline(provider).run(req, audit, upstream);            // 执行全部技能 Agent
 
             var errors = Reports.validateFinancial(                  // 校验财务报告的模板合规性
                     ((Agents.Result) results.get("financial")).report());
@@ -61,7 +64,7 @@ final class Analysis {
             var bodies = new LinkedHashMap<String, String>();        // key→Markdown 正文
             var agentsMeta = map();                                  // 各 Agent 元信息
 
-            for (var n : Support.NODES) {                            // 遍历 9 个技能节点
+            for (var n : Support.NODES) {                            // 遍历当前启用的技能节点
                 var result = (Agents.Result) results.get(n.key());   // 取该技能执行结果
                 var reportPath = audit.root.resolve("reports")       // 构造 Markdown 输出路径
                         .resolve(subdir + "/" + n.key() + ".md");
@@ -86,7 +89,7 @@ final class Analysis {
 
             paths.put("html", htmlPath);
             var redlinePath = audit.root.resolve("redline-review.json");
-            Support.write(redlinePath, Support.json(RedlineReview.build(bodies, req.mode())));
+            Support.write(redlinePath, Support.json(redlineReview(bodies, req.mode(), provider.real())));
             paths.put("redline_review", redlinePath);
 
             var summary = map(                                       // 构建 summary.json
@@ -121,9 +124,9 @@ final class Analysis {
                             (Path) paths.get("related_party")).toString(),
                     "html_report_path", audit.root.relativize(htmlPath).toString(),
                     "agents", agentsMeta,
-                    "warnings", List.of(
-                            "本 Demo 数据为 Mock 虚构数据。",
-                            "征信系统当前未接入。")
+                    "data_provider_mode", provider.real() ? "real" : "mock",
+                    "warnings", provider.real() ? List.of("数据来源、可用性和核验范围以各接口及报告实际记录为准。") : List.of(
+                            "本 Demo 数据为 Mock 虚构数据。", "征信系统当前未接入。")
             );
 
             var summaryPath = audit.root.resolve("summary.json");
@@ -153,9 +156,15 @@ final class Analysis {
         }
     }
 
+    static Map<String, Object> redlineReview(Map<String, String> bodies, String mode, boolean real) {
+        var result = RedlineReview.build(bodies, mode);
+        if (real) result.put("notice", "仅汇总已有尽调报告中的 D1–D7 判断，不代表独立核验、人工复核或授信审批。数据来源及核验范围以报告为准。");
+        return result;
+    }
+
     /** 技能编排管道。当前通过 AgentTeamPipeline 按 NODES 依赖执行，可替换为自定义顺序执行 */
     static Map<String, Agents.Result> pipeline(Support.Request req, AuditTrail audit,
             Map<String, String> upstream) throws Exception {
-        return new AgentTeamPipeline().run(req, audit, upstream);
+        return new AgentTeamPipeline(DataProvider.configured(upstream)).run(req, audit, upstream);
     }
 }

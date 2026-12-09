@@ -38,9 +38,6 @@ final class Validators {
             case "financial", "equity", "industry", "due_diligence":
                 v.text(t, str(data));
                 break;
-            case "policy":
-                v.policy(obj(data));
-                break;
             case "related_party":
                 v.related(obj(data));
                 break;
@@ -222,115 +219,6 @@ final class Validators {
                     warnings.add("情景分析缺少：" + String.join(",", scenarios));
                 }
             }
-        }
-    }
-
-    void policy(Map<String, Object> data) {
-        var keys = List.of(
-                "analysis_meta", "policy_context", "summary",
-                "focus_indicators", "key_findings", "transmission_path",
-                "impact_assessment", "differentiated_impact", "trend_prediction",
-                "risk_alerts", "credit_strategy_suggestions", "raw_report",
-                "disclaimer"
-        );
-        for (var key : keys) {
-            if (!data.containsKey(key) || data.get(key) == null) {
-                errors.add("缺少字段：" + key);
-            }
-        }
-
-        var meta = obj(data.get("analysis_meta"));
-        if (!truth(meta.get("dimension"))) {
-            errors.add("analysis_meta.dimension不能为空");
-        }
-
-        var signal = meta.get("overall_signal");
-        if (signal != null && !List.of("positive", "negative", "neutral").contains(signal)) {
-            errors.add("analysis_meta.overall_signal必须为positive/negative/neutral");
-        }
-
-        if (!truth(meta.get("data_as_of"))) {
-            warnings.add("analysis_meta.data_as_of未标注数据截止时间");
-        }
-
-        var fi = arr(data.get("focus_indicators"));
-        if (fi.size() < 4) {
-            errors.add("focus_indicators数量不足(" + fi.size() + ")，至少需4个");
-        } else if (fi.size() > 8) {
-            warnings.add("focus_indicators数量偏多(" + fi.size() + ")，建议不超过8个");
-        }
-
-        for (int i = 0; i < fi.size(); i++) {
-            var item = obj(fi.get(i));
-            var name = str(item.get("name"));
-            if (!truth(item.get("name"))) {
-                errors.add("focus_indicators[" + i + "].name不能为空");
-            }
-            if (!truth(item.get("value"))) {
-                errors.add("focus_indicators[" + i + "].value不能为空");
-            }
-            if (!truth(item.get("data_source"))) {
-                warnings.add("focus_indicators[" + i + "].data_source未标注");
-            }
-            if (!truth(item.get("publish_date"))) {
-                warnings.add("focus_indicators[" + i + "].publish_date未标注");
-            }
-            var conf = item.get("confidence");
-            if (conf != null && !(conf instanceof Boolean)) {
-                if (conf instanceof Integer || conf instanceof Long) {
-                    long cv = ((Number) conf).longValue();
-                    if (cv < 0 || cv > 100) {
-                        errors.add("focus_indicators[" + i + "].confidence超出0-100范围");
-                    }
-                } else {
-                    errors.add("focus_indicators[" + i + "].confidence超出0-100范围");
-                }
-            }
-        }
-
-        var kf = arr(data.get("key_findings"));
-        if (kf.size() < 4) {
-            errors.add("key_findings数量不足(" + kf.size() + ")，至少需4个");
-        } else if (kf.size() > 6) {
-            warnings.add("key_findings数量偏多(" + kf.size() + ")，建议不超过6个");
-        }
-        for (int i = 0; i < kf.size(); i++) {
-            if (!truth(obj(kf.get(i)).get("affected_segments"))) {
-                errors.add("key_findings[" + i + "].affected_segments不能为空");
-            }
-        }
-
-        var tp = obj(data.get("transmission_path"));
-        var chain = arr(tp.get("chain"));
-        int cs = chain.size();
-        if (cs < 3) {
-            errors.add("transmission_path.chain长度不足(" + cs + ")，至少需3个节点");
-        } else if (cs > 5) {
-            warnings.add("transmission_path.chain长度偏长(" + cs + ")，建议不超过5个节点");
-        }
-
-        var ra = arr(data.get("risk_alerts"));
-        if (ra.size() < 2) {
-            errors.add("risk_alerts数量不足(" + ra.size() + ")，至少需2个");
-        } else if (ra.size() > 4) {
-            warnings.add("risk_alerts数量偏多(" + ra.size() + ")，建议不超过4个");
-        }
-        for (int i = 0; i < ra.size(); i++) {
-            var alert = obj(ra.get(i));
-            if (!List.of("high", "medium", "low").contains(str(alert.get("level")))) {
-                errors.add("risk_alerts[" + i + "].level必须为high/medium/low");
-            }
-            if ("high".equals(alert.get("level")) && !truth(alert.get("suggestion"))) {
-                errors.add("risk_alerts[" + i + "].high级别必须包含suggestion");
-            }
-        }
-
-        var disc = str(data.get("disclaimer"));
-        if (disc.strip().codePointCount(0, disc.strip().length()) < 50) {
-            errors.add("disclaimer不能为空或过短(至少50字符)");
-        }
-        if (!disc.contains("不构成") && !disc.contains("仅供参考")) {
-            warnings.add("disclaimer可能缺少'不构成投资建议'或'仅供参考'等关键声明");
         }
     }
 

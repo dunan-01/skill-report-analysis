@@ -1,0 +1,200 @@
+{
+  "connect_timeout_seconds": 10,
+  "timeout_seconds": 30,
+  "endpoints": {
+    "industry": {
+      "url": "${INDUSTRY_API_URL}",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer ${BUSINESS_API_TOKEN}"
+      },
+      "request_fields": {
+        "enterpriseId": "company_id",
+        "enterpriseName": "company_name",
+        "reportYear": "report_period",
+        "scenario": "scenario",
+        "operator": "operator"
+      },
+      "success_pointer": "/code",
+      "success_value": "0000"
+    },
+    "risk_evidence": {
+      "url": "${RISK_EVIDENCE_API_URL}",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer ${BUSINESS_API_TOKEN}"
+      },
+      "request_fields": {
+        "enterpriseId": "company_id",
+        "enterpriseName": "company_name",
+        "reportYear": "report_period",
+        "scenario": "scenario",
+        "operator": "operator"
+      },
+      "success_pointer": "/code",
+      "success_value": "0000"
+    },
+    "verification": {
+      "url": "${VERIFICATION_API_URL}",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer ${BUSINESS_API_TOKEN}"
+      },
+      "request_fields": {
+        "enterpriseId": "company_id",
+        "enterpriseName": "company_name",
+        "reportYear": "report_period",
+        "scenario": "scenario",
+        "operator": "operator"
+      },
+      "success_pointer": "/code",
+      "success_value": "0000"
+    },
+    "due_diligence": {
+      "url": "${DUE_DILIGENCE_API_URL}",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer ${BUSINESS_API_TOKEN}"
+      },
+      "request_fields": {
+        "enterpriseId": "company_id",
+        "enterpriseName": "company_name",
+        "reportYear": "report_period",
+        "scenario": "scenario",
+        "operator": "operator"
+      },
+      "success_pointer": "/code",
+      "success_value": "0000"
+    },
+    "equity": {
+      "url": "${EQUITY_API_URL}",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer ${BUSINESS_API_TOKEN}"
+      },
+      "request_fields": {
+        "enterpriseId": "company_id",
+        "enterpriseName": "company_name",
+        "reportYear": "report_period",
+        "scenario": "scenario",
+        "operator": "operator"
+      },
+      "success_pointer": "/code",
+      "success_value": "0000"
+    },
+    "financial": {
+      "url": "${FINANCIAL_API_URL}",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer ${BUSINESS_API_TOKEN}"
+      },
+      "request_fields": {
+        "enterpriseId": "company_id",
+        "enterpriseName": "company_name",
+        "reportYear": "report_period",
+        "scenario": "scenario",
+        "operator": "operator"
+      },
+      "success_pointer": "/code",
+      "success_value": "0000"
+    },
+    "related_party": {
+      "url": "${RELATED_PARTY_API_URL}",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer ${BUSINESS_API_TOKEN}"
+      },
+      "request_fields": {
+        "enterpriseId": "company_id",
+        "enterpriseName": "company_name",
+        "reportYear": "report_period",
+        "scenario": "scenario",
+        "operator": "operator"
+      },
+      "success_pointer": "/code",
+      "success_value": "0000"
+    },
+    "risk_extraction": {
+      "url": "${RISK_EXTRACTION_API_URL}",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer ${BUSINESS_API_TOKEN}"
+      },
+      "request_fields": {
+        "enterpriseId": "company_id",
+        "enterpriseName": "company_name",
+        "reportYear": "report_period",
+        "scenario": "scenario",
+        "operator": "operator"
+      },
+      "success_pointer": "/code",
+      "success_value": "0000"
+    }
+  },
+  "providers": {
+    "industry": {
+      "calls": [
+        {
+          "endpoint": "industry",
+          "response_pointer": "/data"
+        }
+      ]
+    },
+    "risk_evidence": {
+      "calls": [
+        {
+          "endpoint": "risk_evidence",
+          "response_pointer": "/data"
+        }
+      ]
+    },
+    "verification": {
+      "calls": [
+        {
+          "endpoint": "verification",
+          "response_pointer": "/data"
+        }
+      ]
+    },
+    "due_diligence": {
+      "calls": [
+        {
+          "endpoint": "due_diligence",
+          "response_pointer": "/data"
+        }
+      ]
+    },
+    "equity": {
+      "calls": [
+        {
+          "endpoint": "equity",
+          "response_pointer": "/data"
+        }
+      ]
+    },
+    "financial": {
+      "calls": [
+        {
+          "endpoint": "financial",
+          "response_pointer": "/data"
+        }
+      ]
+    },
+    "related_party": {
+      "calls": [
+        {
+          "endpoint": "related_party",
+          "response_pointer": "/data"
+        }
+      ]
+    },
+    "risk_extraction": {
+      "calls": [
+        {
+          "endpoint": "risk_extraction",
+          "response_pointer": "/data"
+        }
+      ]
+    }
+  }
+}

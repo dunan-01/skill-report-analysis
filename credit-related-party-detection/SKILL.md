@@ -45,7 +45,7 @@ downstream_skills: []
 | 监管文件与关联方认定标准 | 知识库接口；当前使用本技能及 `references/` 静态资料 | 尚无独立知识库查询工具 | 公开 |
 | 征信报告关联信息 | 征信接口（当前未接入） | `data_source_availability.credit_report_api=false` | 敏感 |
 
-**当前演示接入约定**：统一从 `agentscope_demo/data_provider.py` 的
+**当前演示接入约定**：统一从 `src/main/java/com/credit/DataProvider.java` 的
 `get_related_party_data(company_id, company_name="")` 获取聚合数据，内部由
 `mock_source.build_related_party_payload` 生成。上述接口是生产接入边界，当前均未实际发送外部请求；不得将模拟数据写成真实接口核验结果。
 接入真实服务时替换数据提供层实现，保持聚合字段和工具契约一致，本目录仅维护技能定义。
@@ -426,7 +426,7 @@ XX集团贷后预警触发,发现与3家关联企业频繁资金往来,请深度
 
 ## 当前 Demo 接入与编排
 
-本技能通过 `agentscope_demo/data_provider.py` 的 `get_related_party_data` 获取模拟接口数据；
+本技能通过 `src/main/java/com/credit/DataProvider.java` 的 `get_related_party_data` 获取模拟接口数据；
 模型不直接联网查询原业务数据源。生产接入时替换该接口实现，保留字段契约和不可用状态。
-上游依赖以 `orchestration/analysis_pipeline.py` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
+上游依赖以 `src/main/java/com/credit/Support.java` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
 独立调用本技能时直接使用用户材料，不自动执行上下游。模拟数据不能表述为实时政策、征信或视觉核验成功。

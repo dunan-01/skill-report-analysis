@@ -96,7 +96,7 @@ data_sources:
 - 待核实清单中的核实方式须具体(如"建议调取近12个月增值税申报记录")，禁止"联系客户确认"此类空泛建议
 
 ### 步骤6:先读后写验证(数据来源:`context`, 执行主体:`ai`, 确认机制:`none`)
-- 运行`scripts/validate_fraud_report.py`验证输出报告结构完整性
+- 运行`./run.sh --validate verification --input <文件路径>`验证输出报告结构完整性
 - 验证必填章节(报告基本信息/材料分类汇总/反欺诈检测结果/异常信号汇总/建议核实清单/覆盖度说明/数据来源与免责说明)
 - 验证免责声明包含"不构成"、"仅供参考"关键词
 - 如果验证失败:定位具体问题并修正，不得输出未通过验证的报告
@@ -251,7 +251,7 @@ data_sources:
 
 ## 当前 Demo 接入与编排
 
-本技能通过 `agentscope_demo/data_provider.py` 的 `get_verification_data` 获取模拟接口数据；
+本技能通过 `src/main/java/com/credit/DataProvider.java` 的 `get_verification_data` 获取模拟接口数据；
 模型不直接联网查询原业务数据源。生产接入时替换该接口实现，保留字段契约和不可用状态。
-上游依赖以 `orchestration/analysis_pipeline.py` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
+上游依赖以 `src/main/java/com/credit/Support.java` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
 独立调用本技能时直接使用用户材料，不自动执行上下游。模拟数据不能表述为实时政策、征信或视觉核验成功。

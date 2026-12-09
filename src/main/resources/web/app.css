@@ -262,3 +262,25 @@ body.is-investigating .activity { margin:0; width:16px; height:16px; }
 .qa-markdown table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:10px 0;font-size:12px}.qa-markdown th,.qa-markdown td{padding:6px 8px;border:1px solid #dce3ef;text-align:left;min-width:70px}.qa-markdown th{background:#edf1fa;font-weight:600}
 
 body:has(#phase-review.active) .app-header { min-height:64px; margin-bottom:12px; padding-top:10px; padding-bottom:10px; }
+
+/* Task URL entry: parameters are supplied by the credit system, not re-entered here. */
+body.task-workbench .intro,body.task-workbench .form-panel,body.task-workbench #empty-state{display:none}
+body.task-workbench .workspace{grid-template-columns:minmax(0,1fr)}
+
+/* Report stage begins with the report itself; all actions follow it. */
+body.is-report-stage #job-state,body.is-report-stage #investigation-overview{display:none!important}
+body.is-report-stage .app-header{margin-bottom:12px}
+body.is-report-stage #report-stage-back{margin:12px 0 6px;padding:10px 0 0}
+body.is-report-stage .report-actions{margin:6px 0;gap:10px 16px}
+
+/* 任务元数据和历史事件就绪之前，不展示虚假的默认节点或零进度。 */
+.investigation-loading{min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:36px 20px}
+.investigation-loading[hidden]{display:none}
+.investigation-loading h3{margin:0;font-size:18px;color:var(--ink)}
+.investigation-loading p{margin:0;color:var(--muted);font-size:14px}
+.loading-spinner{width:26px;height:26px;border:3px solid #e1e6fa;border-top-color:var(--accent);border-radius:50%;animation:investigation-loading-spin .9s linear infinite}
+body[data-loading-investigation=true] .form-panel,body[data-loading-investigation=true] .intro,body[data-loading-investigation=true] .result-panel>.section-heading,body[data-loading-investigation=true] #empty-state,body[data-loading-investigation=true] #job-state,body[data-loading-investigation=true] #investigation-overview,body[data-loading-investigation=true] #live-workspace,body[data-loading-investigation=true] #execution-complete-actions,body[data-loading-investigation=true] #redline-review,body[data-loading-investigation=true] #report-stage-back,body[data-loading-investigation=true] #report-actions,body[data-loading-investigation=true] #all-downloads,body[data-loading-investigation=true] #report-preview{display:none!important}
+body[data-loading-investigation=true] .workspace{grid-template-columns:minmax(0,1fr)}
+body[data-loading-investigation=true] #investigation-loading{display:flex!important}
+@keyframes investigation-loading-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}

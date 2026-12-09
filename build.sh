@@ -3,7 +3,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 SRC="$ROOT/src/main/java"
-RES="$ROOT/src/main/resources"
 TARGET="$ROOT/target"
 JAR="$TARGET/credit-analysis.jar"
 LIB="$ROOT/lib"
@@ -25,12 +24,7 @@ javac --release 17 \
   $SOURCES
 
 echo "=== 复制资源文件 ==="
-for item in "$RES"/*; do
-    base=$(basename "$item")
-    if [ "$base" != "com" ]; then
-        cp -r "$item" "$CLASSES/"
-    fi
-done
+bash "$ROOT/copy-resources.sh" "$CLASSES"
 
 echo "=== 打包 Jar ==="
 jar cf "$BUILD_JAR" -C "$CLASSES" .

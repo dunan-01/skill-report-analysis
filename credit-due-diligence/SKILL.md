@@ -68,7 +68,7 @@ downstream_skills:
 
 1. 读取并列出所有输入数据文件（财务报表、合同、发票、流水、征信报告等）
 2. 确认数据的时间范围（最近三年）和会计准则（CAS/IFRS）
-3. 运行 `scripts/validate_due_diligence.py` 验证数据完整性
+3. 运行 `./run.sh --validate due_diligence --input <文件路径>` 验证数据完整性
 4. 仅在验证通过后开始分析
 
 **门控条件**：
@@ -199,7 +199,7 @@ downstream_skills:
 - 偿债备付率（债务偿还覆盖率）= 经营现金流 / 年度还本付息（≥ 1.2 为达标）
 - 利息保障倍数（> 3 为安全）
 
-运行 `scripts/validate_due_diligence.py` 验证财务报表勾稽关系并自动计算核心指标。
+运行 `./run.sh --validate due_diligence --input <文件路径>` 验证财务报表勾稽关系并自动计算核心指标。
 
 所有数字必须展示计算过程，不得直接给出结论。如果某指标与预期不符，必须停下来分析原因，不得忽略继续。
 
@@ -352,7 +352,7 @@ downstream_skills:
 ### #3：财务指标计算错误
 - **症状**：偿债备付率、净现比等关键指标计算错误或遗漏
 - **原因**：手工计算容易出错，或未理解公式含义
-- **解决**：运行 `scripts/validate_financials.py` 自动计算六大核心财务指标
+- **解决**：运行 `./run.sh --validate financial --input <文件路径>` 自动计算六大核心财务指标
 
 ### #4：关联风险传导被忽视
 - **症状**：仅分析申请企业本身，未识别关联企业的风险传导
@@ -480,7 +480,7 @@ downstream_skills:
 
 ## 当前 Demo 接入与编排
 
-本技能通过 `agentscope_demo/data_provider.py` 的 `get_due_diligence_data` 获取模拟接口数据；
+本技能通过 `src/main/java/com/credit/DataProvider.java` 的 `get_due_diligence_data` 获取模拟接口数据；
 模型不直接联网查询原业务数据源。生产接入时替换该接口实现，保留字段契约和不可用状态。
-上游依赖以 `orchestration/analysis_pipeline.py` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
+上游依赖以 `src/main/java/com/credit/Support.java` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
 独立调用本技能时直接使用用户材料，不自动执行上下游。模拟数据不能表述为实时政策、征信或视觉核验成功。

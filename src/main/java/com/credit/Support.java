@@ -225,7 +225,6 @@ final class Support {
 
     static final List<Node> NODES = List.of(
             new Node("industry", "credit-industry-analysis", "行业分析", "get_industry_data", List.of()),
-            new Node("policy", "credit-policy-analysis", "信贷政策环境分析", "get_policy_data", List.of()),
             new Node("risk_evidence", "credit-risk-cot", "风险逆向思维链", "get_risk_evidence_data", List.of()),
             new Node("verification", "vlm-verifier", "反欺诈多模态交叉验证", "get_verification_data", List.of()),
             new Node("due_diligence", "credit-due-diligence", "尽调主引擎", "get_due_diligence_data", List.of("industry")),

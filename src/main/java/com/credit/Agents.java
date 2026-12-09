@@ -32,6 +32,13 @@ final class Agents {
      */
     static Result run(Node node, Request request, Map<String, String> upstream,
                       AuditTrail trail, Map<String, String> env) throws Exception {
+        return run(node, request, upstream, trail, env, DataProvider.configured(env));
+    }
+
+    static Result run(Node node, Request request, Map<String, String> upstream,
+                      AuditTrail trail, Map<String, String> env, DataProvider provider) throws Exception {
+        if (provider.real() && "offline".equals(request.mode()))
+            throw new IllegalArgumentException("真实数据模式不支持模拟离线预览，请使用 agentscope 模式");
         if ("offline".equals(request.mode())) {                      // 离线模式直接预览
             return offline(node, request, upstream, trail);          // 跳转到离线流程
         }
@@ -40,7 +47,7 @@ final class Agents {
 
         trail.emit(key, "data", "running", Skills.dataLabel(key));  // 记录"准备接口工具"阶段
 
-        var toolbox = new Toolbox(node, request);                    // 创建工具箱，注册数据接口
+        var toolbox = new Toolbox(node, request, provider);          // 创建工具箱，注册数据接口
         var settings = AgentScopeAgent.settings(env);               // 从环境变量解析模型配置
         toolbox.model = settings.model();                            // 设置当前使用的模型名
 
@@ -71,7 +78,7 @@ final class Agents {
         } else {                                                     // 其他通用技能
             systemPrompt = "你负责" + node.label()                           // 构建通用系统提示词
                     + "，只能分析本次企业。必须先调用 query_skill_data 获取本技能接口材料。"
-                    + "所有外部业务数据当前是模拟数据，不得声称已查询实时政策、征信、图像或权威数据库。"
+                    + provider.provenanceRule()
                     + "严格依照技能执行；资料缺失时交付缺口及影响说明，不猜测风险结论。"
                     + "风险逆向分析只交付简明的证据、计算结果和结论，不输出内部思考过程。"
                     + "不要执行技能中建议的其他技能，依赖由管道控制。"
@@ -79,6 +86,10 @@ final class Agents {
                     + Skills.instructions(node) + "\n" + Skills.rule("PRESENTATION_RULES");
         }
 
+        if (provider.real()) systemPrompt = systemPrompt
+                .replace("征信系统当前未接入，须在报告中注明", "数据源可用性以本次接口返回为准，缺失须注明")
+                .replace("征信接口当前未接入，在第七章明确标注\"征信系统不可用\"。", "在第七章按接口实际返回标注征信数据源可用性，未提供时说明缺口。");
+        systemPrompt += "\n" + provider.provenanceRule();
         var agent = new AgentScopeAgent(settings, toolbox, trail,    // 创建 AgentScope agent 实例
                 systemPrompt + "\n" + Skills.rule("STEP_EXECUTION_RULES"));  // 合并系统提示与步骤执行规则
 
@@ -101,7 +112,7 @@ final class Agents {
                 + "然后直接返回完整 Markdown 分析报告。\n"
                 + "最终回答是面向客户的报告正文，不要输出内部推理过程、字段代码或工具调用记录。\n"
                 + "使用 Markdown 格式，不使用代码围栏。\n"
-                + "所有外部业务数据当前是模拟数据，须在报告中明确注明。\n";
+                + provider.provenanceRule() + "\n";
 
         if ("financial".equals(key)) {                                 // 如果是财务技能，定制用户提示
             prompt = "请对企业\"" + request.name() + "\"（company_id=" + request.companyId()
@@ -116,7 +127,7 @@ final class Agents {
                     + "）开展关联交易识别与关联风险排查。\n排查场景：" + request.scenario()
                     + "；操作人：" + request.operator()
                     + "。\n请先自主调用工具获取数据，再严格按照 related-party-report-template.md 模板生成完整 Markdown 报告。\n"
-                    + "征信系统当前未接入，须在报告中注明。\n";
+                    + (provider.real() ? provider.provenanceRule() : "征信系统当前未接入，须在报告中注明。") + "\n";
         }
 
         var data = map("user_materials", request.materials(), "upstream_results", upstream);  // 组装用户材料与上游结果
@@ -214,7 +225,7 @@ final class Agents {
                 if (!toolbox.successfulTools.contains("query_skill_data")) {                         // 必须调用了数据接口
                     errors.add("未调用本技能数据接口，须先调用 query_skill_data。");
                 }
-                if (!normalized.contains("模拟") && !normalized.contains("虚构")) {  // 必须声明数据为模拟
+                if (!toolbox.provider.real() && !normalized.contains("模拟") && !normalized.contains("虚构")) {  // 必须声明数据为模拟
                     errors.add("当前接口为模拟数据，报告须明确注明。");
                 }
             }

@@ -65,7 +65,7 @@ vm.createContext(page);vm.runInContext(source,page);
 const model=process.argv[2]&&JSON.parse(fs.readFileSync(path.join(process.argv[2],'events.json'),'utf8'));
 const workflows=process.argv[2]&&JSON.parse(fs.readFileSync(path.join(process.argv[2],'workflows.json'),'utf8'));
 if(model){
-  const roots=['industry','policy','risk_evidence','verification'];
+  const roots=['industry','risk_evidence','verification'];
   const metadata=roots.map(key=>({key,label:key,upstream:[],focus:[],step_details:{}}));
   page.job={mode:'agentscope',nodes:metadata,workflow:Object.fromEntries(roots.map(key=>[key,workflows[key]]))};vm.runInContext('configureWorkflow(job)',page);
   let cursor=0;for(const key of roots){
@@ -74,15 +74,15 @@ if(model){
   }
   const summaries=new Set(),scopes=new Set();
   for(const key of roots){page.key=key;vm.runInContext('selectedAgent=key;renderAgents()',page);summaries.add(dom.getElementById('agent-summary').textContent);const row=dom.getElementById('agent-steps').children.find(e=>e.children.some(child=>child.className==='step-summary'));assert.ok(row,key+' renders concrete scope');scopes.add(row.children.find(c=>c.className==='step-summary').textContent);}
-  assert.equal(summaries.size,4);assert.equal(scopes.size,4);
+  assert.equal(summaries.size,3);assert.equal(scopes.size,3);
   assert.ok(dom.getElementById('agent-list').children.every(card=>card.children.some(child=>child.className==='agent-current')),'each parallel card shows current work');
-  console.log('PASS real page renderer: four parallel agents show distinct current work and scopes');
+  console.log('PASS real page renderer: three parallel agents show distinct current work and scopes');
 }
 // Replay the user's actual screenshot investigation, including events produced by the old server.
 if(process.argv[3]) {
   const raw=fs.readFileSync(process.argv[3],'utf8').trim().split('\n').map(line=>JSON.parse(line));
   const details=JSON.parse(fs.readFileSync(path.join(process.argv[2],'step-details.json'),'utf8'));
-  const roots=['industry','policy','risk_evidence','verification'];
+  const roots=['industry','risk_evidence','verification'];
   const firstCutoff=Math.max(...roots.map(key=>raw.find(e=>e.agent===key&&e.step.startsWith('skill_step:')&&e.status==='running').id));
   vm.runInContext('agents.clear();auditEvents.length=0;eventCursor=0',page);
   page.job={mode:'agentscope',nodes:roots.map(key=>({key,label:key,upstream:[],step_details:details[key]})),workflow:Object.fromEntries(roots.map(key=>[key,workflows[key]]))};

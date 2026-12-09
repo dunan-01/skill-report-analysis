@@ -48,6 +48,11 @@ final class AgentTeamPipeline {
         this(NODES, new LocalTeamClient(new InMemoryStore()), Agents::run);
     }
 
+    AgentTeamPipeline(DataProvider provider) {
+        this(NODES, new LocalTeamClient(new InMemoryStore()),
+                (node, request, upstream, audit, config) -> Agents.run(node, request, upstream, audit, config, provider));
+    }
+
     AgentTeamPipeline(List<Support.Node> nodes, TeamClient client, SkillRunner runner) {
         this.nodes = List.copyOf(nodes);
         this.client = Objects.requireNonNull(client);
@@ -99,7 +104,7 @@ final class AgentTeamPipeline {
         client.createTeam(new TeamCreateSpec(
                 TEAM,
                 namespace,
-                "执行本次企业的九技能调查",
+                "执行本次企业的" + ordered.size() + "技能调查",
                 "analysis_dispatcher",
                 "依照固定依赖图执行，不额外调用调度模型。",
                 ordered.stream().map(n -> new TeamMemberSpec(
