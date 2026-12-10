@@ -8,7 +8,7 @@ risk_level: high
 version: 2.0.0
 status: draft
 data_sources:
-  - 统一接口 data_provider.get_equity_data(company_id, company_name)（当前 mock）
+  - 统一数据层 DataProvider.load（技能key：equity；共享接口绑定见 config/data-provider.internal.json，当前为Mock）
   - 用户提交材料及管道传入的必需上游报告
 upstream_skills:
   - credit-due-diligence
@@ -499,7 +499,8 @@ graph TB
 
 ## 当前 Demo 接入与编排
 
-本技能通过 `src/main/java/com/credit/DataProvider.java` 的 `get_equity_data` 获取模拟接口数据；
-模型不直接联网查询原业务数据源。生产接入时替换该接口实现，保留字段契约和不可用状态。
-上游依赖以 `src/main/java/com/credit/Support.java` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
-独立调用本技能时直接使用用户材料，不自动执行上下游。模拟数据不能表述为实时政策、征信或视觉核验成功。
+本技能通过 `DataProvider.load` 按本技能key读取 `config/data-provider.internal.json` 中的共享接口绑定。
+当前Mock响应按接口维护在 `src/main/resources/mock/interfaces/`，与真实HTTP共用request/response解包及组包流程，不使用独立的技能Mock文件。
+模型不直接联网查询原业务数据源。只在当前业务步骤实际依赖而材料未取得时，说明该步未执行或资料不足；不在技能启动时统一列出未接入来源。
+上游依赖以 `src/main/java/com/credit/Support.java` 的 `NODES` 为准，上游报告作为分析材料，不能冒充重新核验的事实。
+独立调用本技能时直接使用用户材料，不自动执行上下游；模拟数据不能表述为真实核验成功。

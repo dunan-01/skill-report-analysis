@@ -284,3 +284,10 @@ body[data-loading-investigation=true] .workspace{grid-template-columns:minmax(0,
 body[data-loading-investigation=true] #investigation-loading{display:flex!important}
 @keyframes investigation-loading-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
+
+.audit-input-summary{margin:6px 0;color:var(--muted);font-size:12px;line-height:1.65}
+
+.audit-purpose{margin:0;padding:9px 16px;color:var(--muted);font-size:11px;border-bottom:1px solid var(--line);line-height:1.5}
+.audit-source-summary{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.65}
+
+.audit-step-note{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.7}

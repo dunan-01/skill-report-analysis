@@ -8,7 +8,7 @@ risk_level: high
 version: 2.0.0
 status: draft
 data_sources:
-  - 统一接口 DataProvider.get(company_id, company_name)（当前 mock）
+  - 统一数据层 DataProvider.load（技能key：financial；共享接口绑定见 config/data-provider.internal.json，当前为Mock）
   - 用户提交材料及管道传入的必需上游报告
 upstream_skills:
   - equity-penetration-analysis
@@ -22,7 +22,7 @@ downstream_skills:
 
 ## AgentScope 数据接入与工具调用（本 Demo 实际执行规范）
 
-本技能通过 Java 主程序中的技能 Agent 执行。企业财务数据不再假定只能由用户上传文件取得；当前 Demo 的数据源为 `DataProvider` 统一数据层，内部通过 固定 Mock 样本提供虚拟演示数据，接入真实接口时只需替换 `DataProvider.get` 实现。
+本技能通过 Java 主程序中的技能 Agent 执行。企业财务数据不再假定只能由用户上传文件取得；当前 Demo 的数据源为 `DataProvider` 统一数据层，通过共享 `financial_info` 接口的request/response格式Mock提供财务原始科目；真实接入在确认契约后更新配置与字段映射。
 
 ### 输入参数
 - `company_id`：必需，信贷系统中的企业唯一 ID，用于数据查询；不得用企业名称替代。
@@ -32,7 +32,7 @@ downstream_skills:
 - `operator`：操作人标识。
 
 ### 数据来源及字段映射
-- 数据通过 `DataProvider.get(company_id)` 统一获取，当前使用 `mock_source` 内部生成虚拟数据，生产环境替换为真实接口调用。
+- 数据通过本技能的 `DataProvider.load` 统一获取，财报接口定义和绑定在 `config/data-provider.internal.json`，当前使用接口级Mock，生产接入须确认真实契约。
 - 返回结构包含 `company` 企业信息和 `records` 财务科目记录列表；查询条件为 `company_id`，支持多年度趋势分析。
 - 字段代码：严格使用 Excel 中的详细字段代码（如 `SY02`、`ZCFZ38`、`XJ25`、`ANNEX13`）。财务简表代码（如 `B-SYJB02`）单独保留，不与详细代码混用。
 - 原始字段的来源系统、来源记录 ID、审计标志随查询结果传递，技术来源信息在审计日志留存；客户经理报告只保留业务来源名称、报告期和审计状态。
@@ -68,7 +68,7 @@ AgentScope 的 `Toolkit` 注册上述工具，Agent 按本节要求自主调用�
 ### 必需数据
 | 数据项 | 来源 | 获取方式 | 敏感级别 |
 |--------|------|---------|----------|
-| 财务报表三表原始科目 | 信贷系统财务数据接口（当前由mock_source模拟生成） | query_financial_data(company_id, report_period) | 内部 |
+| 财务报表三表原始科目 | 信贷系统财务数据接口（当前由financial_info接口级Mock提供） | query_financial_data(company_id, report_period) | 内部 |
 | 报表附注 | 当前未接入数据库字段 | 后续增加附注接口/表后查询 | 内部 |
 | 审计报告 | 当前未接入数据库字段 | 后续增加审计报告接口/表后查询 | 内部 |
 | 行业财务基准 | Wind/同花顺 | 接口/数据订阅 | 公开 |
@@ -295,7 +295,7 @@ ROE = 税负系数 × 利息负担系数 × 经营利润率 × 资产周转率 �
 8. 综合评价与建议(财务健康度、核心优势与风险、跟踪指标、决策参考)
 
 所有数据标注:数据来源 + 报告期 + 是否经审计。
-报告末尾必须包含免责声明(引用 `shared/disclaimer-template.md`)。
+报告末尾必须包含免责声明，采用 `assets/financial-report-template.md` 中的“免责声明”段落，并按本次实际来源、报告期及审计状态保留必要限制。
 
 > 📋 确认机制:`inform`(生成后通知客户经理确认)
 
@@ -325,7 +325,7 @@ ROE = 税负系数 × 利息负担系数 × 经营利润率 × 资产周转率 �
 - 红线触发清单(数组:如触发,列出 R1-R8 编号)
 - 审计意见类型(字符串:标准无保留/带强调段/保留意见/否定意见/无法表示意见)
 
-**免责声明**:报告末尾必须引用 `shared/disclaimer-template.md`,确保包含"本分析不构成投资建议"等必要声明。
+**免责声明**:报告末尾必须采用 `assets/financial-report-template.md` 中的“免责声明”段落，确保包含“不构成投资建议或授信审批决定”等必要声明；数据来源、报告期、审计状态及模拟数据限制按实际情况披露。
 
 ---
 
@@ -544,7 +544,8 @@ XX贸易公司近期有逾期记录,请分析其2023年财报,评估风险。
 
 ## 当前 Demo 接入与编排
 
-本技能通过 `src/main/java/com/credit/DataProvider.java` 的 `get_financial_data` 获取模拟接口数据；
-模型不直接联网查询原业务数据源。生产接入时替换该接口实现，保留字段契约和不可用状态。
-上游依赖以 `src/main/java/com/credit/Support.java` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
-独立调用本技能时直接使用用户材料，不自动执行上下游。模拟数据不能表述为实时政策、征信或视觉核验成功。
+本技能通过 `DataProvider.load` 按本技能key读取 `config/data-provider.internal.json` 中的共享接口绑定。
+当前Mock响应按接口维护在 `src/main/resources/mock/interfaces/`，与真实HTTP共用request/response解包及组包流程，不使用独立的技能Mock文件。
+模型不直接联网查询原业务数据源。只在当前业务步骤实际依赖而材料未取得时，说明该步未执行或资料不足；不在技能启动时统一列出未接入来源。
+上游依赖以 `src/main/java/com/credit/Support.java` 的 `NODES` 为准，上游报告作为分析材料，不能冒充重新核验的事实。
+独立调用本技能时直接使用用户材料，不自动执行上下游；模拟数据不能表述为真实核验成功。

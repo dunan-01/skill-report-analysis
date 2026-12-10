@@ -40,7 +40,7 @@ final class Agents {
         if (provider.real() && "offline".equals(request.mode()))
             throw new IllegalArgumentException("真实数据模式不支持模拟离线预览，请使用 agentscope 模式");
         if ("offline".equals(request.mode())) {                      // 离线模式直接预览
-            return offline(node, request, upstream, trail);          // 跳转到离线流程
+            return offline(node, request, upstream, trail, provider);          // 跳转到离线流程
         }
 
         var key = node.key();                                        // 获取技能节点 key
@@ -127,7 +127,7 @@ final class Agents {
                     + "）开展关联交易识别与关联风险排查。\n排查场景：" + request.scenario()
                     + "；操作人：" + request.operator()
                     + "。\n请先自主调用工具获取数据，再严格按照 related-party-report-template.md 模板生成完整 Markdown 报告。\n"
-                    + (provider.real() ? provider.provenanceRule() : "征信系统当前未接入，须在报告中注明。") + "\n";
+                    + "数据来源以本次工具返回为准；只在当前步骤需要而材料确实不存在时说明未执行或资料不足。\n";
         }
 
         var data = map("user_materials", request.materials(), "upstream_results", upstream);  // 组装用户材料与上游结果
@@ -234,13 +234,18 @@ final class Agents {
     }
 
     static Result offline(Node node, Request request, Map<String, String> upstream,
-                          AuditTrail trail) {                         // 离线预览模式入口
+                          AuditTrail trail) {
+        return offline(node, request, upstream, trail, DataProvider.configured(Map.of()));
+    }
+
+    static Result offline(Node node, Request request, Map<String, String> upstream,
+                          AuditTrail trail, DataProvider provider) { // 离线预览也走相同的共享接口组包流程
         var key = node.key();                                          // 获取技能节点 key
 
         trail.emit(key, "data", "running", "读取本技能模拟接口数据");       // 记录"读取模拟数据"
 
-        var toolbox = new Toolbox(node, request);                      // 创建工具箱
-        toolbox.payload = DataProvider.get(key, request);              // 读取模拟接口数据
+        var toolbox = new Toolbox(node, request, provider);            // 创建工具箱
+        toolbox.payload = provider.load(key, request);              // 读取模拟接口数据
 
         toolbox.audit.add(map(                                         // 记录工具调用审计
                 "tool", node.provider(),
@@ -291,7 +296,7 @@ final class Agents {
                 });
             }
 
-            sb.append("\n\n## 四、限制与待核实事项\n\n仅验证流程依赖与材料传递，风险结论待正式分析；征信未接入。");
+            sb.append("\n\n## 四、限制与待核实事项\n\n仅验证流程依赖与材料传递，风险结论待正式分析。");
             if ("verification".equals(key)) {                          // 实况核验技能额外说明
                 sb.append("多模态原始图片未提供，未进行视觉核验。");
             }
@@ -311,7 +316,7 @@ final class Agents {
                 + "\n\n### 一、报告基本信息\n| 字段 | 内容 |\n|------|------|\n"   // 基本信息表头
                 + "| 客户全称 | " + request.name() + " |\n"                       // 客户全称行
                 + "| 排查时点 | " + now + " |\n"                                  // 排查时点行
-                + "| 数据源 | equity_api, transaction_api, business_data_api（征信系统未接入） |\n"  // 数据源行
+                + "| 数据源 | " + str(payload.get("source_system")) + "（模拟数据） |\n"  // 数据源行
                 + "\n### 二、关联方清单\n"                                          // 关联方清单标题
                 + "| 序号 | 关联方名称 | 关联关系类型 | 穿透深度 | 关联占比 | 数据来源 | 可信度 |\n"
                 + "|------|-----------|-------------|---------|---------|---------|--------|\n");
@@ -338,10 +343,11 @@ final class Agents {
                 + "\n### 七、数据缺失与降级处理\n"                                // 数据缺失章节
                 + "| 数据源 | 是否可用 |\n"
                 + "|--------|---------|\n"
-                + "| 股权穿透接口 | 是 |\n"
-                + "| 征信系统 | 否（当前未接入） |\n"
-                + "| 交易流水 | 是 |\n"
-                + "| 工商数据 | 是 |\n");
+                + "| 已查询接口 | 以本次来源元数据为准；离线模式未执行业务核验 |\n");
+        obj(payload.get("source_metadata")).forEach((key, value) -> sb.append("| ")
+                .append(obj(value).getOrDefault("label", key)).append(" | ")
+                .append("available".equals(obj(value).get("status")) ? "模拟响应已取得" : "本次查询未取得材料")
+                .append(" |\n"));
 
         return sb.toString();                                                    // 返回完整离线报告
     }

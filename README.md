@@ -9,7 +9,7 @@
 - 支持 Java 17；构建脚本、Maven 配置和测试脚本均以 Java 17 为目标。
 - 内网存在兼容模型接口时，可以执行完整智能体调查，无需访问公网。
 - 没有模型接口时，可以使用离线预览验证八技能依赖、模拟数据和报告输出。
-- 默认使用打包的 `mock/*.json`。现已支持配置真实业务接口；须完成接口地址、鉴权和字段适配才能查询内网数据。仅输入真实企业名称不会自动接通外部数据库。
+- 默认使用打包的 `mock/interfaces/*.json`，按六个共享接口的 `request`/`response` 模拟响应组装各技能材料。现已支持配置真实业务接口；须完成接口地址、鉴权和字段适配才能查询内网数据。仅输入真实企业名称不会自动接通外部数据库。
 - 用户材料目前仅支持不超过 10000 字的文本。尚未实现 PDF、Word、Excel、图片上传与解析；把文件放进目录不会自动读取。
 - 默认监听 `127.0.0.1`；可通过 `--host` 或 `SERVER_HOST` 配置内网监听，通过 `PUBLIC_BASE_URL` 配置信贷系统浏览器可访问的工作台地址。
 - 同一服务同时只允许一个完整调查任务运行，任务内部按依赖并行或串行执行技能。
@@ -371,6 +371,8 @@ Agent 执行上下文和团队存储仍在内存中；HTTP 任务元数据已持
 ├── run.sh
 ├── .env                       # 完整智能体调查需要；离线预览可不配置
 ├── lib/                       # 保留全部随项目提供的 JAR
+├── config/                    # .env显式指定配置路径时携带
+│   └── data-provider.internal.json
 ├── target/
 │   └── credit-analysis.jar
 └── runs/                      # 自动创建，运行用户需要写权限
@@ -378,7 +380,7 @@ Agent 执行上下文和团队存储仍在内存中；HTTP 任务元数据已持
 
 网页、CSS、技能文档、报告模板和模拟 JSON 均已打包到 JAR，不依赖公网 CDN。部署运行不需要 Python、Node.js 或 Maven，也不需要复制临时测试用的 JDK 下载目录。内网机器自行安装 JDK 17 即可。
 
-若要在目标机器重新编译，还需带上源码、`build.sh`、`copy-resources.sh`、`src/main/resources/` 及根目录的八个技能目录。本项目的脚本面向 Bash；Windows 可使用相应 Shell，或直接通过 Java 启动（类路径分隔符为 `;`）：
+若要在目标机器重新编译，还需带上源码、`build.sh`、`copy-resources.sh`、`config/`、`src/main/resources/` 及根目录的八个技能目录。本项目的脚本面向 Bash；Windows 可使用相应 Shell，或直接通过 Java 启动（类路径分隔符为 `;`）：
 
 ```powershell
 java --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED -Dfile.encoding=UTF-8 -cp "target/credit-analysis.jar;lib/*" com.credit.Main --env-file .env
@@ -428,5 +430,5 @@ chmod +x test-progress.sh
 ### 真实业务数据接口
 
 已支持保留现有技能工具、通过统一 HTTP 客户端与独立业务适配方法接入内网数据。默认仍为 Mock。
-设置 `DATA_PROVIDER_MODE=real`、`DATA_PROVIDER_CONFIG` 及接口地址/鉴权后重启服务。
-详见 [真实接口配置接入](docs/真实接口配置接入.md)；配置样例位于 `config/`，具体接口清单待最终确定后另行整理。
+当前配置统一维护在 `config/data-provider.internal.json`，默认 `DATA_PROVIDER_MODE=mock`，财报和工商已填服务路径，其余四个地址以及真实入参、成功码、字段映射保留占位。Mock 和 HTTP 共用请求包裹、响应解包、字段映射与组包链路；同任务共享相同接口和请求参数的响应。
+确认真实契约、更新对应映射并补齐地址/鉴权后，才可切换 `DATA_PROVIDER_MODE=real` 并重启服务。详见 [真实接口配置接入](docs/真实接口配置接入.md)。

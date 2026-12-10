@@ -1,0 +1,71 @@
+{
+  "_contract_status": "mock_placeholder_not_supplier_contract",
+  "_note": "request入参、response成功码及data字段均为开发占位，不能视作供应商真实契约。",
+  "request": {
+    "company_id": "DEMO001",
+    "company_name": "示例制造股份有限公司",
+    "report_period": "2025",
+    "scenario": "贷前尽调"
+  },
+  "response": {
+    "code": "0000",
+    "message": "行内关联法人查询模拟响应",
+    "data": {
+      "company": {
+        "company_id": "DEMO001",
+        "company_name": "示例制造股份有限公司",
+        "industry_name": "通用设备制造业"
+      },
+      "related_legal_entities": [
+        {
+          "name": "示例华远钢铁贸易有限公司",
+          "relation_type": "股权关联",
+          "depth": "直接层",
+          "ratio": "35%",
+          "source": "工商数据",
+          "confidence": "高"
+        },
+        {
+          "name": "示例恒通贸易有限公司",
+          "relation_type": "管理层关联",
+          "depth": "-",
+          "ratio": "-",
+          "source": "工商高管查询",
+          "confidence": "高"
+        },
+        {
+          "name": "示例嘉诚设备销售有限公司",
+          "relation_type": "交易关联",
+          "depth": "-",
+          "ratio": "35%",
+          "source": "企业财报",
+          "confidence": "高"
+        },
+        {
+          "name": "示例安信融资担保有限公司",
+          "relation_type": "担保关联",
+          "depth": "-",
+          "ratio": "-",
+          "source": "征信报告",
+          "confidence": "高"
+        },
+        {
+          "name": "示例同创供应链管理有限公司",
+          "relation_type": "隐性关联",
+          "depth": "-",
+          "ratio": "-",
+          "source": "工商比对",
+          "confidence": "中"
+        }
+      ],
+      "field_descriptions": {
+        "related_legal_entities": "行内关联法人线索列表，不涵盖自然人；须结合图谱核对",
+        "relation_type": "关联关系类型",
+        "ratio": "模拟接口返回的比例描述，口径须核对"
+      },
+      "source_system": "MOCK_INTERNAL_RELATED_LEGAL",
+      "as_of": "2025-12-31",
+      "is_mock": true
+    }
+  }
+}

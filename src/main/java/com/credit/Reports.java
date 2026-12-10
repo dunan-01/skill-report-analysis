@@ -358,8 +358,11 @@ final class Reports {
         if (!valid) {
             errors.add("1.3须只包含审计意见、会计政策、合并范围和完整性四条简述，总计不超过220字。");
         }
-        if (Support.has("(?i)MySQL|financial_statement_values|MOCK_CREDIT_SYSTEM_API|source_record|company_id|query_financial_data|calculate_financial_indicators|get_data_quality_summary|\\b(?:SY\\d+[\\w]*|ZCFZ\\d+[\\w]*|XJ\\d+|ANNEX\\d+|CF\\d+|INDEX\\d+|available|unavailable|SQL|JSON|API)\\b|数据库|字段代码|公式|计算过程|```", text)) {
-            errors.add("报告含公式/字段代码/数据库或执行状态等技术细节，须改为客户经理业务表述。");
+        // 数据来源与核验限制属于业务披露，不能仅因“权威数据库”等普通表述拒收报告。
+        // 仍禁止数据库实现细节、内部科目代码、工具名、公式及执行状态。
+        var technical = Pattern.compile("(?i)MySQL|financial_statement_values|MOCK_CREDIT_SYSTEM_API|source_record|company_id|query_financial_data|calculate_financial_indicators|get_data_quality_summary|\\b(?:SY\\d+[\\w]*|ZCFZ\\d+[\\w]*|XJ\\d+|ANNEX\\d+|CF\\d+|INDEX\\d+|available|unavailable|SQL|JSON|API)\\b|数据库(?:表(?:名|结构|字段)?|字段|连接(?:串|配置|信息)?|查询(?:语句|脚本|日志|过程)|读写|执行状态)|字段代码|公式|计算过程|```").matcher(text);
+        if (technical.find()) {
+            errors.add("报告含公式/字段代码/数据库或执行状态等技术细节，须改为客户经理业务表述。命中：“" + technical.group() + "”。");
         }
         if (Support.has("(?<![<>!])=(?!=)|÷|\\\\frac|×\\s*[\\dA-Za-z\\u4e00-\\u9fff(（]", text)) {
             errors.add("报告含等式或算式，仅保留计算结果和业务解释。");

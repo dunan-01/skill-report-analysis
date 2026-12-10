@@ -126,7 +126,7 @@ final class Analysis {
                     "agents", agentsMeta,
                     "data_provider_mode", provider.real() ? "real" : "mock",
                     "warnings", provider.real() ? List.of("数据来源、可用性和核验范围以各接口及报告实际记录为准。") : List.of(
-                            "本 Demo 数据为 Mock 虚构数据。", "征信系统当前未接入。")
+                            "本 Demo 数据为 Mock 虚构数据。")
             );
 
             var summaryPath = audit.root.resolve("summary.json");

@@ -20,6 +20,9 @@ for item in "$ROOT/src/main/resources"/*; do
   fi
 done
 
+# 接口配置也只维护config中的一份；打包后从classpath读取，部署不依赖源码目录。
+cp "$ROOT/config/data-provider.internal.json" "$DEST/data-provider.internal.json"
+
 count=0
 for skill_file in "$ROOT"/*/SKILL.md; do
   [ -f "$skill_file" ] || continue

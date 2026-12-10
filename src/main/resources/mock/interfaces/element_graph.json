@@ -1,0 +1,146 @@
+{
+  "_contract_status": "mock_placeholder_not_supplier_contract",
+  "_note": "request入参、response成功码及data字段均为开发占位，不能视作供应商真实契约。",
+  "request": {
+    "company_id": "DEMO001",
+    "company_name": "示例制造股份有限公司",
+    "report_period": "2025",
+    "scenario": "贷前尽调"
+  },
+  "response": {
+    "code": "0000",
+    "message": "元素图谱模拟响应",
+    "data": {
+      "company": {
+        "company_id": "DEMO001",
+        "company_name": "示例制造股份有限公司",
+        "industry_name": "通用设备制造业"
+      },
+      "equity_graph": {
+        "nodes": [
+          {
+            "id": "DEMO001",
+            "name": "示例制造股份有限公司",
+            "type": "借款企业"
+          },
+          {
+            "id": "SH001",
+            "name": "张三(实控人)",
+            "type": "自然人",
+            "share": "60%"
+          },
+          {
+            "id": "SH002",
+            "name": "李四(自然人)",
+            "type": "自然人",
+            "share": "25%"
+          },
+          {
+            "id": "COM001",
+            "name": "示例华远钢铁贸易有限公司",
+            "type": "法人",
+            "share": "35%"
+          },
+          {
+            "id": "COM002",
+            "name": "示例景盛投资有限公司",
+            "type": "法人",
+            "share": "15%"
+          }
+        ],
+        "edges": [
+          {
+            "from": "SH001",
+            "to": "DEMO001",
+            "relation": "持股60%"
+          },
+          {
+            "from": "SH002",
+            "to": "DEMO001",
+            "relation": "持股25%"
+          },
+          {
+            "from": "COM001",
+            "to": "DEMO001",
+            "relation": "持股35%"
+          },
+          {
+            "from": "COM002",
+            "to": "DEMO001",
+            "relation": "持股15%"
+          },
+          {
+            "from": "SH001",
+            "to": "COM001",
+            "relation": "实控人"
+          }
+        ]
+      },
+      "related_parties": [
+        {
+          "name": "示例华远钢铁贸易有限公司",
+          "relation_type": "股权关联",
+          "depth": "直接层",
+          "ratio": "35%",
+          "source": "工商数据",
+          "confidence": "高"
+        },
+        {
+          "name": "李四(自然人)",
+          "relation_type": "股权关联",
+          "depth": "穿透2层",
+          "ratio": "25%",
+          "source": "股权穿透",
+          "confidence": "高"
+        },
+        {
+          "name": "示例恒通贸易有限公司",
+          "relation_type": "管理层关联",
+          "depth": "-",
+          "ratio": "-",
+          "source": "工商高管查询",
+          "confidence": "高"
+        },
+        {
+          "name": "王五(实控人配偶)",
+          "relation_type": "家族关联",
+          "depth": "推定层",
+          "ratio": "-",
+          "source": "关系图谱",
+          "confidence": "中"
+        },
+        {
+          "name": "示例嘉诚设备销售有限公司",
+          "relation_type": "交易关联",
+          "depth": "-",
+          "ratio": "35%",
+          "source": "企业财报",
+          "confidence": "高"
+        },
+        {
+          "name": "示例安信融资担保有限公司",
+          "relation_type": "担保关联",
+          "depth": "-",
+          "ratio": "-",
+          "source": "征信报告",
+          "confidence": "高"
+        },
+        {
+          "name": "示例同创供应链管理有限公司",
+          "relation_type": "隐性关联",
+          "depth": "-",
+          "ratio": "-",
+          "source": "工商比对",
+          "confidence": "中"
+        }
+      ],
+      "field_descriptions": {
+        "equity_graph": "股权关系图谱，nodes为节点，edges为关系",
+        "related_parties": "图谱识别的关联方线索，不等于独立完成关联关系核验"
+      },
+      "source_system": "MOCK_ELEMENT_GRAPH",
+      "as_of": "2025-12-31",
+      "is_mock": true
+    }
+  }
+}

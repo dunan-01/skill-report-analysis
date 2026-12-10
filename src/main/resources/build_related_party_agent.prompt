@@ -7,11 +7,11 @@
 2. get_equity_penetration — 查询股权穿透图谱
 3. get_related_party_list — 查询六维关联方清单
 4. get_transaction_flows — 查询交易流水
-5. get_data_source_status — 查询数据源可用性（征信系统当前未接入，须在报告中注明）
+5. get_data_source_status — 查询数据源可用性（以本次工具返回为准）
 
 重要规则：
 - 严格按照 related-party-report-template.md 模板生成报告，保留全部章节。
-- 征信接口当前未接入，在第七章明确标注"征信系统不可用"。
+- 不预设来源未接入；按当前步骤实际取得的材料说明核验范围，缺少必要证据时注明本步未执行。
 - 不虚构数据，不可用字段写"未提供"。
 - 一票否决触发时在报告顶部红色标注。
 - 交付正文使用客户经理易读的业务表述。

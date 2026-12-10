@@ -1,0 +1,332 @@
+{
+  "schema_version": 2,
+  "description": "六个共享接口；当前以接口级Mock运行。request、response内结构和字段映射待真实契约确认。",
+  "connect_timeout_seconds": 10,
+  "timeout_seconds": 30,
+  "endpoints": {
+    "financial_info": {
+      "label": "查询财报信息",
+      "url": "${FINANCIAL_API_URL}",
+      "method": "POST",
+      "contract_confirmed": false,
+      "contract_note": "已知服务路径不等于入参、成功码、字段契约已确认；真实调用前须补齐并设contract_confirmed=true。",
+      "request_wrapper": "request",
+      "request_fields": {
+        "company_id": "company_id",
+        "company_name": "company_name",
+        "report_period": "report_period",
+        "scenario": "scenario"
+      },
+      "success_pointer": "/response/code",
+      "success_value": "0000",
+      "response_pointer": "/response/data",
+      "mock_resource": "mock/interfaces/financial_info.json"
+    },
+    "element_business": {
+      "label": "元素工商",
+      "url": "${BUSINESS_API_URL}",
+      "method": "POST",
+      "contract_confirmed": false,
+      "contract_note": "已知服务路径不等于入参、成功码、字段契约已确认；真实调用前须补齐并设contract_confirmed=true。",
+      "request_wrapper": "request",
+      "request_fields": {
+        "company_id": "company_id",
+        "company_name": "company_name",
+        "report_period": "report_period",
+        "scenario": "scenario"
+      },
+      "success_pointer": "/response/code",
+      "success_value": "0000",
+      "response_pointer": "/response/data",
+      "mock_resource": "mock/interfaces/element_business.json"
+    },
+    "element_graph": {
+      "label": "元素图谱",
+      "url": "${EQUITY_GRAPH_API_URL}",
+      "method": "POST",
+      "contract_confirmed": false,
+      "contract_note": "已知服务路径不等于入参、成功码、字段契约已确认；真实调用前须补齐并设contract_confirmed=true。",
+      "request_wrapper": "request",
+      "request_fields": {
+        "company_id": "company_id",
+        "company_name": "company_name",
+        "report_period": "report_period",
+        "scenario": "scenario"
+      },
+      "success_pointer": "/response/code",
+      "success_value": "0000",
+      "response_pointer": "/response/data",
+      "mock_resource": "mock/interfaces/element_graph.json"
+    },
+    "pboc_fund_flow": {
+      "label": "人行资金流信息查询",
+      "url": "${FUND_FLOW_API_URL}",
+      "method": "POST",
+      "contract_confirmed": false,
+      "contract_note": "已知服务路径不等于入参、成功码、字段契约已确认；真实调用前须补齐并设contract_confirmed=true。",
+      "request_wrapper": "request",
+      "request_fields": {
+        "company_id": "company_id",
+        "company_name": "company_name",
+        "report_period": "report_period",
+        "scenario": "scenario"
+      },
+      "success_pointer": "/response/code",
+      "success_value": "0000",
+      "response_pointer": "/response/data",
+      "mock_resource": "mock/interfaces/pboc_fund_flow.json"
+    },
+    "internal_related_legal": {
+      "label": "行内关联法人查询",
+      "url": "${RELATED_LEGAL_API_URL}",
+      "method": "POST",
+      "contract_confirmed": false,
+      "contract_note": "已知服务路径不等于入参、成功码、字段契约已确认；真实调用前须补齐并设contract_confirmed=true。",
+      "request_wrapper": "request",
+      "request_fields": {
+        "company_id": "company_id",
+        "company_name": "company_name",
+        "report_period": "report_period",
+        "scenario": "scenario"
+      },
+      "success_pointer": "/response/code",
+      "success_value": "0000",
+      "response_pointer": "/response/data",
+      "mock_resource": "mock/interfaces/internal_related_legal.json"
+    },
+    "fahai_litigation": {
+      "label": "法海涉诉高精版企业查询",
+      "url": "${LITIGATION_API_URL}",
+      "method": "POST",
+      "contract_confirmed": false,
+      "contract_note": "已知服务路径不等于入参、成功码、字段契约已确认；真实调用前须补齐并设contract_confirmed=true。",
+      "request_wrapper": "request",
+      "request_fields": {
+        "company_id": "company_id",
+        "company_name": "company_name",
+        "report_period": "report_period",
+        "scenario": "scenario"
+      },
+      "success_pointer": "/response/code",
+      "success_value": "0000",
+      "response_pointer": "/response/data",
+      "mock_resource": "mock/interfaces/fahai_litigation.json"
+    }
+  },
+  "providers": {
+    "industry": {
+      "assembly": "skill_materials",
+      "calls": [
+        {
+          "endpoint": "financial_info",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/financial_records": "/records",
+            "/materials/scope_note": "/scope_note"
+          }
+        }
+      ]
+    },
+    "risk_evidence": {
+      "assembly": "skill_materials",
+      "calls": [
+        {
+          "endpoint": "financial_info",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/financial_records": "/records",
+            "/materials/scope_note": "/scope_note"
+          }
+        }
+      ]
+    },
+    "verification": {
+      "assembly": "skill_materials",
+      "calls": [
+        {
+          "endpoint": "element_business",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/customer_info": "/customer_info",
+            "/materials/business_registration": "/business_registration"
+          }
+        },
+        {
+          "endpoint": "fahai_litigation",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/litigation_records": "/litigation_records"
+          }
+        }
+      ]
+    },
+    "due_diligence": {
+      "assembly": "skill_materials",
+      "calls": [
+        {
+          "endpoint": "financial_info",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/financial_records": "/records",
+            "/materials/scope_note": "/scope_note"
+          }
+        },
+        {
+          "endpoint": "element_business",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/customer_info": "/customer_info",
+            "/materials/business_registration": "/business_registration"
+          }
+        },
+        {
+          "endpoint": "element_graph",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/equity_graph": "/equity_graph",
+            "/materials/related_parties": "/related_parties"
+          }
+        },
+        {
+          "endpoint": "pboc_fund_flow",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/structured_transactions": "/transactions"
+          }
+        },
+        {
+          "endpoint": "internal_related_legal",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/related_legal_entities": "/related_legal_entities"
+          }
+        },
+        {
+          "endpoint": "fahai_litigation",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/litigation_records": "/litigation_records"
+          }
+        }
+      ]
+    },
+    "equity": {
+      "assembly": "skill_materials",
+      "calls": [
+        {
+          "endpoint": "element_graph",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/equity_graph": "/equity_graph",
+            "/materials/related_parties": "/related_parties"
+          }
+        },
+        {
+          "endpoint": "element_business",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/customer_info": "/customer_info",
+            "/materials/business_registration": "/business_registration"
+          }
+        }
+      ]
+    },
+    "financial": {
+      "assembly": "skill_materials",
+      "calls": [
+        {
+          "endpoint": "financial_info",
+          "enabled": true,
+          "required": true,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/company": "/company",
+            "/records": "/records"
+          }
+        }
+      ]
+    },
+    "related_party": {
+      "assembly": "skill_materials",
+      "calls": [
+        {
+          "endpoint": "element_graph",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/equity_graph": "/equity_graph",
+            "/related_parties": "/related_parties"
+          }
+        },
+        {
+          "endpoint": "element_business",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/customer_info": "/customer_info",
+            "/business_registration": "/business_registration"
+          }
+        },
+        {
+          "endpoint": "pboc_fund_flow",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/transactions": "/transactions"
+          }
+        },
+        {
+          "endpoint": "internal_related_legal",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/internal_related_legal": "/related_legal_entities"
+          }
+        }
+      ]
+    },
+    "risk_extraction": {
+      "assembly": "skill_materials",
+      "calls": [
+        {
+          "endpoint": "element_business",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "mock_only",
+          "fields": {
+            "/materials/customer_info": "/customer_info",
+            "/materials/business_registration": "/business_registration"
+          }
+        }
+      ]
+    }
+  }
+}

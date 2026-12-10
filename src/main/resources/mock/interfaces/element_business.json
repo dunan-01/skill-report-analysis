@@ -1,0 +1,63 @@
+{
+  "_contract_status": "mock_placeholder_not_supplier_contract",
+  "_note": "request入参、response成功码及data字段均为开发占位，不能视作供应商真实契约。",
+  "request": {
+    "company_id": "DEMO001",
+    "company_name": "示例制造股份有限公司",
+    "report_period": "2025",
+    "scenario": "贷前尽调"
+  },
+  "response": {
+    "code": "0000",
+    "message": "元素工商模拟响应",
+    "data": {
+      "company": {
+        "company_id": "DEMO001",
+        "company_name": "示例制造股份有限公司",
+        "industry_name": "通用设备制造业"
+      },
+      "customer_info": {
+        "company_id": "DEMO001",
+        "company_name": "示例制造股份有限公司",
+        "industry": "通用设备制造业",
+        "registered_capital": 50000000,
+        "legal_person": "张三",
+        "address": "XX省XX市XX区XX路XX号",
+        "contact_phone": "010-XXXXXXXX"
+      },
+      "business_registration": {
+        "company_id": "DEMO001",
+        "company_name": "示例制造股份有限公司",
+        "industry": "通用设备制造业",
+        "registered_capital": 50000000,
+        "legal_person": "张三",
+        "address": "XX省XX市XX区XX路XX号",
+        "contact_phone": "010-XXXXXXXX",
+        "business_status": "存续（模拟）",
+        "industry_code": "C35",
+        "movable_collateral_count": 2,
+        "movable_collateral_records": [
+          {
+            "registration_no": "MOCK-MC-001",
+            "registration_date": "2025-05-12",
+            "status": "有效（模拟）"
+          },
+          {
+            "registration_no": "MOCK-MC-002",
+            "registration_date": "2025-09-03",
+            "status": "有效（模拟）"
+          }
+        ]
+      },
+      "field_descriptions": {
+        "customer_info": "企业基本信息",
+        "business_registration": "工商登记信息",
+        "movable_collateral_count": "动产抵押次数，单位：次；本样例统计范围为当前模拟返回的登记记录",
+        "movable_collateral_records": "动产抵押登记记录；登记记录本身不等于逾期或违约"
+      },
+      "source_system": "MOCK_ELEMENT_BUSINESS",
+      "as_of": "2025-12-31",
+      "is_mock": true
+    }
+  }
+}

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>企业调查工作台</title><link rel="stylesheet" href="/app.css?v=20261209-investigation-loading"><script defer src="/app.js?v=20261209-investigation-loading"></script><script defer src="/qa.js?v=20261209-investigation-loading"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>企业调查工作台</title><link rel="stylesheet" href="/app.css?v=20261209-step-audit-notes"><script defer src="/app.js?v=20261209-step-audit-notes"></script><script defer src="/qa.js?v=20261209-step-audit-notes"></script></head>
 <body>
 <main>
 <header class="app-header"><a class="app-brand" href="/" aria-label="尽调数字员工工作台首页"><span class="app-mark" aria-hidden="true">M</span><span>尽调数字员工工作台</span></a><div class="workflow-phase" aria-label="调查阶段"><span id="phase-input" class="active"><b aria-hidden="true">1</b>调查录入</span><span id="phase-execution"><b aria-hidden="true">2</b>流水线执行</span><span id="phase-review"><b aria-hidden="true">3</b>红线复核</span><span id="phase-report"><b aria-hidden="true">4</b>报告产出</span></div><span class="header-caption">8 个技能 · 协同分析</span></header>
@@ -18,7 +18,7 @@
 <fieldset><legend>执行方式</legend><label class="choice"><input type="radio" name="mode" value="agentscope" checked><span><strong>智能体调查</strong><small>按依赖运行全部 8 个技能 Agent</small></span></label><label class="choice"><input type="radio" name="mode" value="offline"><span><strong>离线预览</strong><small>无需模型密钥，预览模拟数据报告</small></span></label></fieldset>
 <button class="primary" id="start-button" type="submit">开始调查 <span aria-hidden="true">↗</span></button>
 <p class="error" id="form-error" role="alert" hidden></p>
-</form><p class="data-note">当前为模拟业务数据，财报年度支持 2022—2025。征信系统尚未接入。</p>
+</form><p class="data-note">当前为模拟业务数据，财报年度支持 2022—2025。数据由六个共享接口的模拟响应组装。</p>
 </section>
 <section class="panel result-panel" aria-labelledby="result-title">
 <div class="section-heading"><span class="step">02</span><div><h2 id="result-title">调查结果</h2><p>任务进展与报告将在这里呈现</p></div><span class="badge" id="status-badge">待开始</span></div>
@@ -29,7 +29,7 @@
 <section id="live-workspace" class="live-workspace" hidden aria-label="实时调查进度">
 <div class="live-column"><h3>智能体流水线</h3><div id="agent-list"></div><p class="live-note" id="workflow-note">全部智能体按依赖执行<br>状态来自实际执行事件</p></div>
 <div class="live-column"><h3 id="agent-detail-title">智能体执行详情</h3><p id="agent-summary" class="live-note"></p><ol id="agent-steps" class="agent-steps"></ol></div>
-<div class="live-column audit-column"><h3>审计日志 <span id="elapsed"></span></h3><div class="audit-toolbar"><label for="audit-scope">查看范围</label><select id="audit-scope"><option value="selected">当前智能体</option><option value="all">全部调查</option></select><a id="audit-download" download="调查审计.json" hidden>导出审计</a></div><div id="execution-log" class="execution-log" role="log" aria-live="polite" tabindex="0" aria-label="审计日志，可滚动查看"></div></div>
+<div class="live-column audit-column"><h3>审计日志 <span id="elapsed"></span></h3><p class="audit-purpose">步骤简述 · 接口取数 · 材料交接 · 校验与异常</p><div class="audit-toolbar"><label for="audit-scope">查看范围</label><select id="audit-scope"><option value="selected">当前智能体</option><option value="all">全部调查</option></select><a id="audit-download" download="调查审计.json" hidden>导出审计</a></div><div id="execution-log" class="execution-log" role="log" aria-live="polite" tabindex="0" aria-label="审计日志，可滚动查看"></div></div>
 </section>
 <div id="execution-complete-actions" class="phase-actions" hidden><p>流水线已完成。点击下一步查看本次调查的 D1–D7 红线结果。</p><button type="button" id="to-redline-review" class="primary">下一步：红线复核 →</button></div>
 <section id="redline-review" class="redline-review" hidden aria-labelledby="redline-title" tabindex="-1">

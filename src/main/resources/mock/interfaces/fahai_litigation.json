@@ -1,0 +1,42 @@
+{
+  "_contract_status": "mock_placeholder_not_supplier_contract",
+  "_note": "request入参、response成功码及data字段均为开发占位，不能视作供应商真实契约。",
+  "request": {
+    "company_id": "DEMO001",
+    "company_name": "示例制造股份有限公司",
+    "report_period": "2025",
+    "scenario": "贷前尽调"
+  },
+  "response": {
+    "code": "0000",
+    "message": "法海涉诉高精版企业查询模拟响应",
+    "data": {
+      "company": {
+        "company_id": "DEMO001",
+        "company_name": "示例制造股份有限公司",
+        "industry_name": "通用设备制造业"
+      },
+      "litigation_records": [
+        {
+          "case_id": "MOCK-CASE-001",
+          "case_number": "（2025）模拟民初001号",
+          "case_type": "买卖合同纠纷（模拟）",
+          "party_role": "被告（模拟）",
+          "claim_amount": 120000,
+          "currency": "CNY",
+          "case_status": "审理中（模拟）",
+          "record_date": "2025-10-15",
+          "source_record_id": "MOCK-FAHAI-001"
+        }
+      ],
+      "field_descriptions": {
+        "litigation_records": "模拟涉诉案件记录，不等于法院强制执行或逃废债认定",
+        "claim_amount": "涉诉请求金额，人民币元；不等于已判决债务",
+        "case_status": "案件状态，须与判决及执行状态区分"
+      },
+      "source_system": "MOCK_FAHAI_LITIGATION",
+      "as_of": "2025-12-31",
+      "is_mock": true
+    }
+  }
+}

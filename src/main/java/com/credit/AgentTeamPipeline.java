@@ -266,7 +266,7 @@ final class AgentTeamPipeline {
                         "team_task_id", taskIds.get(node.key()));
             }
             Map<String, Object> upstreamMeta = Support.map();
-            config.forEach((k, v) -> {
+            upstreamReports.forEach((k, v) -> {
                 upstreamMeta.put(k, Support.map(
                         "characters", v.codePointCount(0, v.length()),
                         "sha256", Support.sha(v)
@@ -274,6 +274,7 @@ final class AgentTeamPipeline {
             });
             audit.emit(node.key(), "agent", "running", "智能体开始执行",
                     "input_refs", Support.map(
+                            "user_materials_present", !request.materials().isEmpty(),
                             "user_materials_sha256",
                             Support.sha(Support.json(new TreeMap<>(request.materials()))),
                             "upstream", upstreamMeta

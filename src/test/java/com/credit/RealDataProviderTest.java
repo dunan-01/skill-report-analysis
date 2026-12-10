@@ -61,7 +61,13 @@ public final class RealDataProviderTest {
         });
         http.start();
         var root = Files.createTempDirectory("real-provider-test-");
-        var config = obj(parse(Files.readString(Path.of("config/data-provider.example.json"))));
+        var config = map("connect_timeout_seconds", 10, "timeout_seconds", 30, "endpoints", map(), "providers", map());
+        for (var node : NODES) {
+            obj(config.get("endpoints")).put(node.key(), map("url", "${"+node.key().toUpperCase(Locale.ROOT)+"_API_URL}",
+                    "method", "POST", "headers", map("Authorization", "Bearer ${BUSINESS_API_TOKEN}"),
+                    "success_pointer", "/code", "success_value", "0000"));
+            obj(config.get("providers")).put(node.key(), map("calls", List.of(call(node.key()))));
+        }
         var endpoints = obj(config.get("endpoints"));
         String base = "http://127.0.0.1:" + http.getAddress().getPort();
         var env = new HashMap<String,String>();
@@ -106,7 +112,7 @@ public final class RealDataProviderTest {
             } finally { pool.shutdownNow(); }
             check(counts.get("industry").get() == 3, "parallel same packet fetched once");
             check(!DataProvider.configured(Map.of()).real(), "default mock preserved");
-            check(DataProvider.get("industry", request).get("source_system").equals("MOCK_INDUSTRY_API"), "legacy entry preserved");
+            check(DataProvider.get("industry", request).get("data_provider_mode").equals("mock"), "legacy entry preserved");
             fails(() -> DataProvider.configured(Map.of("DATA_PROVIDER_MODE", "wrong")), "只能");
             fails(() -> DataProvider.configured(Map.of("DATA_PROVIDER_MODE", "real")), "DATA_PROVIDER_CONFIG");
             var noAuth = new HashMap<>(env); noAuth.remove("BUSINESS_API_TOKEN");

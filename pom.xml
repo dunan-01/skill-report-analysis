@@ -32,6 +32,11 @@
                     <include>*/references/**/*.md</include>
                 </includes>
             </resource>
+            <resource>
+                <directory>config</directory>
+                <filtering>false</filtering>
+                <includes><include>data-provider.internal.json</include></includes>
+            </resource>
         </resources>
         <plugins>
             <plugin>

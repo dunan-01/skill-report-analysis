@@ -1,0 +1,122 @@
+{
+  "_contract_status": "mock_placeholder_not_supplier_contract",
+  "_note": "request入参、response成功码及data字段均为开发占位，不能视作供应商真实契约。",
+  "request": {
+    "company_id": "DEMO001",
+    "company_name": "示例制造股份有限公司",
+    "report_period": "2025",
+    "scenario": "贷前尽调"
+  },
+  "response": {
+    "code": "0000",
+    "message": "人行资金流信息查询模拟响应",
+    "data": {
+      "company": {
+        "company_id": "DEMO001",
+        "company_name": "示例制造股份有限公司",
+        "industry_name": "通用设备制造业"
+      },
+      "transactions": [
+        {
+          "from_company": "示例制造股份有限公司",
+          "to_company": "示例华远钢铁贸易有限公司",
+          "amount": 1326522.01,
+          "date": "2025-08-10",
+          "purpose": "货款",
+          "has_contract": true,
+          "has_invoice": true,
+          "has_logistics": true,
+          "source_system": "MOCK_CORE_BANK_API"
+        },
+        {
+          "from_company": "李四(自然人)",
+          "to_company": "示例制造股份有限公司",
+          "amount": 3285947.34,
+          "date": "2025-07-12",
+          "purpose": "货款",
+          "has_contract": true,
+          "has_invoice": true,
+          "has_logistics": true,
+          "source_system": "MOCK_CORE_BANK_API"
+        },
+        {
+          "from_company": "示例制造股份有限公司",
+          "to_company": "示例恒通贸易有限公司",
+          "amount": 1320598.68,
+          "date": "2025-08-04",
+          "purpose": "货款",
+          "has_contract": true,
+          "has_invoice": true,
+          "has_logistics": true,
+          "source_system": "MOCK_CORE_BANK_API"
+        },
+        {
+          "from_company": "王五(实控人配偶)",
+          "to_company": "示例制造股份有限公司",
+          "amount": 4971912.31,
+          "date": "2025-04-16",
+          "purpose": "货款",
+          "has_contract": true,
+          "has_invoice": true,
+          "has_logistics": true,
+          "source_system": "MOCK_CORE_BANK_API"
+        },
+        {
+          "from_company": "示例制造股份有限公司",
+          "to_company": "示例嘉诚设备销售有限公司",
+          "amount": 1462140.77,
+          "date": "2025-03-11",
+          "purpose": "货款",
+          "has_contract": true,
+          "has_invoice": true,
+          "has_logistics": false,
+          "source_system": "MOCK_CORE_BANK_API"
+        },
+        {
+          "from_company": "示例安信融资担保有限公司",
+          "to_company": "示例制造股份有限公司",
+          "amount": 3431997.2,
+          "date": "2025-05-26",
+          "purpose": "借款",
+          "has_contract": true,
+          "has_invoice": true,
+          "has_logistics": false,
+          "source_system": "MOCK_CORE_BANK_API"
+        },
+        {
+          "from_company": "示例制造股份有限公司",
+          "to_company": "示例同创供应链管理有限公司",
+          "amount": 4637492.42,
+          "date": "2025-06-14",
+          "purpose": "借款",
+          "has_contract": false,
+          "has_invoice": false,
+          "has_logistics": false,
+          "source_system": "MOCK_CORE_BANK_API"
+        },
+        {
+          "from_company": "示例华远钢铁贸易有限公司",
+          "to_company": "示例制造股份有限公司",
+          "amount": 2299946.79,
+          "date": "2025-10-20",
+          "purpose": "借款",
+          "has_contract": false,
+          "has_invoice": false,
+          "has_logistics": false,
+          "source_system": "MOCK_CORE_BANK_API"
+        }
+      ],
+      "field_descriptions": {
+        "transactions": "模拟资金流明细，不代表已获取真实人行资金流",
+        "amount": "交易金额，人民币元",
+        "date": "交易日期",
+        "has_contract": "模拟合同标记，不等于原件已取得并核验",
+        "has_invoice": "模拟发票标记，不等于原件已取得并核验",
+        "has_logistics": "模拟物流标记，不等于原件已取得并核验"
+      },
+      "source_system": "MOCK_PBOC_FUND_FLOW",
+      "as_of": "2025-12-31",
+      "is_mock": true
+    }
+  }
+}

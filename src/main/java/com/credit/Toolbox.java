@@ -82,7 +82,8 @@ final class Toolbox {
         return switch (name) {
             case "get_customer_basic_info" -> map(
                     "status", "success",
-                    "data", payload.get("customer_info")
+                    "data", payload.get("customer_info"),
+                    "business_registration", payload.get("business_registration")
             );
             case "get_equity_penetration" -> map(
                     "status", "success",
@@ -99,7 +100,8 @@ final class Toolbox {
             case "get_data_source_status" -> map(
                     "status", "success",
                     "data_sources", payload.get("data_source_availability"),
-                    "note", provider.real() ? payload.getOrDefault("data_source_note", "数据源可用性以本次接口实际返回为准。") : "征信系统当前未接入。"
+                    "source_metadata", payload.getOrDefault("source_metadata", map()),
+                    "note", payload.getOrDefault("data_source_note", "仅列示本次实际查询的数据来源，核验范围以返回材料为准。")
             );
             default -> throw new IllegalArgumentException(name);
         };

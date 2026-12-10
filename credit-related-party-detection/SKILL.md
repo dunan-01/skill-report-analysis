@@ -8,7 +8,7 @@ risk_level: high
 version: 2.0.0
 status: review
 data_sources:
-  - 统一接口 data_provider.get_related_party_data(company_id, company_name)（当前 mock）
+  - 统一数据层 DataProvider.load（技能key：related_party；共享接口绑定见 config/data-provider.internal.json，当前为Mock）
   - 用户提交材料及管道传入的必需上游报告
 upstream_skills:
   - financial-report-analysis
@@ -43,18 +43,12 @@ downstream_skills: []
 | 关联交易流水及验证材料 | 交易流水接口 | `transactions` / `get_transaction_flows` | 内部 |
 | 异常特征与一票否决检查 | 基于上述来源的分析结果 | `abnormal_features`、`red_flags` / `get_abnormal_feature_analysis`、`get_red_flag_check` | 内部 |
 | 监管文件与关联方认定标准 | 知识库接口；当前使用本技能及 `references/` 静态资料 | 尚无独立知识库查询工具 | 公开 |
-| 征信报告关联信息 | 征信接口（当前未接入） | `data_source_availability.credit_report_api=false` | 敏感 |
+| 征信报告关联信息 | 经授权取得的实际材料 | 以本次返回材料及来源记录为准 | 敏感 |
 
-**当前演示接入约定**：统一从 `src/main/java/com/credit/DataProvider.java` 的
-`get_related_party_data(company_id, company_name="")` 获取聚合数据，内部由
-`mock_source.build_related_party_payload` 生成。上述接口是生产接入边界，当前均未实际发送外部请求；不得将模拟数据写成真实接口核验结果。
-接入真实服务时替换数据提供层实现，保持聚合字段和工具契约一致，本目录仅维护技能定义。
-
-通过 `get_data_source_status` 获取 `data_source_availability`，当前包含
-`business_data_api`（工商）、`equity_api`（股权）、`transaction_api`（流水）、
-`credit_report_api`（征信）。客户信息与知识库尚无独立可用性字段，不得据此声称已接入。
-征信当前不可用，必须在报告第七章写明“征信系统不可用”，列明影响及补充资料建议；
-模拟清单中即使存在“征信报告”来源标签，也不能视为已获取真实征信证据。
+**当前演示接入约定**：通过 `DataProvider.load("related_party", request)` 获取图谱、工商、资金流及行内关联法人接口组装的材料包；具体绑定在 `config/data-provider.internal.json`。
+当前使用 `mock/interfaces/` 中按request/response格式组织的接口级Mock，同一调查复用共享接口响应。不得将模拟材料写成真实接口核验结果。
+`get_data_source_status` 只列示本次配置且实际查询的来源及其状态，不默认标记所有未配置来源。
+按当前业务步骤使用实际材料；只有征信核验步骤需要而资料未提供时，才在相应步骤及报告限制中说明未执行及影响，不能将普通资金流或涉诉材料视作征信报告。
 
 ### 数据脱敏规则
 - 本调查报告中企业名称按授权数据源的完整名称展示，不使用XX公司或自行缩写；全称未提供时明确注明，不得猜测补全。身份证号、银行账号、联系电话等敏感标识仍须脱敏。
@@ -62,7 +56,7 @@ downstream_skills: []
 
 ### 降级策略
 - **股权穿透接口不可用**: 使用最近一次缓存的股权穿透图,标注"数据非实时,建议人工核实"
-- **征信系统不可用（当前默认状态）**: 仅在客户实际提供财务报表和担保合同时进行初步排查；未提供则标注无法评价。报告第七章写明"征信系统不可用，排查结果可能不完整"
+- **当前步骤未取得征信资料时**: 仅在客户实际提供财务报表和担保合同时进行初步排查；未提供则标注无法评价。报告第七章写明"征信系统不可用，排查结果可能不完整"
 - **交易流水不可用**: 基于客户提供的纳税申报表和财报进行关联交易占比估算,标注"交易流水缺失,关联交易识别可能不完整"
 - **工商数据不可用**: 使用客户提供的营业执照和公司章程进行股权关联排查,标注"工商数据缺失,隐性关联可能遗漏"
 
@@ -92,7 +86,7 @@ downstream_skills: []
 ### 步骤 1：关联方识别
 
 > 从六维度全面识别企业关联方，形成关联方清单。
-> *对接提示：使用客户信息、股权穿透/图谱、工商及交易流水接口的聚合结果；征信当前未接入，不能作为已核验来源。*
+> *对接提示：使用客户信息、股权穿透/图谱、工商及交易流水接口的聚合结果；征信资料以实际取得的授权材料为准，未提供时不能作为已核验来源。*
 
 **1.1 股权关联**
 
@@ -346,7 +340,7 @@ downstream_skills: []
 ### #4: 循环担保圈未识别
 - **症状**: 担保关联仅列出直接互保关系,未识别A→B→C→A的循环担保闭环。
 - **原因**: 未执行担保链条递归追踪,或担保圈企业数量统计错误。
-- **解决**: 必须基于可用担保材料执行担保链条递归追踪；征信当前未接入时披露无法核验的范围,发现闭环≥3家标注"循环担保圈风险"。
+- **解决**: 必须基于可用担保材料执行担保链条递归追踪；当前核验步骤未取得征信资料时披露无法核验的范围,发现闭环≥3家标注"循环担保圈风险"。
 
 ---
 
@@ -426,7 +420,8 @@ XX集团贷后预警触发,发现与3家关联企业频繁资金往来,请深度
 
 ## 当前 Demo 接入与编排
 
-本技能通过 `src/main/java/com/credit/DataProvider.java` 的 `get_related_party_data` 获取模拟接口数据；
-模型不直接联网查询原业务数据源。生产接入时替换该接口实现，保留字段契约和不可用状态。
-上游依赖以 `src/main/java/com/credit/Support.java` 顶部的 `NODES` 为准，按本次流程图执行；上游报告作为分析材料传入，不能冒充已核验事实。
-独立调用本技能时直接使用用户材料，不自动执行上下游。模拟数据不能表述为实时政策、征信或视觉核验成功。
+本技能通过 `DataProvider.load` 按本技能key读取 `config/data-provider.internal.json` 中的共享接口绑定。
+当前Mock响应按接口维护在 `src/main/resources/mock/interfaces/`，与真实HTTP共用request/response解包及组包流程，不使用独立的技能Mock文件。
+模型不直接联网查询原业务数据源。只在当前业务步骤实际依赖而材料未取得时，说明该步未执行或资料不足；不在技能启动时统一列出未接入来源。
+上游依赖以 `src/main/java/com/credit/Support.java` 的 `NODES` 为准，上游报告作为分析材料，不能冒充重新核验的事实。
+独立调用本技能时直接使用用户材料，不自动执行上下游；模拟数据不能表述为真实核验成功。

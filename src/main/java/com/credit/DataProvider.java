@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** 数据入口：默认 Mock；真实模式由配置驱动的 HTTP 适配器组装技能数据包。 */
+/** 数据入口：Mock与真实模式使用同一接口配置、请求包裹、字段映射及技能组包链路。 */
 final class DataProvider {
     private final BusinessDataClient client;
     private final Map<String, Object> snapshots = new java.util.concurrent.ConcurrentHashMap<>();
@@ -18,17 +18,18 @@ final class DataProvider {
     static DataProvider configured(Map<String, String> env) {
         return new DataProvider(BusinessDataClient.configured(env));
     }
-    boolean real() { return client != null; }
+    boolean real() { return client.real(); }
+    int endpointLoadCount(String key) { return client.endpointLoadCount(key); }
     String provenanceRule() {
         return real()
                 ? "当前已启用真实接口接入，覆盖参考资料中默认 Mock 或默认未接入的环境说明；若实际返回仍含模拟标记则须保留。只依据实际返回的来源、日期和可用性陈述，不把接口返回等同于独立核验。保留模拟标记、缺口和口径限制，不得补造未调用的数据。"
                 : "所有外部业务数据当前是模拟数据，须明确注明，不得声称已查询实时权威数据库。";
     }
-    /** 保留原入口，供默认 Mock 调用及兼容既有测试。生产执行使用任务内配置实例。 */
+    /** 保留原入口，默认使用共享接口Mock组包；完整调查使用任务内配置实例共享响应。 */
     static Map<String, Object> get(String key, Support.Request r) {
         if (Support.NODES.stream().noneMatch(n -> n.key().equals(key)))
             throw new IllegalArgumentException("未知数据类型：" + key);
-        return obj(bind(Support.parse(Support.resource("mock/" + key + ".json")), r));
+        return configured(Map.of()).load(key, r);
     }
     Map<String, Object> load(String key, Support.Request r) {
         if (Support.NODES.stream().noneMatch(n -> n.key().equals(key)))
@@ -49,7 +50,7 @@ final class DataProvider {
         return obj(Support.parse(Support.json(value)));
     }
     private Map<String, Object> fetch(String key, Support.Request r) {
-        return real() ? client.fetch(key, r) : get(key, r);
+        return client.fetch(key, r);
     }
     private Map<String, Object> getIndustryData(Support.Request r) { return fetch("industry", r); }
     private Map<String, Object> getRiskEvidenceData(Support.Request r) { return fetch("risk_evidence", r); }
@@ -61,7 +62,7 @@ final class DataProvider {
     private Map<String, Object> getRiskExtractionData(Support.Request r) { return fetch("risk_extraction", r); }
 
     /** 递归替换 JSON 中的 DEMO001 和公司名占位符 */
-    private static Object bind(Object value, Support.Request r) {
+    static Object bind(Object value, Support.Request r) {
         if (value instanceof String s) {
             return s.replace("DEMO001", r.companyId())
                     .replace("示例制造股份有限公司", r.name());
@@ -163,6 +164,13 @@ final class DataProvider {
                 });
                 summary.put("availability", availability);
             }
+        }
+
+        if (raw.get("source_metadata") instanceof Map) {
+            var queried = map();
+            obj(raw.get("source_metadata")).forEach((key, value) -> queried.put(key,
+                    map("label", obj(value).get("label"), "status", obj(value).get("status"), "is_mock", obj(value).get("is_mock"))));
+            summary.put("queried_interfaces", queried);
         }
 
         if (raw.get("periods") instanceof List) {

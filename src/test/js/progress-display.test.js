@@ -135,3 +135,102 @@ page.failedFixture={id:'failure',status:'failed'};
 vm.runInContext("completedJob=failedFixture;showCompletedPhase('review')",page);
 assert.equal(dom.getElementById('redline-review').hidden,true,'failed investigations cannot enter review');
 console.log('PASS explicit execution → review → report navigation, offline semantics, reset and failure gating');
+
+// Input references stay concise, including old events whose upstream keys were environment names.
+vm.runInContext("agentNames.industry='行业分析';agentNames.due_diligence='尽调主引擎';ensureAgent('industry').dependencies=[];ensureAgent('due_diligence').dependencies=['industry']",page);
+page.refs={user_materials_sha256:'a'.repeat(64),upstream:{JETBRAINSCLIENT_VM_OPTIONS:{sha256:'b'.repeat(64)},LLM_API_KEY:{sha256:'c'.repeat(64)}}};
+const compact=vm.runInContext("auditInputSummary(refs,'industry')",page);
+assert.equal(compact,'输入摘要：调查参数已记录；无必需上游报告');
+assert.ok(!compact.includes('JETBRAINS')&&!compact.includes('LLM_API_KEY')&&!compact.includes('aaaa'));
+page.refs={user_materials_present:true,user_materials_sha256:'a'.repeat(64),upstream:{industry:{characters:200,sha256:'b'.repeat(64)}}};
+assert.equal(vm.runInContext("auditInputSummary(refs,'due_diligence')",page),'输入摘要：调查参数已记录；用户材料已记录；已接收上游报告：行业分析');
+vm.runInContext("selectedAgent='industry';auditEvents.length=0",page);
+page.auditFixture={agent:'industry',audit:{status:'running',time:'2026-12-09T10:00:00+08:00',category:'智能体生命周期',action:'智能体开始执行',skill:'credit-industry-analysis',input_refs:{upstream:{LLM_API_KEY:{sha256:'secret-hash'}}},tool_result_sha256:'d'.repeat(64),artifact_ref:'/local/diagnostics/step.json',parse_method:'json',source_summary:{records_count:136}}};
+vm.runInContext('auditEvents.push(auditFixture);renderExecutionLog()',page);
+const entry=dom.getElementById('execution-log').children[0];
+assert.ok(entry.children.some(c=>c.className==='audit-input-summary'));
+assert.ok(!entry.children.some(c=>c.textContent.includes('LLM_API_KEY')||c.textContent.includes('输入留痕：')));
+assert.ok(!entry.children.some(c=>c.className==='audit-technical'),'technical section is removed rather than hidden');
+Object.assign(page.auditFixture.audit,{operator:'operator-hidden',company_name:'company-hidden',skill:'skill-hidden',skill_version:'version-hidden',model:'model-hidden',provider:'provider-hidden',audit_id:'audit-id-hidden',duration:11.570558792,attempt:2,summary:'本步业务结果',errors:['本步异常说明']});
+const auditBefore=JSON.stringify(page.auditFixture);
+vm.runInContext('renderExecutionLog()',page);
+const allText=element=>element.textContent+' '+element.children.map(allText).join(' ');
+const simple=allText(dom.getElementById('execution-log'));
+for(const hidden of ['operator-hidden','company-hidden','skill-hidden','version-hidden','model-hidden','provider-hidden','audit-id-hidden','技术详情','/local/diagnostics/step.json','secret-hash'])assert.ok(!simple.includes(hidden),'no repetitive or technical metadata: '+hidden);
+assert.ok(simple.includes('状态：执行中')&&simple.includes('耗时：11.6秒')&&simple.includes('第2轮'));
+assert.ok(simple.includes('操作简述：本步业务结果')&&simple.includes('本步异常说明'),'short operation notes and errors stay visible');
+assert.equal(JSON.stringify(page.auditFixture),auditBefore,'presentation does not remove fields from exportable audit data');
+console.log('PASS concise audit logs: no repeated identity metadata or technical section, full audit object preserved');
+
+// A running event and its final state render as one row without modifying the audit history.
+const auditEvent=(id,agent,step,status,extra={})=>({id,agent,step,audit:{id,agent,step,status,action:step,time:'2026-12-09T10:00:00+08:00',category:'技能业务步骤',...extra}});
+page.mergeFixture=[
+ auditEvent(1,'industry','skill_step:3','running'),
+ auditEvent(2,'risk_evidence','skill_step:3','running'),
+ auditEvent(3,'industry','skill_step:4','running'),
+ auditEvent(4,'industry','skill_step:3','skipped',{summary:'本步未执行：缺少行业代码',duration:7.7}),
+ auditEvent(5,'risk_evidence','skill_step:3','succeeded',{summary:'风险证据已核对'}),
+ auditEvent(6,'industry','skill_step:4','limited',{summary:'本步资料不足'})
+];
+const rawBefore=JSON.stringify(page.mergeFixture);
+const merged=vm.runInContext('auditLogRows(mergeFixture)',page);
+assert.equal(merged.length,3);
+assert.deepEqual(Array.from(merged,e=>[e.agent,e.step,e.audit.status]),[['industry','skill_step:3','skipped'],['risk_evidence','skill_step:3','succeeded'],['industry','skill_step:4','limited']]);
+assert.equal(merged[0].audit.summary,'本步未执行：缺少行业代码');
+assert.equal(JSON.stringify(page.mergeFixture),rawBefore,'full start/end audit history stays unchanged');
+vm.runInContext("auditEvents.length=0;auditEvents.push(...mergeFixture);selectedAgent='industry';renderExecutionLog()",page);
+assert.equal(dom.getElementById('execution-log').children.filter(e=>e.className==='log-entry').length,2,'every business step keeps one concise audit row');
+assert.ok(!allText(dom.getElementById('execution-log')).includes('状态：执行中'),'completed steps have no stale running row');
+assert.ok(allText(dom.getElementById('execution-log')).includes('本步未执行：缺少行业代码'));
+page.callsFixture=[
+ auditEvent(1,'industry','tool:query_skill_data','running'),auditEvent(2,'industry','tool:query_skill_data','succeeded'),
+ auditEvent(3,'industry','tool:query_skill_data','running'),auditEvent(4,'industry','tool:query_skill_data','failed'),
+ auditEvent(5,'industry','report','running',{attempt:1}),auditEvent(6,'industry','report','succeeded',{attempt:1}),
+ auditEvent(7,'industry','report','running',{attempt:2}),auditEvent(8,'industry','report','succeeded',{attempt:2})
+];
+const calls=vm.runInContext('auditLogRows(callsFixture)',page);
+assert.equal(calls.length,4,'distinct repeated queries and report attempts remain separate');
+assert.deepEqual(Array.from(calls,e=>e.audit.status),['succeeded','failed','succeeded','succeeded']);
+page.carryFixture=[auditEvent(1,'industry','agent','running',{input_refs:{user_materials_present:true},persistence:'failed'}),auditEvent(2,'industry','agent','succeeded')];
+const carried=vm.runInContext('auditLogRows(carryFixture)',page);
+assert.ok(carried[0].audit.input_refs.user_materials_present);
+assert.equal(carried[0].audit.persistence,'failed','audit persistence failure is never hidden by a final event');
+if(model){
+ page.realEvents=model;const fullMerged=vm.runInContext('auditLogRows(realEvents)',page);
+ const business=fullMerged.filter(e=>(e.audit?.step||e.step)?.startsWith('skill_step:'));
+ assert.equal(business.length,Object.values(workflows).flat().filter(([step])=>step.startsWith('skill_step:')).length,'all actual SDK business steps are merged once');
+ assert.ok(business.every(e=>e.audit.status!=='running'),'SDK completion replay contains only final step states');
+}
+console.log('PASS one audit row per step: live/final merge, stable order, agent isolation, retries and export history preserved');
+
+// The right panel records operations, not a second copy of model analysis and citations.
+page.operationFixture=[
+ auditEvent(10,'industry','skill_step:9','succeeded',{summary:'操作执行完成；'+'详细业务分析结论。'.repeat(30)+'完整的业务限定仅在中间栏',evidence_refs:['中间栏独有的证据引用']}),
+ auditEvent(11,'industry','report','succeeded',{attempt:1}),
+ auditEvent(12,'industry','tool:query_skill_data','running'),
+ auditEvent(13,'industry','tool:query_skill_data','succeeded',{duration:0.1,source_summary:{queried_interfaces:{financial_info:{label:'查询财报信息',status:'available'}},raw_fields_count:136,report_periods:['2023','2024','2025']}}),
+ auditEvent(14,'industry','dependencies','succeeded',{action:'上游材料已交接'}),
+ auditEvent(15,'industry','validation','failed',{action:'报告需要修正',errors:['报告缺少必须的风险警示'],attempt:1}),
+ auditEvent(16,'industry','skill_step:3','failed',{action:'步骤3执行失败',errors:['模型请求超时']}),
+ auditEvent(17,'risk_evidence','validation','succeeded',{action:'其他智能体校验通过'})
+];
+vm.runInContext("auditEvents.length=0;auditEvents.push(...operationFixture);selectedAgent='industry';renderExecutionLog()",page);
+const operations=dom.getElementById('execution-log');const operationText=allText(operations);
+assert.equal(operations.children.filter(e=>e.className==='log-entry').length,6,'business steps, report generation, query, handoff and validation are all recorded once');
+for(const expected of ['查询来源：查询财报信息','财务记录：136条','报告期：2023、2024、2025','上游材料已交接','报告缺少必须的风险警示','模型请求超时'])assert.ok(operationText.includes(expected),expected);
+for(const duplicate of ['完整的业务限定仅在中间栏','中间栏独有的证据引用','其他智能体校验通过'])assert.ok(!operationText.includes(duplicate),duplicate);
+page.centerEvent=page.operationFixture[0];
+vm.runInContext("ensureAgent('industry').steps.clear();ensureAgent('industry').steps.set('skill_step:9',{...centerEvent.audit,message:'步骤9：输出最终报告'});renderAgents()",page);
+assert.ok(operationText.includes('操作简述（节选）：操作执行完成；'));
+assert.ok(operationText.includes('完整结果见步骤详情'));
+assert.ok(allText(dom.getElementById('agent-steps')).includes('完整的业务限定仅在中间栏'));
+assert.ok(allText(dom.getElementById('agent-steps')).includes('中间栏独有的证据引用'));
+console.log('PASS all audit steps retain concise operation notes; long analysis/citations stay central and query/error records remain visible');
+
+page.summaryFixture={summary:'未执行：缺少必要材料。'+ '😀'.repeat(120)};
+const note=vm.runInContext('auditStepNote(summaryFixture)',page);
+assert.ok(note.startsWith('操作简述（节选）：未执行：缺少必要材料。'));
+assert.ok(note.endsWith('…（完整结果见步骤详情）'));
+assert.ok(!note.includes('\uFFFD'),'Unicode truncation never splits an emoji');
+assert.equal(vm.runInContext("auditStepNote({summary:'本步核验未执行'})",page),'操作简述：本步核验未执行');
+assert.equal(vm.runInContext('auditStepNote({})',page),'');

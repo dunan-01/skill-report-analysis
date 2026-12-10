@@ -240,41 +240,89 @@ function renderAgents() {
   }
   if (!agent.steps.size) $('agent-steps').append(node('li', '收到执行事件后展示实际步骤'));
 }
+function auditInputSummary(refs, agentKey) {
+  // 历史日志可能含旧版错误记录的环境变量名，只展示当前节点真正依赖的技能报告。
+  const dependencies = ensureAgent(agentKey).dependencies || [];
+  const upstream = refs.upstream || {};
+  const reports = dependencies.filter(key => Object.prototype.hasOwnProperty.call(upstream, key))
+    .map(key => agentNames[key] || key);
+  const materials = refs.user_materials_present ? '；用户材料已记录' : '';
+  return '输入摘要：调查参数已记录' + materials + (reports.length
+    ? '；已接收上游报告：' + reports.join('、')
+    : dependencies.length ? '；上游报告以材料交接记录为准' : '；无必需上游报告');
+}
+// 日志是完整审计事件的展示投影：开始/结束更新同一行，保留首次出现顺序。
+function auditLogRows(events) {
+  const rows = [], current = new Map();
+  const terminal = new Set(['succeeded','failed','cancelled','skipped','limited']);
+  for (const event of events) {
+    const audit = event.audit;
+    if (!audit) continue;
+    const step = audit.step || event.step;
+    if (!step) { rows.push(event); continue; }
+    const key = JSON.stringify([event.agent || audit.agent, step, audit.parent_step || event.parent_step || '', audit.attempt || event.attempt || '']);
+    const index = current.get(key), previous = index === undefined ? null : rows[index];
+    // 同一工具/步骤在结束后再次启动，属于新的执行；不能误合并成先前那次。
+    const restarted = previous && terminal.has(previous.audit.status) && ['running','waiting'].includes(audit.status);
+    if (!previous || restarted) {
+      current.set(key, rows.length); rows.push(event);
+    } else {
+      const view = {...audit};
+      if (previous.audit.input_refs && !view.input_refs) view.input_refs = previous.audit.input_refs;
+      if (previous.audit.persistence === 'failed') view.persistence = 'failed';
+      rows[index] = {...event, audit:view};
+    }
+  }
+  return rows;
+}
+function auditStepNote(audit) {
+  const summary = String(audit.summary || '').replace(/\s+/g, ' ').trim();
+  if (!summary) return '';
+  const characters = Array.from(summary), shortened = characters.length > 90;
+  return (shortened ? '操作简述（节选）：' : '操作简述：')
+    + characters.slice(0, 90).join('') + (shortened ? '…（完整结果见步骤详情）' : '');
+}
+function auditSourceNote(summary) {
+  if (!summary) return '';
+  const notes = [];
+  const sources = Object.values(summary.queried_interfaces || {}).filter(source => source.label)
+    .map(source => source.label + (source.status === 'unavailable' ? '（本次未取得）' : ''));
+  if (sources.length) notes.push('查询来源：' + sources.join('、'));
+  const records = summary.records_count ?? summary.raw_fields_count;
+  if (records !== undefined) notes.push('财务记录：' + records + '条');
+  if (summary.related_parties_count !== undefined) notes.push('关联方：' + summary.related_parties_count + '个');
+  if (summary.transactions_count !== undefined) notes.push('资金流水：' + summary.transactions_count + '条');
+  if (summary.report_periods?.length) notes.push('报告期：' + summary.report_periods.join('、'));
+  return notes.join('；');
+}
 function renderExecutionLog() {
   const log = $('execution-log'); const previousTop = log.scrollTop;
   const atBottom = log.scrollHeight - previousTop - log.clientHeight < 65;
   log.replaceChildren();
   const all = $('audit-scope').value === 'all';
-  for (const event of auditEvents) {
+  for (const event of auditLogRows(auditEvents)) {
     if (!all && event.agent !== selectedAgent) continue;
     const audit = event.audit;
     if (!audit) continue;
     const entry = node('div', undefined, 'log-entry'); entry.dataset.state = audit.status;
     entry.append(node('time', new Date(audit.time).toLocaleTimeString('zh-CN', {timeZone:'Asia/Shanghai',hour12:false})),
       node('strong', `${agentNames[event.agent] || event.agent} · ${audit.category}`), node('div', audit.action));
-    const facts = [audit.operator && `操作人：${audit.operator}`, audit.company_name && `企业：${audit.company_name}`,
-      `状态：${stateNames[audit.status] || audit.status}`, audit.duration !== undefined && `耗时：${audit.duration}s`,
+    const facts = [`状态：${stateNames[audit.status] || audit.status}`,
+      audit.duration !== undefined && Number.isFinite(Number(audit.duration)) && `耗时：${Number(audit.duration).toFixed(1)}秒`,
       audit.attempt && `第${audit.attempt}轮`].filter(Boolean);
     entry.append(node('small', facts.join(' · ')));
-    entry.append(node('small', `技能：${audit.skill} · 版本：${audit.skill_version || '未声明'}`));
-    if (audit.model) entry.append(node('small', '执行模型：' + audit.model));
     if (audit.persistence === 'failed') entry.append(node('div', '审计文件写入失败，当前记录仅保存在服务内存，请及时导出。'));
-    if (audit.provider && audit.source_summary) entry.append(node('small', '来源接口：' + audit.provider));
-    if (audit.source_summary && Object.keys(audit.source_summary).length) entry.append(node('div', '数据摘要：' + JSON.stringify(audit.source_summary), 'audit-facts'));
-    if (audit.input_refs) entry.append(node('div', '输入留痕：' + JSON.stringify(audit.input_refs), 'audit-facts'));
-    if (audit.summary) entry.append(node('p', '步骤结果（模型摘要）：' + audit.summary));
-    if (audit.evidence_refs?.length) entry.append(node('div', '证据引用：' + audit.evidence_refs.join('、')));
-    if (audit.tool_result_sha256) entry.append(node('small', '工具结果摘要指纹：' + audit.tool_result_sha256));
-    if (audit.parse_method) entry.append(node('small', '结果解析：' + audit.parse_method));
-    if (audit.failure_type) entry.append(node('small', '异常类型：' + audit.failure_type));
-    if (audit.artifact_ref) entry.append(node('small', '步骤记录：' + audit.artifact_ref));
+    if (audit.input_refs) entry.append(node('div', auditInputSummary(audit.input_refs, event.agent), 'audit-input-summary'));
+    const stepNote = auditStepNote(audit);
+    if (stepNote) entry.append(node('p', stepNote, 'audit-step-note'));
+    const sourceNote = auditSourceNote(audit.source_summary);
+    if (sourceNote) entry.append(node('div', sourceNote, 'audit-source-summary'));
     if (audit.errors?.length) {
       const errors = node('ul'); for (const text of audit.errors) errors.append(node('li', text)); entry.append(errors);
     }
-    entry.append(node('small', '审计编号：' + audit.audit_id));
     log.append(entry);
   }
-  if (!log.children.length) log.append(node('p', '当前范围暂无审计记录；业务步骤开始后自动追加。', 'live-note'));
+  if (!log.children.length) log.append(node('p', '当前暂无执行记录；步骤开始后自动追加。', 'live-note'));
   log.scrollTop = atBottom ? log.scrollHeight : previousTop;
 }
 function applyEvent(event, replay = false) {
