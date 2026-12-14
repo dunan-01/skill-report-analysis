@@ -1,0 +1,142 @@
+{
+  "SY02": {
+    "field_name": "营业收入",
+    "statement_type": "利润表"
+  },
+  "SY07": {
+    "field_name": "营业成本",
+    "statement_type": "利润表"
+  },
+  "SY16": {
+    "field_name": "销售费用",
+    "statement_type": "利润表"
+  },
+  "SY17": {
+    "field_name": "管理费用",
+    "statement_type": "利润表"
+  },
+  "SY17_1": {
+    "field_name": "研发费用",
+    "statement_type": "利润表"
+  },
+  "SY18": {
+    "field_name": "财务费用",
+    "statement_type": "利润表"
+  },
+  "SY18_1": {
+    "field_name": "其中：利息费用",
+    "statement_type": "利润表"
+  },
+  "SY28": {
+    "field_name": "利润总额",
+    "statement_type": "利润表"
+  },
+  "SY29": {
+    "field_name": "所得税费用",
+    "statement_type": "利润表"
+  },
+  "SY30": {
+    "field_name": "净利润",
+    "statement_type": "利润表"
+  },
+  "SY31": {
+    "field_name": "归属于母公司所有者的净利润",
+    "statement_type": "利润表"
+  },
+  "ZCFZ01": {
+    "field_name": "货币资金",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ06": {
+    "field_name": "应收账款",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ13": {
+    "field_name": "其他应收款",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ15": {
+    "field_name": "存货",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ18": {
+    "field_name": "流动资产合计",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ38": {
+    "field_name": "资产合计",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ39": {
+    "field_name": "短期借款",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ60": {
+    "field_name": "流动负债合计",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ61": {
+    "field_name": "长期借款",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ62": {
+    "field_name": "应付债券",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ62_12": {
+    "field_name": "租赁负债",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ69": {
+    "field_name": "负债合计",
+    "statement_type": "资产负债表"
+  },
+  "ZCFZ79": {
+    "field_name": "所有者权益合计",
+    "statement_type": "资产负债表"
+  },
+  "XJ01": {
+    "field_name": "销售商品、提供劳务收到的现金",
+    "statement_type": "现金流量表"
+  },
+  "XJ25": {
+    "field_name": "经营活动产生的现金流量净额",
+    "statement_type": "现金流量表"
+  },
+  "XJ32": {
+    "field_name": "购建固定资产、无形资产和其他长期资产支付的现金",
+    "statement_type": "现金流量表"
+  },
+  "CF34": {
+    "field_name": "固定资产折旧",
+    "statement_type": "现金流量补充资料"
+  },
+  "CF35": {
+    "field_name": "无形资产摊销",
+    "statement_type": "现金流量补充资料"
+  },
+  "CF36": {
+    "field_name": "长期待摊费用摊销",
+    "statement_type": "现金流量补充资料"
+  },
+  "ANNEX07": {
+    "field_name": "偿还债务本息付现",
+    "statement_type": "补充数据"
+  },
+  "ANNEX08": {
+    "field_name": "上年存货",
+    "statement_type": "补充数据"
+  },
+  "ANNEX09": {
+    "field_name": "上年应收账款",
+    "statement_type": "补充数据"
+  },
+  "ANNEX12": {
+    "field_name": "上年总资产",
+    "statement_type": "补充数据"
+  },
+  "ANNEX13": {
+    "field_name": "上年所有者权益",
+    "statement_type": "补充数据"
+  }
+}

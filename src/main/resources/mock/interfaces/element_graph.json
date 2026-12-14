@@ -1,0 +1,85 @@
+{
+  "_contract_status": "sheet2_fields_confirmed_transport_pending",
+  "_source": {
+    "file": "元素图谱.xlsx",
+    "sheet": "元素图谱",
+    "sha256": "e066c6a70b4d9103f33bb640b122b0148847bd5988b31358cd039119d3ef0dde"
+  },
+  "_note": "全字段接口级Mock，按Sheet2类型组织；null表示本样例未提供，非数值0。is_mock为本地来源标记。原始金额、比例、默认哨兵保留；不复制实际业务标识。",
+  "request": {
+    "entIdNo": "MOCK-ENT-CERT",
+    "appId": "MOCK_APP",
+    "applyNo": "MOCK_APPLY",
+    "sceneId": "02",
+    "projectId": "MOCK_PROJECT",
+    "entIdType": "02",
+    "indName": "模拟联系人",
+    "picMapTaskId": "MOCK_GRAPH_TASK",
+    "nsrsbh": "MOCK_ORG_CODE",
+    "regNo": "MOCK_REG_NO",
+    "anyRelList": [],
+    "anyRelNoList": [],
+    "syncIndexNo": "MOCK_SYNC_INDEX",
+    "entName": "示例制造股份有限公司"
+  },
+  "response": {
+    "relationship_count": 3,
+    "is_rel_core": 0,
+    "is_rel_credited": 0,
+    "rel_ent_names": [
+      "模拟关联企业甲",
+      "模拟关联企业乙",
+      "模拟关联企业丙"
+    ],
+    "monitor_rep_highdt_ent_names": [],
+    "rel_ent_names_lv1": [
+      "模拟关联企业甲",
+      "模拟关联企业乙",
+      "模拟关联企业丙"
+    ],
+    "sum_credited_amt": null,
+    "is_rel_plat": 0,
+    "rel_ent_names_lv2": [
+      "模拟关联企业甲",
+      "模拟关联企业乙",
+      "模拟关联企业丙"
+    ],
+    "is_rel_anyList_lv3": "0",
+    "anyRelList": [],
+    "rel_ent_id_lv2": [
+      "MOCK-REL-A",
+      "MOCK-REL-B",
+      "MOCK-REL-C"
+    ],
+    "anyRelNoList": [],
+    "is_rel_anyList_lv2": "0",
+    "investLt20List": [
+      {
+        "entName": "模拟关联企业甲",
+        "entIdNo": "MOCK-REL-A",
+        "weight": 0.3
+      }
+    ],
+    "shareHoldLt20List": [
+      {
+        "entName": "模拟股东甲",
+        "entIdNo": "MOCK-SH-A",
+        "weight": 0.6
+      }
+    ],
+    "relCoreThreeList": [],
+    "perRelCore": "0",
+    "applyMatchRelateEntNtRec": "0",
+    "applyMatchRelateEntNtRecDetail": null,
+    "relateMatchApplyEntNtRec": "0",
+    "relateMatchApplyEntNtRecDetail": null,
+    "relateMatchRelateEntNtRec": "0",
+    "relateMatchRelateEntNtRecDetail": null,
+    "relateLt20List": null,
+    "relateCoreEnt": "0",
+    "apply_ent_ge20share_relate_lv2": [],
+    "ge20RelateCoreEnt": 0,
+    "level2NodeIdsFromLevel1Person": [],
+    "is_mock": true
+  }
+}

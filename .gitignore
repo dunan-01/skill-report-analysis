@@ -1,0 +1,9 @@
+.env
+runs/
+target/
+*.class
+.DS_Store
+*.log
+*.iml
+.idea/
+.vscode/

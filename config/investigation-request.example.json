@@ -1,0 +1,32 @@
+{
+  "request_id": "TEST-SHEET2-20261210-001",
+  "company_id": "DEMO001",
+  "company_name": "示例制造股份有限公司",
+  "report_period": "2025",
+  "scenario": "贷前尽调",
+  "operator": "tester",
+  "mode": "agentscope",
+  "interface_params": {
+    "entIdNo": "MOCK-ENT-CERT",
+    "appId": "MOCK_APP",
+    "applyNo": "MOCK_APPLY",
+    "sceneId": "02",
+    "projectId": "MOCK_PROJECT",
+    "entIdType": "02",
+    "fnrptTpcd": "4",
+    "applyType": "02",
+    "indIdNo": "MOCK_PERSON_ID",
+    "loanCustIdNo": "MOCK_LOAN_CUST_CERT",
+    "picMapTaskId": "MOCK_GRAPH_TASK",
+    "indName": "模拟联系人",
+    "dtAppr": "2025-01-01",
+    "amount1": 4000000.0,
+    "amount2": 6000000.0,
+    "nMths": 5,
+    "nsrsbh": "MOCK_ORG_CODE",
+    "regNo": "MOCK_REG_NO",
+    "anyRelList": [],
+    "anyRelNoList": [],
+    "syncIndexNo": "MOCK_SYNC_INDEX"
+  }
+}

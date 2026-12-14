@@ -1,0 +1,763 @@
+{
+  "_contract_status": "observed_screenshot_partial",
+  "_note": "字段键名按可辨识截图录入；截图被截断/模糊的部分未补造。所有值为Mock，外层request/response为本地模拟封装，不代表网关最终协议。",
+  "request": {
+    "fnrptTpcd": "4",
+    "entIdNo": "MOCK-ENT-CERT",
+    "entName": "示例制造股份有限公司"
+  },
+  "response": {
+    "returnCode": "000000",
+    "message": "模拟成功",
+    "sid": "MOCK_FINANCIAL_SERVICE",
+    "data": {
+      "rpList": [
+        {
+          "fnrptCodt": "2022-12-31",
+          "fnrptStmCl": "利润表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "SY02",
+              "idx_nvaL": 82000000.0
+            },
+            {
+              "idx_cd": "SY07",
+              "idx_nvaL": 57892000.0
+            },
+            {
+              "idx_cd": "SY16",
+              "idx_nvaL": 3690000.0
+            },
+            {
+              "idx_cd": "SY17",
+              "idx_nvaL": 4510000.0
+            },
+            {
+              "idx_cd": "SY17_1",
+              "idx_nvaL": 2050000.0
+            },
+            {
+              "idx_cd": "SY18",
+              "idx_nvaL": 2460000.0
+            },
+            {
+              "idx_cd": "SY18_1",
+              "idx_nvaL": 1804000.0
+            },
+            {
+              "idx_cd": "SY28",
+              "idx_nvaL": 13038000.0
+            },
+            {
+              "idx_cd": "SY29",
+              "idx_nvaL": 2607600.0
+            },
+            {
+              "idx_cd": "SY30",
+              "idx_nvaL": 10430400.0
+            },
+            {
+              "idx_cd": "SY31",
+              "idx_nvaL": 9804576.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2022-12-31",
+          "fnrptStmCl": "资产负债表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "ZCFZ01",
+              "idx_nvaL": 16400000.0
+            },
+            {
+              "idx_cd": "ZCFZ06",
+              "idx_nvaL": 19680000.0
+            },
+            {
+              "idx_cd": "ZCFZ13",
+              "idx_nvaL": 2460000.0
+            },
+            {
+              "idx_cd": "ZCFZ15",
+              "idx_nvaL": 14760000.0
+            },
+            {
+              "idx_cd": "ZCFZ18",
+              "idx_nvaL": 65600000.0
+            },
+            {
+              "idx_cd": "ZCFZ38",
+              "idx_nvaL": 123000000.0
+            },
+            {
+              "idx_cd": "ZCFZ39",
+              "idx_nvaL": 16400000.0
+            },
+            {
+              "idx_cd": "ZCFZ60",
+              "idx_nvaL": 39360000.0
+            },
+            {
+              "idx_cd": "ZCFZ61",
+              "idx_nvaL": 20500000.0
+            },
+            {
+              "idx_cd": "ZCFZ62",
+              "idx_nvaL": 1640000.0
+            },
+            {
+              "idx_cd": "ZCFZ62_12",
+              "idx_nvaL": 820000.0
+            },
+            {
+              "idx_cd": "ZCFZ69",
+              "idx_nvaL": 69700000.0
+            },
+            {
+              "idx_cd": "ZCFZ79",
+              "idx_nvaL": 53300000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2022-12-31",
+          "fnrptStmCl": "现金流量表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "XJ01",
+              "idx_nvaL": 76260000.0
+            },
+            {
+              "idx_cd": "XJ25",
+              "idx_nvaL": 11264832.0
+            },
+            {
+              "idx_cd": "XJ32",
+              "idx_nvaL": 6560000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2022-12-31",
+          "fnrptStmCl": "现金流量补充资料",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "CF34",
+              "idx_nvaL": 3690000.0
+            },
+            {
+              "idx_cd": "CF35",
+              "idx_nvaL": 410000.0
+            },
+            {
+              "idx_cd": "CF36",
+              "idx_nvaL": 164000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2022-12-31",
+          "fnrptStmCl": "补充数据",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "ANNEX07",
+              "idx_nvaL": 8200000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2023-12-31",
+          "fnrptStmCl": "利润表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "SY02",
+              "idx_nvaL": 90000000.0
+            },
+            {
+              "idx_cd": "SY07",
+              "idx_nvaL": 63360000.0
+            },
+            {
+              "idx_cd": "SY16",
+              "idx_nvaL": 4050000.0
+            },
+            {
+              "idx_cd": "SY17",
+              "idx_nvaL": 4950000.0
+            },
+            {
+              "idx_cd": "SY17_1",
+              "idx_nvaL": 2250000.0
+            },
+            {
+              "idx_cd": "SY18",
+              "idx_nvaL": 2700000.0
+            },
+            {
+              "idx_cd": "SY18_1",
+              "idx_nvaL": 1980000.0
+            },
+            {
+              "idx_cd": "SY28",
+              "idx_nvaL": 14490000.0
+            },
+            {
+              "idx_cd": "SY29",
+              "idx_nvaL": 2898000.0
+            },
+            {
+              "idx_cd": "SY30",
+              "idx_nvaL": 11592000.0
+            },
+            {
+              "idx_cd": "SY31",
+              "idx_nvaL": 10896480.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2023-12-31",
+          "fnrptStmCl": "资产负债表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "ZCFZ01",
+              "idx_nvaL": 18000000.0
+            },
+            {
+              "idx_cd": "ZCFZ06",
+              "idx_nvaL": 21600000.0
+            },
+            {
+              "idx_cd": "ZCFZ13",
+              "idx_nvaL": 2700000.0
+            },
+            {
+              "idx_cd": "ZCFZ15",
+              "idx_nvaL": 16200000.0
+            },
+            {
+              "idx_cd": "ZCFZ18",
+              "idx_nvaL": 72000000.0
+            },
+            {
+              "idx_cd": "ZCFZ38",
+              "idx_nvaL": 135000000.0
+            },
+            {
+              "idx_cd": "ZCFZ39",
+              "idx_nvaL": 18000000.0
+            },
+            {
+              "idx_cd": "ZCFZ60",
+              "idx_nvaL": 43200000.0
+            },
+            {
+              "idx_cd": "ZCFZ61",
+              "idx_nvaL": 22500000.0
+            },
+            {
+              "idx_cd": "ZCFZ62",
+              "idx_nvaL": 1800000.0
+            },
+            {
+              "idx_cd": "ZCFZ62_12",
+              "idx_nvaL": 900000.0
+            },
+            {
+              "idx_cd": "ZCFZ69",
+              "idx_nvaL": 76500000.0
+            },
+            {
+              "idx_cd": "ZCFZ79",
+              "idx_nvaL": 58500000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2023-12-31",
+          "fnrptStmCl": "现金流量表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "XJ01",
+              "idx_nvaL": 83700000.0
+            },
+            {
+              "idx_cd": "XJ25",
+              "idx_nvaL": 12519360.0
+            },
+            {
+              "idx_cd": "XJ32",
+              "idx_nvaL": 7200000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2023-12-31",
+          "fnrptStmCl": "现金流量补充资料",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "CF34",
+              "idx_nvaL": 4050000.0
+            },
+            {
+              "idx_cd": "CF35",
+              "idx_nvaL": 450000.0
+            },
+            {
+              "idx_cd": "CF36",
+              "idx_nvaL": 180000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2023-12-31",
+          "fnrptStmCl": "补充数据",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "ANNEX07",
+              "idx_nvaL": 9000000.0
+            },
+            {
+              "idx_cd": "ANNEX08",
+              "idx_nvaL": 14760000.0
+            },
+            {
+              "idx_cd": "ANNEX09",
+              "idx_nvaL": 19680000.0
+            },
+            {
+              "idx_cd": "ANNEX12",
+              "idx_nvaL": 123000000.0
+            },
+            {
+              "idx_cd": "ANNEX13",
+              "idx_nvaL": 53300000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2024-12-31",
+          "fnrptStmCl": "利润表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "SY02",
+              "idx_nvaL": 96000000.0
+            },
+            {
+              "idx_cd": "SY07",
+              "idx_nvaL": 67392000.0
+            },
+            {
+              "idx_cd": "SY16",
+              "idx_nvaL": 4320000.0
+            },
+            {
+              "idx_cd": "SY17",
+              "idx_nvaL": 5280000.0
+            },
+            {
+              "idx_cd": "SY17_1",
+              "idx_nvaL": 2400000.0
+            },
+            {
+              "idx_cd": "SY18",
+              "idx_nvaL": 2880000.0
+            },
+            {
+              "idx_cd": "SY18_1",
+              "idx_nvaL": 2112000.0
+            },
+            {
+              "idx_cd": "SY28",
+              "idx_nvaL": 15648000.0
+            },
+            {
+              "idx_cd": "SY29",
+              "idx_nvaL": 3129600.0
+            },
+            {
+              "idx_cd": "SY30",
+              "idx_nvaL": 12518400.0
+            },
+            {
+              "idx_cd": "SY31",
+              "idx_nvaL": 11767296.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2024-12-31",
+          "fnrptStmCl": "资产负债表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "ZCFZ01",
+              "idx_nvaL": 19200000.0
+            },
+            {
+              "idx_cd": "ZCFZ06",
+              "idx_nvaL": 23040000.0
+            },
+            {
+              "idx_cd": "ZCFZ13",
+              "idx_nvaL": 2880000.0
+            },
+            {
+              "idx_cd": "ZCFZ15",
+              "idx_nvaL": 17280000.0
+            },
+            {
+              "idx_cd": "ZCFZ18",
+              "idx_nvaL": 76800000.0
+            },
+            {
+              "idx_cd": "ZCFZ38",
+              "idx_nvaL": 144000000.0
+            },
+            {
+              "idx_cd": "ZCFZ39",
+              "idx_nvaL": 19200000.0
+            },
+            {
+              "idx_cd": "ZCFZ60",
+              "idx_nvaL": 46080000.0
+            },
+            {
+              "idx_cd": "ZCFZ61",
+              "idx_nvaL": 24000000.0
+            },
+            {
+              "idx_cd": "ZCFZ62",
+              "idx_nvaL": 1920000.0
+            },
+            {
+              "idx_cd": "ZCFZ62_12",
+              "idx_nvaL": 960000.0
+            },
+            {
+              "idx_cd": "ZCFZ69",
+              "idx_nvaL": 81600000.0
+            },
+            {
+              "idx_cd": "ZCFZ79",
+              "idx_nvaL": 62400000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2024-12-31",
+          "fnrptStmCl": "现金流量表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "XJ01",
+              "idx_nvaL": 89280000.0
+            },
+            {
+              "idx_cd": "XJ25",
+              "idx_nvaL": 13519872.0
+            },
+            {
+              "idx_cd": "XJ32",
+              "idx_nvaL": 7680000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2024-12-31",
+          "fnrptStmCl": "现金流量补充资料",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "CF34",
+              "idx_nvaL": 4320000.0
+            },
+            {
+              "idx_cd": "CF35",
+              "idx_nvaL": 480000.0
+            },
+            {
+              "idx_cd": "CF36",
+              "idx_nvaL": 192000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2024-12-31",
+          "fnrptStmCl": "补充数据",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "1",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "ANNEX07",
+              "idx_nvaL": 9600000.0
+            },
+            {
+              "idx_cd": "ANNEX08",
+              "idx_nvaL": 16200000.0
+            },
+            {
+              "idx_cd": "ANNEX09",
+              "idx_nvaL": 21600000.0
+            },
+            {
+              "idx_cd": "ANNEX12",
+              "idx_nvaL": 135000000.0
+            },
+            {
+              "idx_cd": "ANNEX13",
+              "idx_nvaL": 58500000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2025-12-31",
+          "fnrptStmCl": "利润表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "0",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "SY02",
+              "idx_nvaL": 100000000.0
+            },
+            {
+              "idx_cd": "SY07",
+              "idx_nvaL": 70000000.0
+            },
+            {
+              "idx_cd": "SY16",
+              "idx_nvaL": 4500000.0
+            },
+            {
+              "idx_cd": "SY17",
+              "idx_nvaL": 5500000.0
+            },
+            {
+              "idx_cd": "SY17_1",
+              "idx_nvaL": 2500000.0
+            },
+            {
+              "idx_cd": "SY18",
+              "idx_nvaL": 3000000.0
+            },
+            {
+              "idx_cd": "SY18_1",
+              "idx_nvaL": 2200000.0
+            },
+            {
+              "idx_cd": "SY28",
+              "idx_nvaL": 16500000.0
+            },
+            {
+              "idx_cd": "SY29",
+              "idx_nvaL": 3300000.0
+            },
+            {
+              "idx_cd": "SY30",
+              "idx_nvaL": 13200000.0
+            },
+            {
+              "idx_cd": "SY31",
+              "idx_nvaL": 12408000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2025-12-31",
+          "fnrptStmCl": "资产负债表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "0",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "ZCFZ01",
+              "idx_nvaL": 20000000.0
+            },
+            {
+              "idx_cd": "ZCFZ06",
+              "idx_nvaL": 24000000.0
+            },
+            {
+              "idx_cd": "ZCFZ13",
+              "idx_nvaL": 3000000.0
+            },
+            {
+              "idx_cd": "ZCFZ15",
+              "idx_nvaL": 18000000.0
+            },
+            {
+              "idx_cd": "ZCFZ18",
+              "idx_nvaL": 80000000.0
+            },
+            {
+              "idx_cd": "ZCFZ38",
+              "idx_nvaL": 150000000.0
+            },
+            {
+              "idx_cd": "ZCFZ39",
+              "idx_nvaL": 20000000.0
+            },
+            {
+              "idx_cd": "ZCFZ60",
+              "idx_nvaL": 48000000.0
+            },
+            {
+              "idx_cd": "ZCFZ61",
+              "idx_nvaL": 25000000.0
+            },
+            {
+              "idx_cd": "ZCFZ62",
+              "idx_nvaL": 2000000.0
+            },
+            {
+              "idx_cd": "ZCFZ62_12",
+              "idx_nvaL": 1000000.0
+            },
+            {
+              "idx_cd": "ZCFZ69",
+              "idx_nvaL": 85000000.0
+            },
+            {
+              "idx_cd": "ZCFZ79",
+              "idx_nvaL": 65000000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2025-12-31",
+          "fnrptStmCl": "现金流量表",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "0",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "XJ01",
+              "idx_nvaL": 93000000.0
+            },
+            {
+              "idx_cd": "XJ25",
+              "idx_nvaL": 14256000.0
+            },
+            {
+              "idx_cd": "XJ32",
+              "idx_nvaL": 8000000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2025-12-31",
+          "fnrptStmCl": "现金流量补充资料",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "0",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "CF34",
+              "idx_nvaL": 4500000.0
+            },
+            {
+              "idx_cd": "CF35",
+              "idx_nvaL": 500000.0
+            },
+            {
+              "idx_cd": "CF36",
+              "idx_nvaL": 200000.0
+            }
+          ]
+        },
+        {
+          "fnrptCodt": "2025-12-31",
+          "fnrptStmCl": "补充数据",
+          "fnrptTpcd": "4",
+          "wthrAfrAudt": "0",
+          "fnrptClbrCd": "MOCK_CONSOLIDATED",
+          "fnrptStcd": "1",
+          "fdList": [
+            {
+              "idx_cd": "ANNEX07",
+              "idx_nvaL": 10000000.0
+            },
+            {
+              "idx_cd": "ANNEX08",
+              "idx_nvaL": 17280000.0
+            },
+            {
+              "idx_cd": "ANNEX09",
+              "idx_nvaL": 23040000.0
+            },
+            {
+              "idx_cd": "ANNEX12",
+              "idx_nvaL": 144000000.0
+            },
+            {
+              "idx_cd": "ANNEX13",
+              "idx_nvaL": 62400000.0
+            }
+          ]
+        }
+      ]
+    },
+    "is_mock": true
+  }
+}

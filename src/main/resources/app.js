@@ -1,0 +1,545 @@
+const $ = id => document.getElementById(id);
+const form = $('investigation-form');
+let activeJob = null;
+let pollTimer = null;
+let completedJob = null;
+let displayedStage = 'input';
+let loadingJob = null;
+let readyJob = null;
+
+function remember(id) {
+  if (typeof CustomEvent !== 'undefined') globalThis.dispatchEvent?.(new CustomEvent('investigation-change'));
+  if (document.body.dataset?.jobId) return;
+  try { id ? sessionStorage.setItem('investigation-job', id) : sessionStorage.removeItem('investigation-job'); } catch (_) {}
+}
+function busy(value) {
+  $('start-button').disabled = value;
+  $('start-button').textContent = value ? '调查进行中…' : '开始调查 ↗';
+}
+function showState(title, message, state) {
+  $('empty-state').hidden = true;
+  $('job-state').hidden = false;
+  $('job-title').textContent = title;
+  $('job-message').textContent = message;
+  $('status-badge').dataset.state = state;
+  $('activity').className = 'activity' + (state === 'succeeded' ? ' done' : state === 'failed' ? ' failed' : '');
+}
+async function request(url, options = {}) {
+  const response = await fetch(url, {...options, signal: AbortSignal.timeout(15000)});
+  const data = await response.json();
+  if (!response.ok) { const error = new Error(data.error || '请求未成功，请稍后重试。'); error.status = response.status; throw error; }
+  return data;
+}
+async function poll() {
+  clearTimeout(pollTimer);
+  if (!activeJob) return;
+  $('retry-status').hidden = true;
+  const requestedJob = activeJob;
+  try {
+    const job = await request(`/api/jobs/${requestedJob}`);
+    if (activeJob !== requestedJob) return;
+    if (job.started_at && !jobStarted) jobStarted = Date.parse(job.started_at);
+    if (job.finished_at) jobEnded = Date.parse(job.finished_at);
+    configureWorkflow(job);
+    if (job.audit_url) { $('audit-download').href = job.audit_url; $('audit-download').hidden = false; }
+    $('investigation-company').textContent = job.summary?.company_name || job.summary?.company_id || '企业调查';
+    $('investigation-context').textContent = [job.summary?.report_period && `${job.summary.report_period}年度`, job.summary?.scenario].filter(Boolean).join(' · ');
+    $('job-reference').textContent = `调查编号：${job.id}`;
+    if (job.status === 'succeeded') {
+      if (!completedJob || completedJob.id !== job.id) displayedStage = 'execution';
+      completedJob = job;
+      busy(false);
+      showCompletedPhase(['review','report'].includes(displayedStage) ? displayedStage : 'execution');
+    } else if (job.status === 'failed') {
+      showState('调查未完成', job.error, job.status);
+      $('status-badge').textContent = '未完成';
+      busy(false);
+    } else {
+      showState(job.status === 'queued' ? '正在准备调查' : '正在开展调查', job.mode === 'offline' ? '正在按依赖执行所有节点的离线预览。' : '技能 Agent 正按依赖执行分析与报告校验，请保持本地服务运行。', 'running');
+      $('status-badge').textContent = '进行中';
+      busy(true);
+      if (loadingJob !== requestedJob) pollTimer = setTimeout(poll, 1800);
+    }
+    return job;
+  } catch (error) {
+    if (activeJob !== requestedJob) return null;
+    showState('暂时无法获取进度', `${error.message} 如果任务已提交，请先重新检查进度，避免重复调查。`, 'failed');
+    $('status-badge').textContent = '连接中断';
+    $('retry-status').hidden = false;
+    busy(false);
+      if (error.status === 404) { eventSource?.close(); }
+    return null;
+  }
+}
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (document.body.dataset?.jobId || !form.reportValidity()) return;
+  clearTimeout(pollTimer);
+  $('form-error').hidden = true;
+  resetCompletedViews();
+  $('report-actions').hidden = true;
+  $('all-downloads').hidden = true;
+  $('report-preview').hidden = true;
+  $('report-preview').removeAttribute('src');
+  busy(true);
+  try {
+    const job = await request('/api/jobs', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(Object.fromEntries(new FormData(form))),
+    });
+    activeJob = job.id;
+    remember(activeJob);
+    await loadInvestigation(activeJob);
+  } catch (error) {
+    $('form-error').textContent = error.message;
+    $('form-error').hidden = false;
+    busy(false);
+    if (activeJob) $('retry-status').hidden = false;
+  }
+});
+$('retry-status').addEventListener('click', () => readyJob === activeJob ? poll() : loadInvestigation(activeJob));
+// A dedicated workbench is bound to its server-supplied task ID, never browser history.
+const workbenchJob = document.body.dataset?.jobId || null;
+if (workbenchJob) activeJob = workbenchJob;
+else try { activeJob = sessionStorage.getItem('investigation-job'); } catch (_) {}
+// 在下方事件模块初始化后恢复订阅。
+
+// SSE 按事件编号断线续传；界面状态仅依据事件，不模拟百分比或模型思考。
+const agentNames = {financial: '财报分析', related_party: '关联交易识别', system: '调查任务'};
+const stateNames = {waiting: '等待执行', running: '执行中', succeeded: '已完成', failed: '失败', retrying: '正在修正', cancelled: '已取消', skipped: '不适用或未执行', limited: '已执行 · 资料不足'};
+const agents = new Map();
+const auditEvents = [];
+let selectedAgent = 'industry', eventSource = null, eventCursor = 0, jobStarted = null, jobEnded = null, lastActivity = null;
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+function ensureAgent(name) {
+  if (!agents.has(name)) agents.set(name, {status:'waiting', steps:new Map(), plan:[]});
+  return agents.get(name);
+}
+// BEGIN_PROGRESS_MODEL
+// Keep first observation order across updates; completion/retry never moves a lookup to the end.
+const LiveProgress = {
+  merge(agent, event) {
+    const previous = agent.steps.get(event.step);
+    let parent = event.parent_step;
+    if (!parent && event.step.startsWith('tool:')) {
+      const active = [...agent.steps].filter(([key, value]) => key.startsWith('skill_step:') && ['running','retrying'].includes(value.status));
+      parent = active.at(-1)?.[0] || (agent.steps.get('report')?.status === 'running' ? 'report' : undefined);
+    }
+    return {...event, parent_step:parent || previous?.parent_step,
+      first_parent_step:previous?.first_parent_step || previous?.parent_step || parent,
+      first_success_id:previous?.first_success_id || (previous?.status === 'succeeded' ? previous.id : undefined) || (event.status === 'succeeded' ? event.id : undefined),
+      first_id:previous?.first_id || previous?.id || event.id,
+      first_time:previous?.first_time || previous?.time || event.time};
+  },
+  ordered(agent) {
+    const plan = new Map(agent.plan || []);
+    const entries = new Map([...plan].map(([key, label]) => [key, agent.steps.get(key) || {message:label, status:'waiting'}]));
+    for (const [key, event] of agent.steps) entries.set(key, event);
+    const observed = [], pending = [];
+    for (const entry of entries) ((entry[1].first_id || entry[1].id || entry[1].time) ? observed : pending).push(entry);
+    observed.sort((a,b) => {
+      const ai = a[1].first_id || a[1].id, bi = b[1].first_id || b[1].id;
+      return ai && bi ? ai-bi : Date.parse(a[1].first_time || a[1].time)-Date.parse(b[1].first_time || b[1].time);
+    });
+    return [...observed, ...pending];
+  },
+  dataWarning(agent) {
+    if (agent.mode === 'offline' || !(agent.plan || []).some(([key]) => key.startsWith('tool:'))) return '';
+    const started = [...agent.steps].filter(([key,e]) => key.startsWith('skill_step:') && (e.first_id || e.id));
+    if (!started.length) return '';
+    const firstBusiness = Math.min(...started.map(([,e]) => e.first_id || e.id));
+    const required = (agent.plan || []).map(([key]) => key).filter(key => key.startsWith('tool:'));
+    if (required.some(key => {
+      const e = agent.steps.get(key);
+      const success = e?.first_success_id || (e?.status === 'succeeded' ? e.id : undefined);
+      return !success || success >= firstBusiness;
+    })) return '本次记录存在未完成前置取数就进入分析的情况。步骤摘要不能视为已核验结果，请重新发起调查。';
+    return '';
+  },
+  checks(agent, key, event) {
+    return event.step_focus || agent.stepDetails?.[key] || [];
+  },
+  current(agent) {
+    if (['succeeded','failed','cancelled'].includes(agent.status)) return agent.message || stateNames[agent.status];
+    const active = [...agent.steps].filter(([,event]) => ['running','retrying'].includes(event.status) && (event.id || event.time));
+    active.sort((a,b) => (b[1].id || 0)-(a[1].id || 0));
+    const current = active.find(([key]) => key.startsWith('tool:'))
+      || active.find(([key]) => key.startsWith('skill_step:')) || active[0];
+    if (current) {
+      const [key,event] = current;
+      const label = key.startsWith('skill_step:') ? event.message : (new Map(agent.plan || []).get(key) || event.message);
+      const checks = key.startsWith('skill_step:') ? this.checks(agent, key, event) : [];
+      return (key === 'analysis' ? '当前调查：' : key === 'model' ? '当前状态：' : '当前执行：') + label
+        + (checks.length ? '；检查项：' + checks[0] : '');
+    }
+    return agent.status === 'waiting' ? '等待管道派发任务' : (agent.message || '等待下一执行事件');
+  }
+};
+// END_PROGRESS_MODEL
+function renderAgents() {
+  const list = $('agent-list'); list.replaceChildren();
+  for (const [name, agent] of agents) {
+    if (name === 'system' && agents.size > 1) continue;
+    const button = node('button', undefined, 'agent-card' + (name === selectedAgent ? ' selected' : ''));
+    button.type = 'button'; button.dataset.state = agent.status;
+    button.setAttribute('aria-pressed', name === selectedAgent ? 'true' : 'false');
+    button.append(node('strong', agentNames[name] || name), node('span', (stateNames[agent.status] || agent.status) + (agent.duration && agent.duration > 0 ? ` · ${agent.duration}s` : '')));
+    if (agent.status === 'running') button.append(node('small', LiveProgress.current(agent), 'agent-current'));
+    if (agent.dependencies?.length) button.append(node('small', '上游：' + agent.dependencies.map(key=>agentNames[key] || key).join('、')));
+    // 进度统计已有最终结果的步骤；成功与资料不足等结果另列，避免把执行完成误作核验成功。
+    const steps = [...agent.steps.values()];
+    const count = steps.filter(event => ['succeeded', 'limited', 'skipped', 'failed', 'cancelled'].includes(event.status)).length;
+    const progress = node('small', `执行进度：${count} / ${steps.length}`);
+    progress.title = '统计已有最终结果的步骤，包括成功、资料不足、跳过、失败和取消；具体结果见下方。';
+    button.append(progress);
+    const outcomes = [['succeeded', '成功'], ['limited', '资料不足'], ['skipped', '跳过'], ['failed', '失败'], ['cancelled', '取消']]
+      .map(([status, label]) => [label, steps.filter(event => event.status === status).length])
+      .filter(([, amount]) => amount > 0)
+      .map(([label, amount]) => `${label} ${amount}`);
+    if (outcomes.length) button.append(node('small', outcomes.join(' · ')));
+    button.onclick = () => { selectedAgent = name; renderAgents(); renderExecutionLog(); };
+    list.append(button);
+  }
+  const agent = ensureAgent(selectedAgent);
+  $('agent-detail-title').textContent = agentNames[selectedAgent] || selectedAgent;
+  $('agent-summary').textContent = LiveProgress.current(agent);
+  $('agent-steps').replaceChildren();
+  const warning = LiveProgress.dataWarning(agent);
+  if (warning) { const note = node('li', warning, 'data-prerequisite-warning'); note.dataset.state = 'failed'; $('agent-steps').append(note); }
+  const orderedSteps = LiveProgress.ordered(agent);
+  const labels = new Map(agent.plan || []);
+  for (const [step, event] of orderedSteps) {
+    const item = node('li', event.message || labels.get(step)); item.dataset.state = event.status;
+    item.dataset.step = step;
+    item.dataset.started = event.status === 'running' ? event.time || '' : '';
+    item.append(node('small', (step.startsWith('tool:') && event.status === 'waiting' ? '等待前置数据准备（完成后启动业务步骤）' : stateNames[event.status] || event.status) + (event.duration && event.duration > 0 ? ` · ${event.duration}s` : '') + (event.attempt ? ` · 第${event.attempt}轮` : '')));
+    if (step.startsWith('skill_step:') && ['running','retrying'].includes(event.status)) {
+      const checks = LiveProgress.checks(agent, step, event);
+      if (checks.length) item.append(node('p', '本步检查项：' + checks.join('；'), 'step-summary'));
+    }
+    if (step.startsWith('tool:') && event.parent_step) {
+      item.classList.add('step-tool-call');
+      const parentLabel = key => labels.get(key) || (key === 'report' ? '报告撰写' : key);
+      item.append(node('small', '首次调用所属步骤：' + parentLabel(event.first_parent_step || event.parent_step)));
+      if (event.first_parent_step && event.first_parent_step !== event.parent_step) item.append(node('small', '最近调用所属步骤：' + parentLabel(event.parent_step)));
+    }
+    const focus = event.focus || agent.focus;
+    if (step === 'analysis' && focus?.length) item.append(node('p', '本轮调查范围：' + focus.join('；'), 'step-summary'));
+    if (event.time) item.append(node('small', '最近更新：' + new Date(event.time).toLocaleTimeString('zh-CN', {timeZone:'Asia/Shanghai',hour12:false})));
+    if (event.summary) item.append(node('p', event.summary, 'step-summary'));
+    if (event.evidence_refs?.length) item.append(node('small', '证据引用：' + event.evidence_refs.join('、')));
+    const gaps = [...(event.missing_sources || []), ...(event.unavailable_refs || []).map(ref => ref.reference)].filter(Boolean);
+    if (gaps.length) item.append(node('small', '缺失或未取得的来源：' + [...new Set(gaps)].join('、')));
+    if (event.summary_origin === 'model_reported') item.append(node('small', '模型步骤结果摘要，需结合证据复核'));
+    $('agent-steps').append(item);
+  }
+  if (!agent.steps.size) $('agent-steps').append(node('li', '收到执行事件后展示实际步骤'));
+}
+function auditInputSummary(refs, agentKey) {
+  // 历史日志可能含旧版错误记录的环境变量名，只展示当前节点真正依赖的技能报告。
+  const dependencies = ensureAgent(agentKey).dependencies || [];
+  const upstream = refs.upstream || {};
+  const reports = dependencies.filter(key => Object.prototype.hasOwnProperty.call(upstream, key))
+    .map(key => agentNames[key] || key);
+  const materials = refs.user_materials_present ? '；用户材料已记录' : '';
+  return '输入摘要：调查参数已记录' + materials + (reports.length
+    ? '；已接收上游报告：' + reports.join('、')
+    : dependencies.length ? '；上游报告以材料交接记录为准' : '；无必需上游报告');
+}
+// 日志是完整审计事件的展示投影：开始/结束更新同一行，保留首次出现顺序。
+function auditLogRows(events) {
+  const rows = [], current = new Map();
+  const terminal = new Set(['succeeded','failed','cancelled','skipped','limited']);
+  for (const event of events) {
+    const audit = event.audit;
+    if (!audit) continue;
+    const step = audit.step || event.step;
+    if (!step) { rows.push(event); continue; }
+    const key = JSON.stringify([event.agent || audit.agent, step, audit.parent_step || event.parent_step || '', audit.attempt || event.attempt || '']);
+    const index = current.get(key), previous = index === undefined ? null : rows[index];
+    // 同一工具/步骤在结束后再次启动，属于新的执行；不能误合并成先前那次。
+    const restarted = previous && terminal.has(previous.audit.status) && ['running','waiting'].includes(audit.status);
+    if (!previous || restarted) {
+      current.set(key, rows.length); rows.push(event);
+    } else {
+      const view = {...audit};
+      if (previous.audit.input_refs && !view.input_refs) view.input_refs = previous.audit.input_refs;
+      if (previous.audit.persistence === 'failed') view.persistence = 'failed';
+      rows[index] = {...event, audit:view};
+    }
+  }
+  return rows;
+}
+function auditStepNote(audit) {
+  const summary = String(audit.summary || '').replace(/\s+/g, ' ').trim();
+  if (!summary) return '';
+  const characters = Array.from(summary), shortened = characters.length > 90;
+  return (shortened ? '操作简述（节选）：' : '操作简述：')
+    + characters.slice(0, 90).join('') + (shortened ? '…（完整结果见步骤详情）' : '');
+}
+function auditSourceNote(summary) {
+  if (!summary) return '';
+  const notes = [];
+  const sources = Object.values(summary.queried_interfaces || {}).filter(source => source.label)
+    .map(source => source.label + (source.status === 'unavailable' ? '（本次未取得）' : ''));
+  if (sources.length) notes.push('查询来源：' + sources.join('、'));
+  const records = summary.records_count ?? summary.raw_fields_count;
+  if (records !== undefined) notes.push('财务记录：' + records + '条');
+  if (summary.related_parties_count !== undefined) notes.push('关联方：' + summary.related_parties_count + '个');
+  if (summary.transactions_provided === false) notes.push('资金流仅返回汇总指标，未提供流水明细');
+  else if (summary.transactions_count !== undefined) notes.push('资金流水：' + summary.transactions_count + '条');
+  if (summary.report_periods?.length) notes.push('报告期：' + summary.report_periods.join('、'));
+  return notes.join('；');
+}
+function renderExecutionLog() {
+  const log = $('execution-log'); const previousTop = log.scrollTop;
+  const atBottom = log.scrollHeight - previousTop - log.clientHeight < 65;
+  log.replaceChildren();
+  const all = $('audit-scope').value === 'all';
+  for (const event of auditLogRows(auditEvents)) {
+    if (!all && event.agent !== selectedAgent) continue;
+    const audit = event.audit;
+    if (!audit) continue;
+    const entry = node('div', undefined, 'log-entry'); entry.dataset.state = audit.status;
+    entry.append(node('time', new Date(audit.time).toLocaleTimeString('zh-CN', {timeZone:'Asia/Shanghai',hour12:false})),
+      node('strong', `${agentNames[event.agent] || event.agent} · ${audit.category}`), node('div', audit.action));
+    const facts = [`状态：${stateNames[audit.status] || audit.status}`,
+      audit.duration !== undefined && Number.isFinite(Number(audit.duration)) && `耗时：${Number(audit.duration).toFixed(1)}秒`,
+      audit.attempt && `第${audit.attempt}轮`].filter(Boolean);
+    entry.append(node('small', facts.join(' · ')));
+    if (audit.persistence === 'failed') entry.append(node('div', '审计文件写入失败，当前记录仅保存在服务内存，请及时导出。'));
+    if (audit.input_refs) entry.append(node('div', auditInputSummary(audit.input_refs, event.agent), 'audit-input-summary'));
+    const stepNote = auditStepNote(audit);
+    if (stepNote) entry.append(node('p', stepNote, 'audit-step-note'));
+    const sourceNote = auditSourceNote(audit.source_summary);
+    if (sourceNote) entry.append(node('div', sourceNote, 'audit-source-summary'));
+    if (audit.errors?.length) {
+      const errors = node('ul'); for (const text of audit.errors) errors.append(node('li', text)); entry.append(errors);
+    }
+    log.append(entry);
+  }
+  if (!log.children.length) log.append(node('p', '当前暂无执行记录；步骤开始后自动追加。', 'live-note'));
+  log.scrollTop = atBottom ? log.scrollHeight : previousTop;
+}
+function applyEvent(event, replay = false) {
+  if (event.id <= eventCursor) return;
+  eventCursor = event.id;
+  if (event.audit) auditEvents.push(event);
+  lastActivity = Date.parse(event.time);
+  const agent = ensureAgent(event.agent);
+  if (event.step === 'agent' || !['succeeded','failed','cancelled'].includes(agent.status)) agent.message = event.message;
+  if (event.step === 'agent') {
+    agent.status = event.status; agent.duration = event.duration;
+    if (['succeeded','failed','cancelled'].includes(event.status)) {
+      for (const [key, value] of agent.steps) {
+        if (['waiting','running','retrying'].includes(value.status)) agent.steps.set(key, {...value, status: value.status === 'waiting' ? 'skipped' : 'cancelled'});
+      }
+    }
+  }
+  else agent.steps.set(event.step, LiveProgress.merge(agent, event));
+  renderExecutionLog();
+  renderAgents();
+  if (event.step === 'job' && ['succeeded','failed'].includes(event.status)) { eventSource?.close(); setConnection('finished'); jobEnded = Date.parse(event.time); if (!replay) poll(); }
+}
+async function loadInvestigation(id) {
+  if (!id) return;
+  loadingJob = id; readyJob = null;
+  clearTimeout(pollTimer); eventSource?.close();
+  resetCompletedViews();
+  selectedAgent = 'industry'; eventCursor = 0; agents.clear(); auditEvents.length = 0;
+  $('agent-list').replaceChildren(); $('agent-steps').replaceChildren(); $('execution-log').replaceChildren();
+  jobStarted = null; jobEnded = null; lastActivity = null;
+  document.body.dataset.loadingInvestigation = 'true';
+  document.body.classList.add('is-investigating');
+  setPhase('execution');
+  $('investigation-loading').hidden = false;
+  $('live-workspace').hidden = true; $('investigation-overview').hidden = true;
+  $('investigation-loading-title').textContent = '正在加载调查记录…';
+  $('investigation-loading-message').textContent = '正在读取企业信息、技能名称和执行进度，请稍候。';
+  busy(true);
+  try {
+    const initial = await poll();
+    if (activeJob !== id) return;
+    if (!initial) throw new Error('任务信息暂时无法读取，请重新检查进度。');
+    $('investigation-loading-message').textContent = ['succeeded','failed'].includes(initial.status)
+      ? '正在恢复已有调查记录，不会重新启动调查。' : '正在加载本次调查的执行记录。';
+    const history = await request(`/api/jobs/${id}/events?history=1`);
+    if (activeJob !== id) return;
+    for (const event of history.events || []) applyEvent(event, true);
+    eventCursor = Math.max(eventCursor, history.cursor || 0);
+    // 取数期间任务可能刚好结束，回放后重新核对状态再展示。
+    const current = await poll();
+    if (activeJob !== id) return;
+    if (!current) throw new Error('任务状态暂时无法核对，请重新检查进度。');
+    readyJob = id;
+    $('investigation-overview').hidden = false;
+    $('live-workspace').hidden = false;
+    if (['succeeded','failed'].includes(current.status)) {
+      setConnection('finished');
+      $('event-freshness').textContent = '已有调查记录已加载';
+    } else {
+      connectEvents(id);
+      pollTimer = setTimeout(poll, 1800);
+    }
+  } catch (error) {
+    if (activeJob !== id) return;
+    eventSource?.close();
+    $('live-workspace').hidden = true; $('investigation-overview').hidden = true;
+    $('execution-complete-actions').hidden = true;
+    showState('调查记录加载失败', error.message, 'failed');
+    $('status-badge').textContent = '加载失败';
+    $('retry-status').hidden = false;
+    busy(false);
+  } finally {
+    if (activeJob === id && loadingJob === id) {
+      loadingJob = null;
+      delete document.body.dataset.loadingInvestigation;
+      $('investigation-loading').hidden = true;
+    }
+  }
+}
+function connectEvents(id) {
+  eventSource?.close();
+  setPhase('execution');
+  $('investigation-overview').hidden = false;
+  setConnection('connecting');
+  document.body.classList.add('is-investigating'); $('live-workspace').hidden = false;
+  eventSource = new EventSource(`/api/jobs/${id}/events?after=${eventCursor}`);
+  eventSource.onopen = () => { if (id === activeJob) setConnection('connected'); };
+  eventSource.onmessage = message => {
+    if (id !== activeJob) return;
+    let event; try { event = JSON.parse(message.data); } catch (_) { return; }
+    applyEvent(event);
+  };
+  eventSource.onerror = () => { if (id !== activeJob) return; setConnection('retrying'); $('job-message').textContent = '实时连接暂时中断，正在重连；后台调查继续执行。'; };
+}
+setInterval(() => {
+  if (!jobStarted) return;
+  const seconds = Math.max(0, Math.floor(((jobEnded || Date.now()) - jobStarted) / 1000));
+  if (lastActivity) $('event-freshness').textContent = jobEnded ? '事件记录已完整接收' : `最近活动 ${Math.max(0, Math.floor((Date.now() - lastActivity) / 1000))} 秒前`;
+  for (const item of $('agent-steps').querySelectorAll('[data-started]')) {
+    if (!item.dataset.started) continue;
+    const small = item.querySelector('small');
+    if (small) small.textContent = `执行中 · 已等待 ${Math.max(0, Math.floor((Date.now() - Date.parse(item.dataset.started)) / 1000))} 秒`;
+  }
+  $('elapsed').textContent = `已用时 ${Math.floor(seconds/60)}分${seconds%60}秒`;
+}, 1000);
+
+$('audit-scope').addEventListener('change', renderExecutionLog);
+if (activeJob) loadInvestigation(activeJob);
+
+function showNewInvestigation() {}
+
+function setPhase(phase) {
+  displayedStage = phase;
+  document.body.classList.toggle('is-report-stage',phase === 'report');
+  for (const name of ['input', 'execution', 'review', 'report']) $('phase-' + name).classList.toggle('active', name === phase);
+}
+function setConnection(state) {
+  const element = $('event-connection'); element.dataset.state = state;
+  element.textContent = {connecting:'连接实时事件中', connected:'实时事件已连接', retrying:'连接中断，自动重连中', finished:'事件接收完成'}[state];
+}
+function configureWorkflow(job) {
+  $('workflow-note').textContent = job.mode === 'offline' ? '全图模拟执行，不调用业务模型' : '无上游节点并行启动；下游等待所有必需上游完成';
+  for (const meta of job.nodes || []) {
+    agentNames[meta.key] = meta.label;
+    const agent = ensureAgent(meta.key); agent.mode = job.mode; agent.dependencies = meta.upstream; agent.focus = meta.focus || []; agent.stepDetails = meta.step_details || {};
+  }
+  if (job.nodes?.length && !job.nodes.some(item => item.key === selectedAgent)) selectedAgent = job.nodes[0].key;
+  if (job.nodes?.length) {
+    const ordered = job.nodes.map(meta => [meta.key, ensureAgent(meta.key)]);
+    const system = agents.get('system'); agents.clear();
+    for (const [name, agent] of ordered) agents.set(name, agent);
+    if (system) agents.set('system', system);
+  }
+  for (const [name, steps] of Object.entries(job.workflow || {})) {
+    const agent = ensureAgent(name); agent.plan = steps;
+    const ordered = new Map();
+    for (const [key, label] of steps) ordered.set(key, agent.steps.get(key) || {message:label, status:['succeeded','failed','cancelled'].includes(agent.status) ? 'skipped' : 'waiting'});
+    for (const [key, event] of agent.steps) if (!ordered.has(key)) ordered.set(key, event);
+    agent.steps = ordered;
+  }
+  renderAgents();
+  renderExecutionLog();
+}
+function renderDownloads(job) {
+  const container = $('all-downloads'); container.replaceChildren(); container.hidden = false;
+  for (const [key, url] of Object.entries(job.reports || {})) {
+    if (['html','financial','related_party'].includes(key)) continue;
+    const link = node('a', '下载' + (agentNames[key] || key) + ' PDF'); link.href = job.pdf_reports?.[key] || `/api/jobs/${job.id}/pdf/${key}`; link.download = key + '.pdf'; container.append(link);
+  }
+}
+
+// The review is a read-only result display. Navigation never approves or reruns an investigation.
+function resetCompletedViews() {
+  completedJob = null;
+  for (const id of ['execution-complete-actions','redline-review','report-stage-back','report-actions','all-downloads','report-preview']) $(id).hidden = true;
+  $('report-preview').removeAttribute('src');
+}
+function showCompletedPhase(phase) {
+  if (!completedJob || completedJob.status !== 'succeeded') return;
+  const job = completedJob;
+  setPhase(phase);
+  $('live-workspace').hidden = phase !== 'execution';
+  $('execution-complete-actions').hidden = phase !== 'execution';
+  $('redline-review').hidden = phase !== 'review';
+  for (const id of ['report-stage-back','report-actions','all-downloads','report-preview']) $(id).hidden = phase !== 'report';
+  $('status-badge').textContent = job.mode === 'offline' ? '预览完成' : '执行完成';
+  if (phase === 'review') {
+    renderRedlineReview(job);
+    showState('红线复核 · 结果展示', '请查看各项判断、资料缺口和原文依据；下一步仅切换到报告展示，不代表审批通过。', 'succeeded');
+  } else if (phase === 'report') {
+    renderDownloads(job);
+    $('open-report').href = job.reports.html;
+    $('merged-download').href = job.pdf_reports?.all || `/api/jobs/${job.id}/pdf/all`;
+    $('financial-download').href = job.pdf_reports?.financial || `/api/jobs/${job.id}/pdf/financial`;
+    $('related-download').href = job.pdf_reports?.related_party || `/api/jobs/${job.id}/pdf/related_party`;
+    if ($('report-preview').getAttribute('src') !== job.reports.html) $('report-preview').src = job.reports.html;
+    showState('报告产出', job.mode === 'offline' ? '当前为模拟数据离线预览，未执行模型业务分析。' : `${Object.keys(job.reports || {}).filter(key=>key!=='html').length}份技能报告已生成，可查看合并报告或下载各技能报告。`, 'succeeded');
+  } else {
+    showState('流水线执行完成', '请点击“下一步：红线复核”，查看本次调查的 D1–D7 结果后进入报告。', 'succeeded');
+  }
+}
+function renderRedlineReview(job) {
+  const review = job.redline_review;
+  const provided = Array.isArray(review?.items) && review.items.length === 7 ? review.items : Array.from({length:7},(_,i)=>({code:'D'+(i+1),title:'红线 D'+(i+1),status:'pending',reason:'服务未提供本项展示数据，当前保持待核实。'}));
+  const items = provided.map(item=>({...item,status:job.mode === 'offline' || !['triggered','pending','clear'].includes(item.status) ? 'pending' : item.status}));
+  const counts = {triggered:0,pending:0,clear:0};for (const item of items) counts[item.status]++;
+  $('redline-counts').textContent = `报告提示触发 ${counts.triggered} 项 · 待核实 ${counts.pending} 项 · 报告列示未触发 ${counts.clear} 项`;
+  $('redline-notice').textContent = review?.notice || '仅展示已有调查结果；缺少明确结果的项目保持待核实，不代表人工审批。';
+  $('redline-alert').hidden = counts.triggered === 0;
+  $('redline-alert').textContent = counts.triggered ? '已有报告提示红线触发：须在报告摘要中红色警示，并建议暂停授信，待核实后重新评估。' : '';
+  $('redline-task-reference').textContent = '调查编号：' + job.id;
+  const labels={triggered:'报告提示触发',pending:'待核实',clear:'报告列示未触发'};
+  const cards=$('redline-cards');cards.replaceChildren();
+  for (const item of items) {
+    const card=node('article',undefined,'redline-card');card.dataset.state=item.status;
+    const heading=node('div',undefined,'redline-card-heading');heading.append(node('span',item.code,'redline-code'),node('h3',item.title),node('span',labels[item.status],'redline-status'));card.append(heading);
+    const reason=item.reason || '本项缺少明确判断，待核实。';
+    const brief=node('p',reason,'redline-reason redline-brief');brief.title=reason;card.append(brief);
+    const details=node('details',undefined,'redline-details');
+    const summary=node('summary','查看依据');summary.setAttribute('aria-label',item.code+' '+item.title+'：展开条件与完整依据');details.append(summary);
+    details.append(node('p',reason,'redline-reason'));
+    if(item.condition)details.append(node('p','红线条件：'+item.condition,'redline-condition'));
+    if(item.basis)details.append(node('p','核查依据：'+item.basis,'redline-basis'));
+    for(const evidence of item.evidence || [])details.append(node('blockquote',(evidence.source || '报告原文')+'：'+evidence.excerpt,'redline-evidence'));
+    card.append(details);
+    cards.append(card);
+  }
+}
+function navigateCompleted(phase) {
+  showCompletedPhase(phase);
+  globalThis.scrollTo?.({top:0,behavior:'auto'});
+}
+$('to-redline-review').addEventListener('click',()=>navigateCompleted('review'));
+$('review-back').addEventListener('click',()=>navigateCompleted('execution'));
+$('review-to-report').addEventListener('click',()=>navigateCompleted('report'));
+$('report-back-to-review').addEventListener('click',()=>navigateCompleted('review'));
+
+// Read-only accessor used by the isolated global Q&A widget.
+globalThis.getCurrentInvestigationId = () => activeJob;

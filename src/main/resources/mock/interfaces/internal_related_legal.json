@@ -1,0 +1,22 @@
+{
+  "_contract_status": "sheet2_fields_confirmed_transport_pending",
+  "_source": {
+    "file": "行内关联法人查询.xlsx",
+    "sheet": "行内关联法人查询",
+    "sha256": "340187647e293a61d9ae7858ee9114ef649791d82560ff411f502a04ffefe86f"
+  },
+  "_note": "全字段接口级Mock，按Sheet2类型组织；null表示本样例未提供，非数值0。is_mock为本地来源标记。原始金额、比例、默认哨兵保留；不复制实际业务标识。",
+  "request": {
+    "entIdNo": "MOCK-ENT-CERT",
+    "projectId": "MOCK_PROJECT",
+    "applyType": "02",
+    "indIdNo": "MOCK_PERSON_ID",
+    "loanCustIdNo": "MOCK_LOAN_CUST_CERT",
+    "entName": "示例制造股份有限公司"
+  },
+  "response": {
+    "sup_in_hxb_related_list": 0,
+    "hxb_relation_list_natPersonRel": 0,
+    "is_mock": true
+  }
+}

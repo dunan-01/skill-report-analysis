@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>企业调查工作台</title><link rel="stylesheet" href="/app.css?v=20261209-step-audit-notes"><script defer src="/app.js?v=20261209-step-audit-notes"></script><script defer src="/qa.js?v=20261209-step-audit-notes"></script></head>
+<body>
+<main>
+<header class="app-header"><a class="app-brand" href="/" aria-label="尽调数字员工工作台首页"><span class="app-mark" aria-hidden="true">M</span><span>尽调数字员工工作台</span></a><div class="workflow-phase" aria-label="调查阶段"><span id="phase-input" class="active"><b aria-hidden="true">1</b>调查录入</span><span id="phase-execution"><b aria-hidden="true">2</b>流水线执行</span><span id="phase-review"><b aria-hidden="true">3</b>红线复核</span><span id="phase-report"><b aria-hidden="true">4</b>报告产出</span></div><span class="header-caption">9 个技能 · 协同分析</span></header>
+<section class="intro"><div class="eyebrow">CORPORATE INVESTIGATION</div><h1>从企业信息，开始一次完整调查。</h1><p>9 个技能按上下游依赖并行与串行执行，汇集为完整调查报告。</p></section>
+
+<div class="workspace">
+<section class="panel form-panel" aria-labelledby="form-title">
+<div class="section-heading"><span class="step">01</span><div><h2 id="form-title">调查信息</h2><p>填写本次调查的企业与业务背景</p></div></div>
+<form id="investigation-form">
+<label for="company-id">企业 ID <em>必填</em></label><input id="company-id" name="company_id" placeholder="例如 DEMO001" required maxlength="64" pattern="[A-Za-z0-9_-]+" autocomplete="off"><small>企业唯一标识，支持字母、数字、下划线和连字符</small>
+<label for="company-name">企业名称 <span>选填</span></label><input id="company-name" name="company_name" placeholder="输入企业全称" maxlength="200" autocomplete="organization">
+<div class="pair"><div><label for="period">财报年度 <em>必填</em></label><input id="period" name="report_period" placeholder="例如 2025" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric"></div><div><label for="scenario">调查场景 <em>必填</em></label><select id="scenario" name="scenario"><option>贷前尽调</option><option>贷中监控</option><option>贷后检视</option><option>风险预警</option></select></div></div>
+<label for="operator">操作人 <em>必填</em></label><input id="operator" name="operator" placeholder="姓名或工号" required maxlength="200" autocomplete="name">
+<label for="user-materials">用户材料 <span>选填</span></label><textarea id="user-materials" name="user_materials" maxlength="10000" rows="4" placeholder="填写企业背景、已有材料摘要或目标风险点"></textarea>
+<fieldset><legend>执行方式</legend><label class="choice"><input type="radio" name="mode" value="agentscope" checked><span><strong>智能体调查</strong><small>按依赖运行全部 9 个技能 Agent</small></span></label><label class="choice"><input type="radio" name="mode" value="offline"><span><strong>离线预览</strong><small>无需模型密钥，预览模拟数据报告</small></span></label></fieldset>
+<button class="primary" id="start-button" type="submit">开始调查 <span aria-hidden="true">↗</span></button>
+<p class="error" id="form-error" role="alert" hidden></p>
+</form><p class="data-note">当前为模拟业务数据，财报年度支持 2022—2025。数据由六个共享接口的模拟响应组装。</p>
+</section>
+<section class="panel result-panel" aria-labelledby="result-title">
+<div class="section-heading"><span class="step">02</span><div><h2 id="result-title">调查结果</h2><p>任务进展与报告将在这里呈现</p></div><span class="badge" id="status-badge">待开始</span></div>
+<section id="investigation-loading" class="investigation-loading" role="status" aria-live="polite" hidden><span class="loading-spinner" aria-hidden="true"></span><h3 id="investigation-loading-title">正在加载调查记录…</h3><p id="investigation-loading-message">正在读取企业信息、技能名称和执行进度，请稍候。</p></section>
+<div id="empty-state" class="empty"><div class="document-icon" aria-hidden="true">≡</div><h3>准备好了解这家企业了吗？</h3><p>填写左侧信息并开始调查。<br>完成后可在这里查看、下载全部技能报告。</p><div class="capabilities"><span>财报分析</span><span>关联交易排查</span></div></div>
+<div id="job-state" class="job-state" hidden aria-live="polite"><div class="activity" id="activity"></div><h3 id="job-title"></h3><p id="job-message"></p><small id="job-reference"></small><button type="button" id="retry-status" class="secondary" hidden>重新检查进度</button></div>
+<div id="investigation-overview" class="investigation-overview" hidden><strong id="investigation-company"></strong><span id="investigation-context"></span><span class="connection" id="event-connection">连接实时事件中</span><span id="event-freshness"></span></div>
+<section id="live-workspace" class="live-workspace" hidden aria-label="实时调查进度">
+<div class="live-column"><h3>智能体流水线</h3><div id="agent-list"></div><p class="live-note" id="workflow-note">全部智能体按依赖执行<br>状态来自实际执行事件</p></div>
+<div class="live-column"><h3 id="agent-detail-title">智能体执行详情</h3><p id="agent-summary" class="live-note"></p><ol id="agent-steps" class="agent-steps"></ol></div>
+<div class="live-column audit-column"><h3>审计日志 <span id="elapsed"></span></h3><p class="audit-purpose">步骤简述 · 接口取数 · 材料交接 · 校验与异常</p><div class="audit-toolbar"><label for="audit-scope">查看范围</label><select id="audit-scope"><option value="selected">当前智能体</option><option value="all">全部调查</option></select><a id="audit-download" download="调查审计.json" hidden>导出审计</a></div><div id="execution-log" class="execution-log" role="log" aria-live="polite" tabindex="0" aria-label="审计日志，可滚动查看"></div></div>
+</section>
+<div id="execution-complete-actions" class="phase-actions" hidden><p>流水线已完成。点击下一步查看本次调查的 D1–D7 红线结果。</p><button type="button" id="to-redline-review" class="primary">下一步：红线复核 →</button></div>
+<section id="redline-review" class="redline-review" hidden aria-labelledby="redline-title" tabindex="-1">
+<div class="redline-heading"><div><h2 id="redline-title">D1–D7 一票否决红线复核</h2><p id="redline-counts"></p></div><span class="review-display-label">调查结果展示</span></div>
+<p id="redline-notice" class="review-notice"></p>
+<div id="redline-alert" class="redline-alert" hidden role="status"></div>
+<div class="redline-layout"><div id="redline-cards" class="redline-grid"></div><aside class="review-aside">
+<details><summary>复核说明</summary><p>本页仅展示已有调查报告的判断与依据，不新增调查步骤，不代表人工复核通过。</p><p>本阶段不办理征信授权或授信审批；相关手续以实际业务记录为准。</p></details>
+<details><summary>展示规则</summary><dl><dt>报告提示触发</dt><dd>红色警示，并建议暂停授信，待核实后重新评估。</dd><dt>待核实</dt><dd>资料缺失、判断矛盾或未给出明确结论时保留待核实，不按未触发处理。</dd><dt>报告列示未触发</dt><dd>展示原报告结论，保留模拟数据、来源及核验范围的限制。</dd></dl></details>
+<details><summary>调查留痕</summary><p id="redline-task-reference"></p><p>原文依据来自本次尽调报告。点击下一步只切换展示页面，不代表授信获批。</p></details>
+</aside></div>
+<div class="phase-actions review-actions"><button type="button" id="review-back" class="secondary">← 返回流水线</button><button type="button" id="review-to-report" class="primary">下一步：报告产出 →</button></div>
+</section>
+<iframe id="report-preview" title="企业尽调报告预览" sandbox="allow-scripts" hidden></iframe>
+<div id="report-stage-back" class="phase-actions" hidden><button type="button" id="report-back-to-review" class="secondary">← 返回红线复核</button></div>
+<div id="report-actions" class="report-actions" hidden><a id="open-report" class="secondary" target="_blank" rel="noopener">打开合并报告 ↗</a><a id="merged-download" download="合并尽调报告.pdf">下载合并 PDF</a><a id="financial-download" download="财报分析.pdf">下载财报 PDF</a><a id="related-download" download="关联交易.pdf">下载关联交易 PDF</a></div>
+<div id="all-downloads" class="report-actions" hidden></div>
+</section>
+</div>
+<footer><span>企业调查 · 分析辅助</span><span>调查结果仅供参考，不替代授信审批。</span></footer>
+</main>
+<button id="qa-launcher" class="qa-launcher" type="button" aria-controls="qa-panel" aria-expanded="false" title="打开全局问答，可拖动；Alt+方向键移动"><span aria-hidden="true"></span>全局问答</button>
+<aside id="qa-panel" class="qa-panel" role="dialog" aria-modal="false" aria-labelledby="qa-title" hidden>
+<div id="qa-drag" class="qa-header" tabindex="0" aria-label="问答标题栏，可拖动或按Alt加方向键移动"><div><h2 id="qa-title"><i aria-hidden="true"></i>全局问答</h2><p>跨技能 · 只读解读 · 回答带出处</p></div><button id="qa-close" type="button" aria-label="收起全局问答">×</button></div>
+<p id="qa-coverage" class="qa-coverage" role="status">读取当前调查范围…</p>
+<div id="qa-messages" class="qa-messages" role="log" aria-live="polite" aria-label="当前调查的问答记录" tabindex="0"></div>
+<div class="qa-compose"><div id="qa-suggestions" class="qa-suggestions"></div>
+<form id="qa-form"><label class="qa-sr-only" for="qa-question">询问当前调查结果</label><textarea id="qa-question" rows="2" maxlength="2000" placeholder="询问当前调查，例如：主要风险依据是什么？" required></textarea><button id="qa-send" type="submit" aria-label="发送问题">↑</button></form>
+<p id="qa-error" class="qa-error" role="alert"></p><p class="qa-footnote">只读 · 不改动调查产物 · 对话仅保留在当前页面</p></div>
+</aside>
+</body></html>

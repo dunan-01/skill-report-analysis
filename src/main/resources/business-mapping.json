@@ -1,0 +1,90 @@
+{
+  "basic": {
+    "credit_code": "creditcode",
+    "legal_person": "frname",
+    "registered_capital": "regcap",
+    "industry": "industryconame",
+    "industry_code": "industrycocode",
+    "address": "dom",
+    "contact_phone": "tel",
+    "email": "email",
+    "established_date": "esdate",
+    "business_status": "entstatus",
+    "enterprise_type": "enttype",
+    "registration_authority": "regorg",
+    "province": "regorgprovince",
+    "city": "regorgcity",
+    "district": "regorgdistrict",
+    "former_name": "entnameold",
+    "operating_period_from": "opfrom",
+    "operating_period_to": "opto",
+    "employee_count": "empnum"
+  },
+  "lists": {
+    "branches": {
+      "source": "filiations",
+      "fields": {
+        "name": "brname",
+        "reg_no": "brregno",
+        "credit_code": "brncreditcode",
+        "registration_authority": "brnregorg"
+      }
+    },
+    "outbound_investments": {
+      "source": "entinvs",
+      "fields": {
+        "company_name": "entjgname",
+        "credit_code": "creditcode",
+        "registered_capital": "regcap",
+        "investment_amount": "subconam",
+        "investment_ratio": "fundedratio",
+        "investment_currency": "congrocur",
+        "investment_method": "conform",
+        "status": "entstatus"
+      }
+    },
+    "legal_person_investments": {
+      "source": "frinvs",
+      "fields": {
+        "company_name": "entname",
+        "credit_code": "creditcode",
+        "registered_capital": "regcap",
+        "investment_amount": "subconam",
+        "investment_ratio": "fundedratio",
+        "investment_currency": "currency",
+        "status": "entstatus"
+      }
+    },
+    "legal_person_positions": {
+      "source": "frpositions",
+      "fields": {
+        "company_name": "entname",
+        "position": "position",
+        "is_legal_person": "lerepsign",
+        "status": "entstatus"
+      }
+    },
+    "exceptions": {
+      "source": "exceptions",
+      "fields": {
+        "enter_date": "indate",
+        "enter_reason": "inreason",
+        "remove_date": "outdate",
+        "remove_reason": "outreason",
+        "registration_authority": "yrregorg"
+      }
+    },
+    "penalties": {
+      "source": "entcasebaseinfos",
+      "fields": {
+        "decision_no": "pendecno",
+        "illegal_facts": "illegacttype",
+        "penalty_type": "pentype",
+        "penalty_content": "pencontent",
+        "authority": "penauthcn",
+        "decision_date": "pendecissdate",
+        "public_date": "publicdate"
+      }
+    }
+  }
+}
