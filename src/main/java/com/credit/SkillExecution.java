@@ -139,11 +139,20 @@ final class SkillExecution {
     static Parsed parse(String raw, Map<String, Object> nativeData) {
         if (nativeData != null) return new Parsed(validate(nativeData), "native_structured");
         String text = raw.strip();
-        var fences = Pattern.compile("```(?:json)?[ \\t]*\\n(.*?)\\n```", Pattern.CASE_INSENSITIVE | Pattern.DOTALL).matcher(text);
+        // 只把「明确标记 json 的代码块」或「整行裸 ``` 代码块」当作步骤JSON候选。
+        // 不能用可选的 (?:json)? 直接跟 ``` —— 否则 mermaid 等其他代码块的结束符
+        // 会被当成下一个代码块的开始符，抓到两块之间的空内容（见股权穿透步骤3）。
+        var fences = Pattern.compile("^```json[ \\t]*\\r?\\n(.*?)\\r?\\n```[ \\t]*$", Pattern.CASE_INSENSITIVE | Pattern.MULTILINE | Pattern.DOTALL).matcher(text);
         String candidate = null;
-        while (fences.find()) {
-            if (candidate != null) throw new IllegalArgumentException("存在多个步骤JSON，无法确定唯一结果");
-            candidate = fences.group(1).strip();
+        int jsonFences = 0;
+        while (fences.find()) { jsonFences++; candidate = fences.group(1).strip(); }
+        if (jsonFences > 1) throw new IllegalArgumentException("存在多个步骤JSON，无法确定唯一结果");
+        if (candidate == null) {
+            var bare = Pattern.compile("^```[ \\t]*\\r?\\n(.*?)\\r?\\n```[ \\t]*$", Pattern.MULTILINE | Pattern.DOTALL).matcher(text);
+            while (bare.find()) {
+                if (candidate != null) throw new IllegalArgumentException("存在多个步骤JSON，无法确定唯一结果");
+                candidate = bare.group(1).strip();
+            }
         }
         if (candidate == null) candidate = text;
         int first = candidate.indexOf('{'), last = candidate.lastIndexOf('}');
