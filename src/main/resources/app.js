@@ -107,6 +107,10 @@ else try { activeJob = sessionStorage.getItem('investigation-job'); } catch (_) 
 // SSE 按事件编号断线续传；界面状态仅依据事件，不模拟百分比或模型思考。
 const agentNames = {financial: '财报分析', related_party: '关联交易识别', system: '调查任务'};
 const stateNames = {waiting: '等待执行', running: '执行中', succeeded: '已完成', failed: '失败', retrying: '正在修正', cancelled: '已取消', skipped: '不适用或未执行', limited: '已执行 · 资料不足'};
+function formatDuration(value) {
+  const seconds = Number(value);
+  return Number.isFinite(seconds) ? `${seconds.toFixed(1)}秒` : '';
+}
 const agents = new Map();
 const auditEvents = [];
 let selectedAgent = 'industry', eventSource = null, eventCursor = 0, jobStarted = null, jobEnded = null, lastActivity = null;
@@ -188,7 +192,8 @@ function renderAgents() {
     const button = node('button', undefined, 'agent-card' + (name === selectedAgent ? ' selected' : ''));
     button.type = 'button'; button.dataset.state = agent.status;
     button.setAttribute('aria-pressed', name === selectedAgent ? 'true' : 'false');
-    button.append(node('strong', agentNames[name] || name), node('span', (stateNames[agent.status] || agent.status) + (agent.duration && agent.duration > 0 ? ` · ${agent.duration}s` : '')));
+    const duration = formatDuration(agent.duration);
+    button.append(node('strong', agentNames[name] || name), node('span', (stateNames[agent.status] || agent.status) + (agent.duration > 0 && duration ? ` · ${duration}` : '')));
     if (agent.status === 'running') button.append(node('small', LiveProgress.current(agent), 'agent-current'));
     if (agent.dependencies?.length) button.append(node('small', '上游：' + agent.dependencies.map(key=>agentNames[key] || key).join('、')));
     // 进度统计已有最终结果的步骤；成功与资料不足等结果另列，避免把执行完成误作核验成功。
@@ -217,7 +222,8 @@ function renderAgents() {
     const item = node('li', event.message || labels.get(step)); item.dataset.state = event.status;
     item.dataset.step = step;
     item.dataset.started = event.status === 'running' ? event.time || '' : '';
-    item.append(node('small', (step.startsWith('tool:') && event.status === 'waiting' ? '等待前置数据准备（完成后启动业务步骤）' : stateNames[event.status] || event.status) + (event.duration && event.duration > 0 ? ` · ${event.duration}s` : '') + (event.attempt ? ` · 第${event.attempt}轮` : '')));
+    const duration = formatDuration(event.duration);
+    item.append(node('small', (step.startsWith('tool:') && event.status === 'waiting' ? '等待前置数据准备（完成后启动业务步骤）' : stateNames[event.status] || event.status) + (event.duration > 0 && duration ? ` · ${duration}` : '') + (event.attempt ? ` · 第${event.attempt}轮` : '')));
     if (step.startsWith('skill_step:') && ['running','retrying'].includes(event.status)) {
       const checks = LiveProgress.checks(agent, step, event);
       if (checks.length) item.append(node('p', '本步检查项：' + checks.join('；'), 'step-summary'));
@@ -308,8 +314,9 @@ function renderExecutionLog() {
     const entry = node('div', undefined, 'log-entry'); entry.dataset.state = audit.status;
     entry.append(node('time', new Date(audit.time).toLocaleTimeString('zh-CN', {timeZone:'Asia/Shanghai',hour12:false})),
       node('strong', `${agentNames[event.agent] || event.agent} · ${audit.category}`), node('div', audit.action));
+    const duration = formatDuration(audit.duration);
     const facts = [`状态：${stateNames[audit.status] || audit.status}`,
-      audit.duration !== undefined && Number.isFinite(Number(audit.duration)) && `耗时：${Number(audit.duration).toFixed(1)}秒`,
+      duration && `耗时：${duration}`,
       audit.attempt && `第${audit.attempt}轮`].filter(Boolean);
     entry.append(node('small', facts.join(' · ')));
     if (audit.persistence === 'failed') entry.append(node('div', '审计文件写入失败，当前记录仅保存在服务内存，请及时导出。'));

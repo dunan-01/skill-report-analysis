@@ -233,3 +233,13 @@ assert.ok(note.endsWith('…（完整结果见步骤详情）'));
 assert.ok(!note.includes('\uFFFD'),'Unicode truncation never splits an emoji');
 assert.equal(vm.runInContext("auditStepNote({summary:'本步核验未执行'})",page),'操作简述：本步核验未执行');
 assert.equal(vm.runInContext('auditStepNote({})',page),'');
+
+// All three panels render elapsed time with one decimal and the same unit as the audit log.
+vm.runInContext("agents.clear();ensureAgent('industry').status='succeeded';ensureAgent('industry').duration=293.783402295;ensureAgent('industry').steps.set('skill_step:0',{status:'succeeded',message:'行业分析接口与工具已注册',duration:0.004590768});selectedAgent='industry';renderAgents()",page);
+const leftText=allText(dom.getElementById('agent-list')),centerText=allText(dom.getElementById('agent-steps'));
+assert.ok(leftText.includes('已完成 · 293.8秒')&&!leftText.includes('293.783402295'),'agent cards show one-decimal duration');
+assert.ok(centerText.includes('已完成 · 0.0秒')&&!centerText.includes('0.004590768'),'step details show one-decimal duration');
+page.durationEvent=auditEvent(1,'industry','skill_step:0','succeeded',{duration:293.783402295});
+vm.runInContext("auditEvents.length=0;auditEvents.push(durationEvent);renderExecutionLog()",page);
+assert.ok(allText(dom.getElementById('execution-log')).includes('耗时：293.8秒'),'audit log keeps the same duration format');
+console.log('PASS one-decimal elapsed time is consistent across agent cards, step details and audit log');
