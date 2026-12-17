@@ -1,0 +1,210 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+const source = fs.readFileSync(path.join(__dirname, '../../main/resources/app.js'), 'utf8');
+const JOB_A = 'a'.repeat(32), JOB_B = 'b'.repeat(32);
+
+class Element {
+  constructor(id) {
+    this.id = id; this.children = []; this.dataset = {}; this.textContent = ''; this.value = 'selected';
+    this.hidden = true; this.listeners = new Map(); this.attributes = new Map(); this.className = '';
+    this.scrollHeight = 0; this.scrollTop = 0; this.clientHeight = 0;
+    this.classList = {add(){}, remove(){}, toggle(){}};
+  }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.children = children; }
+  setAttribute(name, value) { this.attributes.set(name, value); this[name] = value; }
+  getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; }
+  removeAttribute(name) { this.attributes.delete(name); delete this[name]; }
+  addEventListener(type, handler) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(handler);
+  }
+  dispatch(type, event = {}) { for (const handler of this.listeners.get(type) || []) handler(event); }
+  reportValidity() { return true; }
+  querySelectorAll() { return []; }
+  querySelector() { return null; }
+}
+const json = value => ({ok: true, status: 200, json: async () => value});
+const deferred = () => { let resolve, reject; const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; }); return {promise, resolve, reject}; };
+const tick = async () => { for (let i = 0; i < 12; i++) await new Promise(resolve => setImmediate(resolve)); };
+const event = (id, step = 'skill_step:0', status = 'running', agent = 'industry') =>
+  ({id, agent, step, status, message: '步骤更新', time: '2026-12-16T10:00:00+08:00'});
+function snapshot(id, status) {
+  const done = status === 'succeeded';
+  return {id, status, mode: 'agentscope', started_at: '2026-12-16T10:00:00+08:00',
+    ...(done ? {finished_at: '2026-12-16T10:01:00+08:00', reports: {html: '/reports/html'}, pdf_reports: {}} : {}),
+    summary: {company_name: '异步验证企业', report_period: '2025', scenario: '贷前尽调'},
+    nodes: [{key: 'industry', label: '行业分析', upstream: [], focus: [], step_details: {}}],
+    workflow: {industry: [['skill_step:0', '步骤0：数据确认']]}};
+}
+
+function harness({post, status, history}) {
+  const elements = new Map(), streams = [], requests = [], timers = new Map();
+  let timerSeq = 0;
+  const document = {
+    body: new Element('body'),
+    createElement: () => new Element('created'),
+    getElementById(id) { if (!elements.has(id)) elements.set(id, new Element(id)); return elements.get(id); }
+  };
+  const context = {
+    document,
+    sessionStorage: {getItem: () => null, setItem(){}, removeItem(){}},
+    setInterval: () => 0,
+    setTimeout(fn, ms) { const id = ++timerSeq; timers.set(id, {fn, ms}); return id; },
+    clearTimeout(id) { timers.delete(id); },
+    AbortSignal: {timeout: () => undefined},
+    EventSource: class {
+      constructor(url) { this.url = url; this.closed = false; streams.push(this); }
+      close() { this.closed = true; }
+    },
+    FormData: class {
+      constructor() { this.rows = [['company_id', 'DEMO001']]; }
+      [Symbol.iterator]() { return this.rows[Symbol.iterator](); }
+    },
+    fetch: async (url, options) => {
+      requests.push([url, options]);
+      if (url === '/api/jobs' && options?.method === 'POST') return await post(url, options);
+      if (url.endsWith('?history=1')) return await history(url);
+      if (/^\/api\/jobs\/[0-9a-f]{32}$/.test(url)) return await status(url);
+      throw new Error('unexpected request: ' + url);
+    },
+    Date, console
+  };
+  vm.createContext(context);
+  vm.runInContext(source, context);
+  return {
+    context, document, streams, requests, timers,
+    el: id => document.getElementById(id),
+    run: code => vm.runInContext(code, context),
+    fireTimer(ms) {
+      const entry = [...timers.entries()].find(([, timer]) => timer.ms === ms);
+      assert.ok(entry, 'expected a ' + ms + 'ms recovery timer');
+      timers.delete(entry[0]);
+      return entry[1].fn();
+    },
+    flush: tick
+  };
+}
+
+async function submitEntersExecutionImmediately() {
+  const gate = deferred();
+  let statusCalls = 0;
+  const h = harness({
+    post: async () => json({id: JOB_A, status: 'queued', reused: false}),
+    status: async () => { statusCalls++; return statusCalls === 1 ? gate.promise : json(snapshot(JOB_A, 'running')); },
+    history: async () => json({events: [], cursor: 0})
+  });
+  h.el('investigation-form').dispatch('submit', {preventDefault(){}});
+  assert.equal(h.el('start-button').textContent, '调查进行中…');
+  await tick();
+  assert.equal(h.el('form-error').hidden, true);
+  assert.equal(h.run('activeJob'), JOB_A);
+  assert.equal(h.run('displayedStage'), 'execution', '202 response switches to execution without awaiting metadata');
+  assert.equal(h.el('investigation-loading').hidden, false, 'skeleton stays while metadata is still loading');
+  gate.resolve(json(snapshot(JOB_A, 'running')));
+  await h.flush();
+  assert.equal(h.el('investigation-loading').hidden, true);
+  assert.equal(h.el('live-workspace').hidden, false);
+  assert.equal(h.streams.length, 1, 'live subscription starts after the async load');
+
+  // A later load failure belongs to the execution page, not the submission form.
+  const failing = harness({
+    post: async () => json({id: JOB_A, status: 'queued', reused: false}),
+    status: async () => json(snapshot(JOB_A, 'running')),
+    history: async () => { throw new Error('network down'); }
+  });
+  failing.el('investigation-form').dispatch('submit', {preventDefault(){}});
+  await failing.flush();
+  assert.equal(failing.el('job-title').textContent, '调查记录加载失败');
+  assert.equal(failing.el('form-error').hidden, true, 'form error is reserved for submission failures');
+  console.log('PASS 202 submission switches to execution immediately; load failures stay on execution page');
+}
+
+async function reconnectFillsGapThenResubscribes() {
+  let historyCalls = 0;
+  const h = harness({
+    post: async () => json({}),
+    status: async () => json(snapshot(JOB_A, 'running')),
+    history: async () => { historyCalls++; return historyCalls === 1
+      ? json({events: [event(1), event(2)], cursor: 2})
+      : json({events: [event(3)], cursor: 3}); }
+  });
+  await h.run(`activeJob='${JOB_A}';loadInvestigation(activeJob)`);
+  assert.equal(h.streams.length, 1);
+  assert.equal(h.streams[0].url, `/api/jobs/${JOB_A}/events?after=2`);
+  h.streams[0].onopen();
+  assert.equal(h.el('event-connection').dataset.state, 'connected');
+
+  h.streams[0].onerror();
+  assert.equal(h.el('event-connection').dataset.state, 'retrying');
+  assert.ok(h.el('job-message').textContent.includes('补齐进度'));
+  assert.equal(h.streams[0].closed, true, 'manual recovery takes over from native retry');
+  await h.fireTimer(1000);
+  await h.flush();
+  assert.equal(historyCalls, 2, 'recovery replays missed events before resubscribing');
+  assert.equal(h.run('eventCursor'), 3);
+  assert.equal(h.streams.length, 2);
+  assert.equal(h.streams[1].url, `/api/jobs/${JOB_A}/events?after=3`, 'new stream starts from the refreshed cursor');
+  h.streams[1].onopen();
+  assert.equal(h.el('event-connection').dataset.state, 'connected');
+  assert.equal(h.el('agent-steps').children.some(child => child.dataset.step === 'skill_step:0'), true);
+  console.log('PASS SSE failure replays history, advances cursor, then resubscribes with backoff');
+}
+
+async function terminalStateConvergesBothChannels() {
+  let state = 'running';
+  const h = harness({
+    post: async () => json({}),
+    status: async () => json(snapshot(JOB_A, state)),
+    history: async () => json({events: [], cursor: 0})
+  });
+  await h.run(`activeJob='${JOB_A}';loadInvestigation(activeJob)`);
+  assert.equal(h.streams.length, 1);
+  state = 'succeeded';
+  await h.run('poll()');
+  assert.equal(h.streams[0].closed, true, 'status poll closes a finished stream');
+  assert.equal(h.el('event-connection').dataset.state, 'finished');
+  assert.equal(h.el('execution-complete-actions').hidden, false);
+
+  const byEvent = harness({
+    post: async () => json({}),
+    status: async () => json(snapshot(JOB_B, 'running')),
+    history: async () => json({events: [], cursor: 0})
+  });
+  await byEvent.run(`activeJob='${JOB_B}';loadInvestigation(activeJob)`);
+  byEvent.streams[0].onmessage({data: JSON.stringify(event(9, 'job', 'succeeded', 'system'))});
+  assert.equal(byEvent.streams[0].closed, true, 'terminal SSE event closes the stream without waiting for poll');
+  assert.equal(byEvent.el('event-connection').dataset.state, 'finished');
+  console.log('PASS terminal status from poll or SSE closes stream and converges connection state');
+}
+
+async function switchingJobsInvalidatesStaleRecovery() {
+  const h = harness({
+    post: async () => json({}),
+    status: async () => json(snapshot(JOB_A, 'running')),
+    history: async () => json({events: [], cursor: 0})
+  });
+  await h.run(`activeJob='${JOB_A}';loadInvestigation(activeJob)`);
+  h.streams[0].onerror();
+  const stale = [...h.timers.entries()].find(([, timer]) => timer.ms === 1000);
+  assert.ok(stale, 'a recovery timer was scheduled for the old task');
+  await h.run(`activeJob='${JOB_B}';loadInvestigation(activeJob)`);
+  assert.equal(h.timers.has(stale[0]), false, 'opening another task cancels old recovery');
+  for (const [id, timer] of [...h.timers]) { h.timers.delete(id); await timer.fn(); }
+  await h.flush();
+  assert.equal(h.streams.length, 2, 'only one stream per opened task; no stale reconnect');
+  assert.equal(h.streams[0].closed, true);
+  assert.equal(h.streams[1].closed, false);
+  console.log('PASS task switch invalidates stale reconnect callbacks and timers');
+}
+
+async function main() {
+  await submitEntersExecutionImmediately();
+  await reconnectFillsGapThenResubscribes();
+  await terminalStateConvergesBothChannels();
+  await switchingJobsInvalidatesStaleRecovery();
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

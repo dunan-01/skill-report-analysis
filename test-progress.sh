@@ -33,3 +33,4 @@ fixtures=$(sed -n 's/.*fixtures: //p' "$classes/result.txt")
 node src/test/js/progress-display.test.js "$fixtures"
 
 node src/test/js/workbench-loading.test.js
+node src/test/js/async-execution.test.js

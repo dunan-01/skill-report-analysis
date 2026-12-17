@@ -6,6 +6,10 @@ let completedJob = null;
 let displayedStage = 'input';
 let loadingJob = null;
 let readyJob = null;
+// 实时连接的代次与退避状态：切换任务或任务结束后，旧的回调/定时器必须失效。
+let recoveryTimer = null;
+let streamGeneration = 0;
+let reconnectAttempt = 0;
 
 function remember(id) {
   if (typeof CustomEvent !== 'undefined') globalThis.dispatchEvent?.(new CustomEvent('investigation-change'));
@@ -45,6 +49,11 @@ async function poll() {
     $('investigation-company').textContent = job.summary?.company_name || job.summary?.company_id || '企业调查';
     $('investigation-context').textContent = [job.summary?.report_period && `${job.summary.report_period}年度`, job.summary?.scenario].filter(Boolean).join(' · ');
     $('job-reference').textContent = `调查编号：${job.id}`;
+    // 状态轮询与事件流是两条独立通道；任一通道先发现终态，都要收敛连接并停止重试。
+    if (['succeeded','failed'].includes(job.status)) {
+      stopLiveStream();
+      setConnection('finished');
+    }
     if (job.status === 'succeeded') {
       if (!completedJob || completedJob.id !== job.id) displayedStage = 'execution';
       completedJob = job;
@@ -55,7 +64,11 @@ async function poll() {
       $('status-badge').textContent = '未完成';
       busy(false);
     } else {
-      showState(job.status === 'queued' ? '正在准备调查' : '正在开展调查', job.mode === 'offline' ? '正在按依赖执行所有节点的离线预览。' : '技能 Agent 正按依赖执行分析与报告校验，请保持本地服务运行。', 'running');
+      const reconnecting = $('event-connection')?.dataset.state === 'retrying';
+      const detail = reconnecting
+        ? '实时连接暂时中断，正在自动补齐进度；后台调查继续运行，无需重复提交。'
+        : job.mode === 'offline' ? '正在按依赖执行所有节点的离线预览。' : '技能 Agent 正按依赖执行分析与报告校验，请保持本地服务运行。';
+      showState(job.status === 'queued' ? '正在准备调查' : '正在开展调查', detail, 'running');
       $('status-badge').textContent = '进行中';
       busy(true);
       if (loadingJob !== requestedJob) pollTimer = setTimeout(poll, 1800);
@@ -82,20 +95,23 @@ form.addEventListener('submit', async event => {
   $('report-preview').hidden = true;
   $('report-preview').removeAttribute('src');
   busy(true);
+  let job;
   try {
-    const job = await request('/api/jobs', {
+    job = await request('/api/jobs', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(Object.fromEntries(new FormData(form))),
     });
-    activeJob = job.id;
-    remember(activeJob);
-    await loadInvestigation(activeJob);
   } catch (error) {
+    // 只有提交本身失败才回到表单报错；任务已创建后的加载问题由执行页提示。
     $('form-error').textContent = error.message;
     $('form-error').hidden = false;
     busy(false);
-    if (activeJob) $('retry-status').hidden = false;
+    return;
   }
+  activeJob = job.id;
+  remember(activeJob);
+  // 202 已确认后台受理：立即切换执行页，元数据/历史/实时订阅随后异步补齐。
+  void loadInvestigation(activeJob);
 });
 $('retry-status').addEventListener('click', () => readyJob === activeJob ? poll() : loadInvestigation(activeJob));
 // A dedicated workbench is bound to its server-supplied task ID, never browser history.
@@ -351,12 +367,12 @@ function applyEvent(event, replay = false) {
   else agent.steps.set(event.step, LiveProgress.merge(agent, event));
   renderExecutionLog();
   renderAgents();
-  if (event.step === 'job' && ['succeeded','failed'].includes(event.status)) { eventSource?.close(); setConnection('finished'); jobEnded = Date.parse(event.time); if (!replay) poll(); }
+  if (event.step === 'job' && ['succeeded','failed'].includes(event.status)) { stopLiveStream(); setConnection('finished'); jobEnded = Date.parse(event.time); if (!replay) poll(); }
 }
 async function loadInvestigation(id) {
   if (!id) return;
   loadingJob = id; readyJob = null;
-  clearTimeout(pollTimer); eventSource?.close();
+  clearTimeout(pollTimer); stopLiveStream();
   resetCompletedViews();
   selectedAgent = 'industry'; eventCursor = 0; agents.clear(); auditEvents.length = 0;
   $('agent-list').replaceChildren(); $('agent-steps').replaceChildren(); $('execution-log').replaceChildren();
@@ -410,20 +426,68 @@ async function loadInvestigation(id) {
     }
   }
 }
-function connectEvents(id) {
+function stopLiveStream() {
+  clearTimeout(recoveryTimer);
+  recoveryTimer = null;
+  streamGeneration++;
   eventSource?.close();
+  eventSource = null;
+}
+function connectEvents(id) {
+  stopLiveStream();
+  const generation = streamGeneration;
+  reconnectAttempt = 0;
   setPhase('execution');
   $('investigation-overview').hidden = false;
   setConnection('connecting');
   document.body.classList.add('is-investigating'); $('live-workspace').hidden = false;
-  eventSource = new EventSource(`/api/jobs/${id}/events?after=${eventCursor}`);
-  eventSource.onopen = () => { if (id === activeJob) setConnection('connected'); };
-  eventSource.onmessage = message => {
-    if (id !== activeJob) return;
+  const source = new EventSource(`/api/jobs/${id}/events?after=${eventCursor}`);
+  eventSource = source;
+  source.onopen = () => {
+    if (id !== activeJob || generation !== streamGeneration) return;
+    reconnectAttempt = 0;
+    clearTimeout(recoveryTimer);
+    setConnection('connected');
+  };
+  source.onmessage = message => {
+    if (id !== activeJob || generation !== streamGeneration) return;
     let event; try { event = JSON.parse(message.data); } catch (_) { return; }
     applyEvent(event);
   };
-  eventSource.onerror = () => { if (id !== activeJob) return; setConnection('retrying'); $('job-message').textContent = '实时连接暂时中断，正在重连；后台调查继续执行。'; };
+  source.onerror = () => {
+    if (id !== activeJob || generation !== streamGeneration) return;
+    source.close(); // 交给受控恢复流程，避免浏览器原生重试与手动重连重叠。
+    setConnection('retrying');
+    $('job-message').textContent = '实时连接暂时中断，正在补齐进度；后台调查继续执行，无需重复提交。';
+    scheduleRecovery(id, generation);
+  };
+}
+function scheduleRecovery(id, generation, immediate = false) {
+  clearTimeout(recoveryTimer);
+  if (id !== activeJob || generation !== streamGeneration) return;
+  const wait = immediate ? 0 : Math.min(15000, 1000 * Math.pow(2, reconnectAttempt++));
+  recoveryTimer = setTimeout(() => {
+    if (id !== activeJob || generation !== streamGeneration) return;
+    (async () => {
+      try {
+        // 先回放断线期间的审计事件，再按最新游标重建订阅，避免重复或遗漏。
+        const history = await request(`/api/jobs/${id}/events?history=1`);
+        if (id !== activeJob || generation !== streamGeneration) return;
+        for (const event of history.events || []) applyEvent(event, true);
+        eventCursor = Math.max(eventCursor, history.cursor || 0);
+        const current = await poll();
+        if (id !== activeJob || generation !== streamGeneration) return;
+        if (current && ['succeeded','failed'].includes(current.status)) return;
+        reconnectAttempt = 0;
+        connectEvents(id);
+      } catch (_) {
+        if (id === activeJob && generation === streamGeneration) {
+          setConnection('retrying');
+          scheduleRecovery(id, generation);
+        }
+      }
+    })();
+  }, wait);
 }
 setInterval(() => {
   if (!jobStarted) return;
@@ -449,8 +513,14 @@ function setPhase(phase) {
 }
 function setConnection(state) {
   const element = $('event-connection'); element.dataset.state = state;
-  element.textContent = {connecting:'连接实时事件中', connected:'实时事件已连接', retrying:'连接中断，自动重连中', finished:'事件接收完成'}[state];
+  element.textContent = {connecting:'连接实时事件中', connected:'实时事件已连接', retrying:'连接中断 · 正在补齐进度', finished:'事件接收完成'}[state];
+  element.title = state === 'retrying' ? '点击立即重新连接；后台调查不受影响' : '';
 }
+// 连接标签可手动触发一次即时恢复（自动恢复仍在后台按退避进行）。
+$('event-connection').addEventListener('click', () => {
+  if (!activeJob || !['retrying','connecting'].includes($('event-connection').dataset.state)) return;
+  scheduleRecovery(activeJob, streamGeneration, true);
+});
 function configureWorkflow(job) {
   $('workflow-note').textContent = job.mode === 'offline' ? '全图模拟执行，不调用业务模型' : '无上游节点并行启动；下游等待所有必需上游完成';
   for (const meta of job.nodes || []) {
