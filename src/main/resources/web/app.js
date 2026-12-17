@@ -10,6 +10,10 @@ let readyJob = null;
 let recoveryTimer = null;
 let streamGeneration = 0;
 let reconnectAttempt = 0;
+// 完成提示只对"本次会话中亲眼看到在运行、随后转为成功"的任务弹一次；
+// 打开历史已完成记录不弹，避免每次刷新或回访都被打断。
+const observedRunningJobs = new Set();
+const completionPrompted = new Set();
 
 function remember(id) {
   if (typeof CustomEvent !== 'undefined') globalThis.dispatchEvent?.(new CustomEvent('investigation-change'));
@@ -59,11 +63,13 @@ async function poll() {
       completedJob = job;
       busy(false);
       showCompletedPhase(['review','report'].includes(displayedStage) ? displayedStage : 'execution');
+      maybePromptCompletion(job);
     } else if (job.status === 'failed') {
       showState('调查未完成', job.error, job.status);
       $('status-badge').textContent = '未完成';
       busy(false);
     } else {
+      observedRunningJobs.add(requestedJob); // 本次会话确实看到该任务在跑，成功后才提示。
       const reconnecting = $('event-connection')?.dataset.state === 'retrying';
       const detail = reconnecting
         ? '实时连接暂时中断，正在自动补齐进度；后台调查继续运行，无需重复提交。'
@@ -555,6 +561,7 @@ function renderDownloads(job) {
 // The review is a read-only result display. Navigation never approves or reruns an investigation.
 function resetCompletedViews() {
   completedJob = null;
+  closeCompletionDialog();
   for (const id of ['execution-complete-actions','redline-review','report-stage-back','report-actions','all-downloads','report-preview']) $(id).hidden = true;
   $('report-preview').removeAttribute('src');
 }
@@ -581,6 +588,35 @@ function showCompletedPhase(phase) {
   } else {
     showState('流水线执行完成', '请点击“下一步：红线复核”，查看本次调查的 D1–D7 结果后进入报告。', 'succeeded');
   }
+}
+// 完成提示：只针对本次会话亲眼看到运行、随后成功且尚未提示过的任务弹出一次。
+// 打开历史已完成记录时 observedRunningJobs 不含该 id，因此不会打扰。
+function maybePromptCompletion(job) {
+  if (!job || job.status !== 'succeeded' || job.mode === 'offline') return;
+  if (!observedRunningJobs.has(job.id) || completionPrompted.has(job.id)) return;
+  if (document.body.classList.contains?.('is-completion-prompted')) return;
+  completionPrompted.add(job.id);
+  openCompletionDialog(job);
+}
+function openCompletionDialog(job) {
+  const reports = Object.keys(job.reports || {}).filter(key => key !== 'html').length;
+  const start = job.started_at ? Date.parse(job.started_at) : NaN;
+  const end = job.finished_at ? Date.parse(job.finished_at) : NaN;
+  const elapsed = Number.isFinite(start) && Number.isFinite(end) && end >= start
+    ? `${((end - start) / 1000).toFixed(1)}秒` : '—';
+  $('completion-title').textContent = '报告已生成';
+  $('completion-message').textContent = '本次智能体调查已完成，报告与审计留痕已归档。下一步仅切换展示页面，不代表授信审批。';
+  const meta = $('completion-meta'); meta.replaceChildren();
+  for (const [label, value] of [['调查企业', job.summary?.company_name || job.summary?.company_id || '企业调查'], ['技能报告', `${reports} 份`], ['调查用时', elapsed], ['调查编号', job.id]]) {
+    const cell = node('div'); cell.append(node('dt', label), node('dd', value)); meta.append(cell);
+  }
+  document.body.classList.add('is-completion-prompted');
+  $('completion-dialog').hidden = false;
+  $('completion-to-review').focus?.();
+}
+function closeCompletionDialog() {
+  $('completion-dialog').hidden = true;
+  document.body.classList.remove('is-completion-prompted');
 }
 function renderRedlineReview(job) {
   const review = job.redline_review;
@@ -617,6 +653,14 @@ $('to-redline-review').addEventListener('click',()=>navigateCompleted('review'))
 $('review-back').addEventListener('click',()=>navigateCompleted('execution'));
 $('review-to-report').addEventListener('click',()=>navigateCompleted('report'));
 $('report-back-to-review').addEventListener('click',()=>navigateCompleted('review'));
+
+// 完成提示框的交互：下一步沿用既有只读导航，不留在本页则仅关闭。
+$('completion-to-review').addEventListener('click', () => { closeCompletionDialog(); navigateCompleted('review'); });
+$('completion-to-report').addEventListener('click', () => { closeCompletionDialog(); navigateCompleted('report'); });
+$('completion-dismiss').addEventListener('click', closeCompletionDialog);
+$('completion-close').addEventListener('click', closeCompletionDialog);
+$('completion-dialog').querySelector?.('[data-close-completion]')?.addEventListener('click', closeCompletionDialog);
+globalThis.addEventListener?.('keydown', event => { if (event.key === 'Escape' && !$('completion-dialog').hidden) closeCompletionDialog(); });
 
 // Read-only accessor used by the isolated global Q&A widget.
 globalThis.getCurrentInvestigationId = () => activeJob;
