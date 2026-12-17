@@ -20,6 +20,70 @@ function remember(id) {
   if (document.body.dataset?.jobId) return;
   try { id ? sessionStorage.setItem('investigation-job', id) : sessionStorage.removeItem('investigation-job'); } catch (_) {}
 }
+// 项目资料库：只保存本机浏览器，不影响调查、报告或审计产物。
+const LIBRARY_KEY = 'credit-workbench-library-v1';
+const LIBRARY_FIELDS_KEY = 'credit-workbench-library-fields-v1';
+function libraryStorage() {
+  try { return typeof localStorage === 'undefined' ? null : localStorage; } catch (_) { return null; }
+}
+function readLibraryMap(key) {
+  const store = libraryStorage(); if (!store) return {};
+  try {
+    const raw = store.getItem(key); const value = raw ? JSON.parse(raw) : null;
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch (_) { return {}; }
+}
+function writeLibraryMap(key, value) {
+  const store = libraryStorage(); if (!store) return;
+  try { store.setItem(key, JSON.stringify(value)); } catch (_) { /* 隐私模式或容量不足时静默跳过 */ }
+}
+function rememberLibraryFields(jobId, fields) {
+  const all = readLibraryMap(LIBRARY_FIELDS_KEY); all[jobId] = fields; writeLibraryMap(LIBRARY_FIELDS_KEY, all);
+}
+function forgetLibraryFields(jobId) {
+  const store = libraryStorage(); if (!store) return;
+  try {
+    const raw = store.getItem(LIBRARY_FIELDS_KEY);
+    const all = raw ? JSON.parse(raw) : null;
+    if (!all || typeof all !== 'object' || Array.isArray(all) || !Object.prototype.hasOwnProperty.call(all, jobId)) return;
+    delete all[jobId];
+    if (Object.keys(all).length) store.setItem(LIBRARY_FIELDS_KEY, JSON.stringify(all));
+    else store.removeItem(LIBRARY_FIELDS_KEY);
+  } catch (_) { /* 存储不可用时跳过清理 */ }
+}
+function archiveLibraryJob(job) {
+  if (!job || job.status !== 'succeeded') return;
+  const fields = readLibraryMap(LIBRARY_FIELDS_KEY)[job.id] || {};
+  const summary = job.summary || {};
+  const companyName = String(summary.company_name || summary.company_id || '未命名客户').trim() || '未命名客户';
+  const product = String(fields.project_product || '未标注产品').trim() || '未标注产品';
+  const key = JSON.stringify([companyName, product]);
+  const projects = readLibraryMap(LIBRARY_KEY);
+  const now = job.finished_at || new Date().toISOString();
+  // 同一次调查无论轮询多少次都只归档一次；展示字段被消费后再次调用也不能另建项目。
+  for (const existingProject of Object.values(projects)) {
+    if (existingProject && Array.isArray(existingProject.runs)
+      && existingProject.runs.some(item => item && item.jobId === job.id)) return;
+  }
+  const reports = Object.keys(job.reports || {}).filter(name => name !== 'html').length;
+  const run = {jobId:job.id, at:now, reports, mode:job.mode || ''};
+  const previous = projects[key] && typeof projects[key] === 'object' ? projects[key] : null;
+  const project = previous || {companyName, product, amount:'', term:'', purpose:'', dataScope:'', period:'', scenario:'', runs:[], createdAt:now};
+  project.companyName = companyName; project.product = product;
+  if (fields.project_amount) project.amount = fields.project_amount;
+  if (fields.project_term) project.term = fields.project_term;
+  if (fields.project_purpose) project.purpose = fields.project_purpose;
+  if (fields.project_data_scope) project.dataScope = fields.project_data_scope;
+  if (!project.period && summary.report_period) project.period = summary.report_period;
+  if (!project.scenario && summary.scenario) project.scenario = summary.scenario;
+  if (!Array.isArray(project.runs)) project.runs = [];
+  const index = project.runs.findIndex(item => item && item.jobId === job.id);
+  if (index >= 0) project.runs[index] = run; else project.runs.push(run);
+  project.updatedAt = now;
+  projects[key] = project;
+  writeLibraryMap(LIBRARY_KEY, projects);
+  forgetLibraryFields(job.id);
+}
 function busy(value) {
   $('start-button').disabled = value;
   $('start-button').textContent = value ? '调查进行中…' : '开始调查 ↗';
@@ -61,8 +125,9 @@ async function poll() {
     if (job.status === 'succeeded') {
       if (!completedJob || completedJob.id !== job.id) displayedStage = 'execution';
       completedJob = job;
+      archiveLibraryJob(job);
       busy(false);
-      showCompletedPhase(['review','report'].includes(displayedStage) ? displayedStage : 'execution');
+      showCompletedPhase(['review','report','library'].includes(displayedStage) ? displayedStage : 'execution');
       maybePromptCompletion(job);
     } else if (job.status === 'failed') {
       showState('调查未完成', job.error, job.status);
@@ -101,12 +166,23 @@ form.addEventListener('submit', async event => {
   $('report-preview').hidden = true;
   $('report-preview').removeAttribute('src');
   busy(true);
+  // 授信项目展示字段只存本机资料库，不提交服务端（服务端会拒绝未知参数）。
+  const submitted = Object.fromEntries(new FormData(form));
+  const displayFields = {};
+  for (const [key, value] of Object.entries(submitted)) {
+    if (key === 'project_product' || key === 'project_amount' || key === 'project_term'
+      || key === 'project_purpose' || key === 'project_data_scope') {
+      displayFields[key] = String(value || '').trim();
+      delete submitted[key];
+    }
+  }
   let job;
   try {
     job = await request('/api/jobs', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      body: JSON.stringify(submitted),
     });
+    if (Object.keys(displayFields).length) rememberLibraryFields(job.id, displayFields);
   } catch (error) {
     // 只有提交本身失败才回到表单报错；任务已创建后的加载问题由执行页提示。
     $('form-error').textContent = error.message;
@@ -514,8 +590,9 @@ function showNewInvestigation() {}
 
 function setPhase(phase) {
   displayedStage = phase;
-  document.body.classList.toggle('is-report-stage',phase === 'report');
-  for (const name of ['input', 'execution', 'review', 'report']) $('phase-' + name).classList.toggle('active', name === phase);
+  document.body.classList.toggle('is-report-stage',phase === 'report' || phase === 'library');
+  document.body.classList.toggle('is-library-stage',phase === 'library');
+  for (const name of ['input', 'execution', 'review', 'report', 'library']) $('phase-' + name).classList.toggle('active', name === phase);
 }
 function setConnection(state) {
   const element = $('event-connection'); element.dataset.state = state;
@@ -562,7 +639,7 @@ function renderDownloads(job) {
 function resetCompletedViews() {
   completedJob = null;
   closeCompletionDialog();
-  for (const id of ['execution-complete-actions','redline-review','report-stage-back','report-actions','all-downloads','report-preview']) $(id).hidden = true;
+  for (const id of ['execution-complete-actions','redline-review','report-stage-back','report-actions','all-downloads','report-preview','report-to-library','project-library']) $(id).hidden = true;
   $('report-preview').removeAttribute('src');
 }
 function showCompletedPhase(phase) {
@@ -572,11 +649,15 @@ function showCompletedPhase(phase) {
   $('live-workspace').hidden = phase !== 'execution';
   $('execution-complete-actions').hidden = phase !== 'execution';
   $('redline-review').hidden = phase !== 'review';
-  for (const id of ['report-stage-back','report-actions','all-downloads','report-preview']) $(id).hidden = phase !== 'report';
+  for (const id of ['report-stage-back','report-actions','all-downloads','report-preview','report-to-library']) $(id).hidden = phase !== 'report';
+  $('project-library').hidden = phase !== 'library';
   $('status-badge').textContent = job.mode === 'offline' ? '预览完成' : '执行完成';
   if (phase === 'review') {
     renderRedlineReview(job);
     showState('红线复核 · 结果展示', '请查看各项判断、资料缺口和原文依据；下一步仅切换到报告展示，不代表审批通过。', 'succeeded');
+  } else if (phase === 'library') {
+    renderLibrary();
+    showState('项目资料库 · 本机归档', '报告已归档；同一客户同一产品再次产出报告时记入该项目的下一次运行。', 'succeeded');
   } else if (phase === 'report') {
     renderDownloads(job);
     $('open-report').href = job.reports.html;
@@ -645,6 +726,44 @@ function renderRedlineReview(job) {
     cards.append(card);
   }
 }
+// 项目资料库：按“客户名称 + 产品”聚合本机已归档报告，只读展示，不改动调查产物。
+function libraryTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  const pad = n => String(n).padStart(2,'0');
+  return `${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+function renderLibrary() {
+  const projects = Object.values(readLibraryMap(LIBRARY_KEY))
+    .filter(item => item && typeof item === 'object' && Array.isArray(item.runs))
+    .sort((a,b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+  const select = $('library-product-filter');
+  const products = [...new Set(projects.map(item => item.product).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'zh-CN'));
+  const selected = products.includes(select.value) ? select.value : '';
+  const allOption = node('option','全部产品'); allOption.value = '';
+  select.replaceChildren(allOption);
+  for (const product of products) { const option = node('option',product); option.value = product; select.append(option); }
+  select.value = selected;
+  const keyword = String($('library-search').value || '').trim().toLowerCase();
+  const visible = projects.filter(item =>
+    (!selected || item.product === selected) &&
+    (!keyword || String(item.companyName || '').toLowerCase().includes(keyword)));
+  const runs = visible.reduce((sum,item) => sum + item.runs.length, 0);
+  const reports = visible.reduce((sum,item) => sum + item.runs.reduce((count,run) => count + (Number(reportCount(run)) || 0), 0), 0);
+  $('library-count').textContent = `共 ${visible.length} 个项目 · 进行中 ${runs} 次运行 · 已归档 ${reports} 份报告`;
+  const rows = $('library-rows'); rows.replaceChildren();
+  for (const item of visible) {
+    const row = node('tr');
+    const cells = [item.companyName || '—', item.product || '—', item.amount || '—', item.term || '—',
+      item.purpose || '—', libraryTime(item.updatedAt), `${item.runs.length}次`, `${item.runs.reduce((count,run)=>count+(Number(reportCount(run))||0),0)}份`,
+      item.dataScope || '—'];
+    for (const text of cells) row.append(node('td', text));
+    const statusCell = node('td'); const pill = node('span','进行中','library-status'); statusCell.append(pill); row.append(statusCell);
+    rows.append(row);
+  }
+  $('library-empty').hidden = visible.length > 0;
+}
+function reportCount(run) { return run && run.reports !== undefined ? run.reports : (run && run.report_count) || 0; }
 function navigateCompleted(phase) {
   showCompletedPhase(phase);
   globalThis.scrollTo?.({top:0,behavior:'auto'});
@@ -653,10 +772,16 @@ $('to-redline-review').addEventListener('click',()=>navigateCompleted('review'))
 $('review-back').addEventListener('click',()=>navigateCompleted('execution'));
 $('review-to-report').addEventListener('click',()=>navigateCompleted('report'));
 $('report-back-to-review').addEventListener('click',()=>navigateCompleted('review'));
+$('report-to-library-button').addEventListener('click',()=>navigateCompleted('library'));
+$('library-to-report').addEventListener('click',()=>navigateCompleted('report'));
+$('library-back').addEventListener('click',()=>navigateCompleted('report'));
+$('library-search').addEventListener('input',renderLibrary);
+$('library-product-filter').addEventListener('change',renderLibrary);
 
 // 完成提示框的交互：下一步沿用既有只读导航，不留在本页则仅关闭。
 $('completion-to-review').addEventListener('click', () => { closeCompletionDialog(); navigateCompleted('review'); });
 $('completion-to-report').addEventListener('click', () => { closeCompletionDialog(); navigateCompleted('report'); });
+$('completion-to-library').addEventListener('click', () => { closeCompletionDialog(); navigateCompleted('library'); });
 $('completion-dismiss').addEventListener('click', closeCompletionDialog);
 $('completion-close').addEventListener('click', closeCompletionDialog);
 $('completion-dialog').querySelector?.('[data-close-completion]')?.addEventListener('click', closeCompletionDialog);

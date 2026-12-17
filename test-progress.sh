@@ -35,3 +35,4 @@ node src/test/js/progress-display.test.js "$fixtures"
 node src/test/js/workbench-loading.test.js
 node src/test/js/async-execution.test.js
 node src/test/js/completion-dialog.test.js
+node src/test/js/project-library.test.js
