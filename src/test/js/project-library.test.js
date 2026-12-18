@@ -49,8 +49,15 @@ function snapshot(id, companyName) {
     nodes: [{key: 'industry', label: '行业分析', upstream: [], focus: [], step_details: {}}],
     workflow: {industry: [['skill_step:0', '步骤0']]}};
 }
+function project(company, product, jobId, extra = {}) {
+  return {companyName: company, product, amount: '4,000万元', term: '12个月', purpose: '整车采购',
+    dataScope: '已授权', period: '2025', scenario: '贷前尽调',
+    updatedAt: '2026-12-17T10:01:00+08:00',
+    runs: [{jobId, at: '2026-12-17T10:01:00+08:00', reports: 2, mode: 'agentscope',
+      reportUrl: `/api/jobs/${jobId}/reports/html`, workbenchUrl: `/workbench/${jobId}`}], ...extra};
+}
 
-function harness({fields = [], statuses = new Map(), storage = new Map()} = {}) {
+function harness({fields = [], statuses = new Map(), library = {projects: []}} = {}) {
   const elements = new Map(), requests = [], timers = new Map(), globalListeners = new Map();
   let timerSeq = 0;
   const document = {
@@ -58,13 +65,8 @@ function harness({fields = [], statuses = new Map(), storage = new Map()} = {}) 
     createElement: () => new Element('created'),
     getElementById(id) { if (!elements.has(id)) elements.set(id, new Element(id)); return elements.get(id); }
   };
-  const localStorage = {
-    getItem: key => storage.has(key) ? storage.get(key) : null,
-    setItem: (key, value) => storage.set(key, String(value)),
-    removeItem: key => storage.delete(key)
-  };
   const context = {
-    document, localStorage,
+    document,
     sessionStorage: {getItem: () => null, setItem() {}, removeItem() {}},
     setInterval: () => 0,
     setTimeout(fn, ms) { const id = ++timerSeq; timers.set(id, {fn, ms}); return id; },
@@ -77,6 +79,10 @@ function harness({fields = [], statuses = new Map(), storage = new Map()} = {}) 
       if (url === '/api/jobs' && options?.method === 'POST') {
         return {ok: true, status: 202, json: async () => ({id: JOB, job_id: JOB, status: 'queued'})};
       }
+      if (url === '/api/library/fields' && options?.method === 'POST') {
+        return json({ok: true, job_id: JSON.parse(options.body).job_id});
+      }
+      if (url === '/api/library') return json(library);
       if (url.endsWith('?history=1')) return json({events: [], cursor: 0});
       if (/^\/api\/jobs\/[0-9a-f]{32}$/.test(url)) {
         const id = url.slice(-32);
@@ -93,109 +99,116 @@ function harness({fields = [], statuses = new Map(), storage = new Map()} = {}) 
   vm.createContext(context);
   vm.runInContext(source, context);
   return {
-    context, document, requests, timers, storage,
+    context, document, requests, timers,
     el: id => document.getElementById(id),
     run: code => vm.runInContext(code, context),
     key(name, event = {}) { for (const h of globalListeners.get(name) || []) h(event); }
   };
 }
 
-async function submitArchivesAndRenders() {
-  const succeeded = snapshot(JOB, '广州某莱汽车销售服务有限公司');
+async function submitRegistersFieldsOnServer() {
   const h = harness({
     fields: [
       ['company_id', 'DEMO001'], ['company_name', '广州某莱汽车销售服务有限公司'],
       ['report_period', '2025'], ['scenario', '贷前尽调'], ['operator', 'tester'], ['mode', 'offline'],
       ['project_product', '车翼通'], ['project_amount', '4,000万元'], ['project_term', '12个月'],
       ['project_purpose', '整车采购'], ['project_data_scope', '已授权']
-    ],
-    statuses: new Map([[JOB, succeeded]])
+    ]
   });
-  // 提交时，展示字段被剥离，只写入本机存储；报告成功后自动归档。
   h.el('investigation-form').dispatch('submit', {preventDefault() {}});
   await tick();
   const post = h.requests.find(([url, options]) => url === '/api/jobs' && options?.method === 'POST');
   assert.ok(post, 'form submits a job');
   const body = JSON.parse(post[1].body);
-  assert.equal(body.project_product, undefined, 'display-only fields are not sent to the server');
-  assert.equal(body.project_amount, undefined, 'amount field is not sent to the server');
+  assert.equal(body.project_product, undefined, 'display fields are not sent to the investigation API');
+  assert.equal(body.project_amount, undefined, 'unknown fields are not sent to the investigation API');
   assert.equal(body.company_id, 'DEMO001');
-  const projects = JSON.parse(h.storage.get('credit-workbench-library-v1'));
-  assert.equal(Object.keys(projects).length, 1, 'one project archived');
-  const key = JSON.stringify(['广州某莱汽车销售服务有限公司', '车翼通']);
-  assert.ok(projects[key], 'project keyed by company + product');
-  assert.equal(projects[key].amount, '4,000万元');
-  assert.equal(projects[key].dataScope, '已授权');
-  assert.equal(projects[key].runs.length, 1);
-  assert.equal(projects[key].runs[0].reports, 2, 'report count excludes merged HTML');
-  assert.equal(h.storage.has('credit-workbench-library-fields-v1'), false, 'pending display fields consumed');
+  const fieldsPost = h.requests.find(([url, options]) => url === '/api/library/fields' && options?.method === 'POST');
+  assert.ok(fieldsPost, 'display fields are registered with the library API');
+  const fields = JSON.parse(fieldsPost[1].body);
+  assert.equal(fields.job_id, JOB);
+  assert.equal(fields.fields.product, '车翼通');
+  assert.equal(fields.fields.amount, '4,000万元');
+  assert.equal(fields.fields.term, '12个月');
+  assert.equal(fields.fields.purpose, '整车采购');
+  assert.equal(fields.fields.data_scope, '已授权');
+  console.log('PASS submit strips analysis fields and registers library fields on server');
+}
 
-  // 同一调查重复轮询不会重复计入运行。
-  await h.run(`archiveLibraryJob(${JSON.stringify(snapshot(JOB, '广州某莱汽车销售服务有限公司'))})`);
-  const deduped = JSON.parse(h.storage.get('credit-workbench-library-v1'));
-  assert.equal(deduped[key].runs.length, 1, 'same job id is idempotent');
-
-  // 另一次调查同客户同产品：归入同一项目并增加运行次数。
-  await h.run(`rememberLibraryFields('${JOB2}',{project_product:'车翼通'});archiveLibraryJob(${JSON.stringify(snapshot(JOB2, '广州某莱汽车销售服务有限公司'))})`);
-  const merged = JSON.parse(h.storage.get('credit-workbench-library-v1'));
-  assert.equal(Object.keys(merged).length, 1, 'same customer and product reuse the project');
-  assert.equal(merged[key].runs.length, 2, 'a new job increments run count');
-
-  // 不同产品：独立项目。
-  await h.run(`rememberLibraryFields('${JOB3}',{project_product:'其他产品'});archiveLibraryJob(${JSON.stringify(snapshot(JOB3, '广州某莱汽车销售服务有限公司'))})`);
-  const other = JSON.parse(h.storage.get('credit-workbench-library-v1'));
-  assert.equal(Object.keys(other).length, 2, 'different product creates a separate project');
-
-  // 进入资料库阶段时渲染表格。
+async function pageOpensAnyTimeAndRendersServerData() {
+  const library = {projects: [project('广州某莱汽车销售服务有限公司', '车翼通', JOB),
+    project('广州某莱汽车销售服务有限公司', '其他产品', JOB2),
+    project('乙企业', '车翼通', JOB3)], total_projects: 3, total_runs: 3, total_reports: 6};
+  const h = harness({library});
   h.el('library-search').value = '';
-  await h.run(`completedJob=${JSON.stringify(snapshot(JOB, '广州某莱汽车销售服务有限公司'))};navigateCompleted('library')`);
-  assert.equal(h.el('project-library').hidden, false, 'library stage visible');
-  assert.equal(h.el('report-to-library').hidden, true, 'report navigation hidden on library stage');
-  assert.equal(h.el('phase-library').classList.contains('active'), true, 'fifth phase indicator active');
-  assert.equal(h.run('displayedStage'), 'library');
-  assert.equal(h.el('library-rows').children.length, 2, 'two projects rendered');
-  assert.ok(h.el('library-count').textContent.includes('3 次运行'), 'run count aggregated');
-  assert.ok(h.el('library-count').textContent.includes('6 份报告'), 'report count summed from runs');
-  const firstRowCells = h.el('library-rows').children[0].children.map(cell => cell.children[0]?.textContent || cell.textContent);
-  assert.ok(firstRowCells.includes('车翼通') || firstRowCells.includes('其他产品'), 'product cell rendered');
-  assert.ok(firstRowCells.some(text => text.includes('进行中')), 'status rendered');
-  assert.equal(h.el('library-empty').hidden, true, 'empty hint hidden when projects exist');
+  // 任意阶段、无任务时可从导航条切入整页。
+  h.el('library-open').dispatch('click');
+  await tick();
+  assert.equal(h.el('library-page').hidden, false, 'library page shown from permanent nav button');
+  assert.ok(h.document.body.classList.contains('is-library-view'), 'body switched to library view');
+  assert.equal(h.run('displayedStage'), 'input', 'library does not change the investigation phase');
+  assert.ok(h.requests.some(([url]) => url === '/api/library'), 'projects loaded from server');
+  assert.equal(h.el('library-rows').children.length, 3, 'all projects rendered');
+  assert.ok(h.el('library-count').textContent.includes('3 次运行'), 'run count from server');
+  assert.ok(h.el('library-count').textContent.includes('6 份报告'), 'report count from server');
 
-  // 搜索与产品筛选。
+  // 报告与客户名称链接指向原报告和工作台。
+  const firstRow = h.el('library-rows').children[0];
+  const companyLink = firstRow.children[0].children[0];
+  const reportLink = firstRow.children[7].children[0];
+  assert.match(companyLink.href, /^\/workbench\/[0-9a-f]{32}$/, 'company links to workbench');
+  assert.match(reportLink.href, /\/reports\/html$/, 'report count links to original report');
+  assert.equal(reportLink.textContent, '2份');
+  assert.equal(h.el('library-rows').children[0].children[9].children[0].textContent, '已归档');
+
+  // 搜索与产品筛选（纯前端过滤，不再写本机存储）。
   h.el('library-search').value = '不存在';
   h.el('library-search').dispatch('input');
   assert.equal(h.el('library-rows').children.length, 0, 'search narrows rows');
-  assert.equal(h.el('library-empty').hidden, false, 'empty hint shown for no matches');
+  assert.equal(h.el('library-empty').hidden, false, 'empty hint shown');
   h.el('library-search').value = '';
   h.el('library-search').dispatch('input');
-  assert.equal(h.el('library-rows').children.length, 2, 'clearing search restores rows');
+  assert.equal(h.el('library-rows').children.length, 3, 'clearing search restores rows');
   const filter = h.el('library-product-filter');
   filter.value = '车翼通';
   filter.dispatch('change');
-  assert.equal(h.el('library-rows').children.length, 1, 'product filter narrows rows');
+  assert.equal(h.el('library-rows').children.length, 2, 'product filter narrows rows');
 
-  // 从资料库返回报告阶段。
-  h.el('library-to-report').dispatch('click');
-  assert.equal(h.run('displayedStage'), 'report');
-  assert.equal(h.el('project-library').hidden, true);
-  assert.equal(h.el('report-to-library').hidden, false);
-  console.log('PASS library archive, dedupe, grouping, table render, filters and navigation');
+  // 缓存：再次打开不重复请求；返回按钮与 Esc 可切回工作台。
+  const requestsBefore = h.requests.length;
+  h.el('library-close').dispatch('click');
+  assert.equal(h.el('library-page').hidden, true, 'back button hides library page');
+  assert.ok(!h.document.body.classList.contains('is-library-view'), 'body leaves library view');
+  h.el('library-open').dispatch('click');
+  await tick();
+  assert.equal(h.requests.length, requestsBefore, 'open event itself sends no request when cached');
+  assert.ok(!h.requests.slice(requestsBefore).some(([url]) => url === '/api/library'), 'cached data avoids refetch');
+  h.key('keydown', {key: 'Escape'});
+  assert.equal(h.el('library-page').hidden, true, 'Escape closes library page');
+  console.log('PASS library page opens at any phase, renders server data with links, filters and caching');
 }
 
-async function reportStageEntryAndCompletionButton() {
-  const h = harness();
-  await h.run(`activeJob='${JOB}';completedJob=${JSON.stringify(snapshot(JOB, '乙企业'))};navigateCompleted('report')`);
-  assert.equal(h.el('report-to-library').hidden, false, 'report stage offers library entry');
-  h.el('report-to-library-button').dispatch('click');
-  assert.equal(h.run('displayedStage'), 'library');
-  assert.equal(h.el('report-to-library').hidden, true);
-  h.el('completion-to-library').dispatch('click');
-  assert.equal(h.run('displayedStage'), 'library', 'completion dialog library button works');
-  console.log('PASS report-to-library entry and completion dialog shortcut');
+async function reopeningAfterNewJobRefetches() {
+  const h = harness({library: {projects: []}});
+  h.el('library-search').value = '';
+  h.el('library-open').dispatch('click');
+  await tick();
+  const firstFetch = h.requests.filter(([url]) => url === '/api/library').length;
+  assert.equal(firstFetch, 1);
+  h.el('library-close').dispatch('click');
+  // 新任务提交会使缓存失效。
+  h.el('investigation-form').dispatch('submit', {preventDefault() {}});
+  await tick();
+  h.el('library-open').dispatch('click');
+  await tick();
+  const secondFetch = h.requests.filter(([url]) => url === '/api/library').length;
+  assert.equal(secondFetch, 2, 'new investigation invalidates library cache');
+  console.log('PASS new investigation invalidates cached library');
 }
 
 async function main() {
-  await submitArchivesAndRenders();
-  await reportStageEntryAndCompletionButton();
+  await submitRegistersFieldsOnServer();
+  await pageOpensAnyTimeAndRendersServerData();
+  await reopeningAfterNewJobRefetches();
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

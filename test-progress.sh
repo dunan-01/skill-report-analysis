@@ -20,6 +20,7 @@ java -cp "$classes:lib/*" com.credit.AuditInputRefsTest
 java -cp "$classes:lib/*" com.credit.EnabledWorkflowTest
 java -cp "$classes:lib/*" com.credit.PdfExportTest
 java -cp "$classes:lib/*" com.credit.CreditIntegrationTest
+java -cp "$classes:lib/*" com.credit.LibraryStoreTest
 java -cp "$classes:lib/*" com.credit.QaMarkdownTest
 java -cp "$classes:lib/*" com.credit.QaRelevanceTest
 java -cp "$classes:lib/*" com.credit.InvestigationQaTest

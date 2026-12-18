@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>企业调查工作台</title><link rel="stylesheet" href="/app.css?v=20261216-gates"><script defer src="/app.js?v=20261216-gates"></script><script defer src="/qa.js?v=20261216-gates"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>企业调查工作台</title><link rel="stylesheet" href="/app.css?v=20261217-library-page"><script defer src="/app.js?v=20261217-library-page"></script><script defer src="/qa.js?v=20261217-library-page"></script></head>
 <body>
 <main>
-<header class="app-header"><a class="app-brand" href="/" aria-label="尽调数字员工工作台首页"><span class="app-mark" aria-hidden="true">M</span><span>尽调数字员工工作台</span></a><div class="workflow-phase" aria-label="调查阶段"><span id="phase-input" class="active"><b aria-hidden="true">1</b>调查录入</span><span id="phase-execution"><b aria-hidden="true">2</b>流水线执行</span><span id="phase-review"><b aria-hidden="true">3</b>红线复核</span>    <span id="phase-report"><b aria-hidden="true">4</b>报告产出</span></div></header>
+<header class="app-header"><a class="app-brand" href="/" aria-label="尽调数字员工工作台首页"><span class="app-mark" aria-hidden="true">M</span><span>尽调数字员工工作台</span></a><div class="workflow-phase" aria-label="调查阶段"><span id="phase-input" class="active"><b aria-hidden="true">1</b>调查录入</span><span id="phase-execution"><b aria-hidden="true">2</b>流水线执行</span><span id="phase-review"><b aria-hidden="true">3</b>红线复核</span><span id="phase-report"><b aria-hidden="true">4</b>报告产出</span><button type="button" id="library-open" class="library-entry" aria-controls="library-page">▤ 项目资料库</button></div><span class="header-caption">9 个技能 · 协同分析</span></header>
 <section class="intro"><div class="eyebrow">CORPORATE INVESTIGATION</div><h1>从企业信息，开始一次完整调查。</h1><p>9 个技能按上下游依赖并行与串行执行，汇集为完整调查报告。</p></section>
 
 <div class="workspace">
@@ -15,11 +15,11 @@
 <div class="pair"><div><label for="period">财报年度 <em>必填</em></label><input id="period" name="report_period" placeholder="例如 2025" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric"></div><div><label for="scenario">调查场景 <em>必填</em></label><select id="scenario" name="scenario"><option>贷前尽调</option><option>贷中监控</option><option>贷后检视</option><option>风险预警</option></select></div></div>
 <label for="operator">操作人 <em>必填</em></label><input id="operator" name="operator" placeholder="姓名或工号" required maxlength="200" autocomplete="name">
 <label for="user-materials">用户材料 <span>选填</span></label><textarea id="user-materials" name="user_materials" maxlength="10000" rows="4" placeholder="填写企业背景、已有材料摘要或目标风险点"></textarea>
-<fieldset><legend>授信项目信息 <span>选填 · 仅存本机</span></legend>
+<fieldset><legend>授信项目信息 <span>选填 · 存入服务端资料库</span></legend>
 <div class="pair"><div><label for="project-product">产品</label><input id="project-product" name="project_product" placeholder="例如 车翼通" maxlength="60" autocomplete="off"></div><div><label for="project-amount">申请金额</label><input id="project-amount" name="project_amount" placeholder="例如 4,000万元" maxlength="60" autocomplete="off"></div></div>
 <div class="pair"><div><label for="project-term">期限</label><input id="project-term" name="project_term" placeholder="例如 12个月" maxlength="60" autocomplete="off"></div><div><label for="project-purpose">资金用途</label><input id="project-purpose" name="project_purpose" placeholder="例如 整车采购" maxlength="120" autocomplete="off"></div></div>
 <label for="project-data-scope">数据口径</label><select id="project-data-scope" name="project_data_scope"><option value="已授权">已授权</option><option value="部分授权">部分授权</option><option value="未授权">未授权</option><option value="待确认">待确认</option></select>
-<small>这些字段仅用于本机“项目资料库”分组与展示，不参与调查分析、不提交到服务端。</small>
+<small>这些字段仅用于“项目资料库”分组与展示，不参与调查分析；随任务登记到服务端，刷新或更换设备仍可查看。</small>
 </fieldset>
 <fieldset><legend>执行方式</legend><label class="choice"><input type="radio" name="mode" value="agentscope" checked><span><strong>智能体调查</strong><small>按依赖运行全部 9 个技能 Agent</small></span></label><label class="choice"><input type="radio" name="mode" value="offline"><span><strong>离线预览</strong><small>无需模型密钥，预览模拟数据报告</small></span></label></fieldset>
 <button class="primary" id="start-button" type="submit">开始调查 <span aria-hidden="true">↗</span></button>
@@ -58,16 +58,15 @@
 <div id="report-stage-back" class="phase-actions" hidden><button type="button" id="report-back-to-review" class="secondary">← 返回红线复核</button></div>
 <div id="report-actions" class="report-actions" hidden><a id="open-report" class="secondary" target="_blank" rel="noopener">打开合并报告 ↗</a><a id="merged-download" download="合并尽调报告.pdf">下载合并 PDF</a><a id="financial-download" download="财报分析.pdf">下载财报 PDF</a><a id="related-download" download="关联交易.pdf">下载关联交易 PDF</a></div>
 <div id="all-downloads" class="report-actions" hidden></div>
-<div id="report-to-library" class="phase-actions" hidden><p>报告已产出，可按“客户名称 + 产品”归档到本机项目资料库。</p><button type="button" id="report-to-library-button" class="primary">下一步：项目资料库 →</button></div>
-<section id="project-library" class="project-library" aria-labelledby="library-title" hidden>
-<div class="library-head"><div class="library-tabs"><span class="library-tab active">项目资料库</span><span class="library-tab-muted">授信项目</span></div><span id="library-count" class="library-count"></span></div>
-<div class="library-toolbar"><label class="qa-sr-only" for="library-search">按客户名称搜索</label><input id="library-search" type="search" placeholder="按客户名称搜索" autocomplete="off"><label class="qa-sr-only" for="library-product-filter">按产品筛选</label><select id="library-product-filter"><option value="">全部产品</option></select><button type="button" id="library-back" class="secondary">返回</button></div>
-<div class="library-table-wrap"><table class="library-table"><thead><tr><th>客户名称</th><th>产品</th><th>申请金额</th><th>期限</th><th>资金用途</th><th>最近入库 ↓</th><th>运行</th><th>报告</th><th>数据口径</th><th>状态</th></tr></thead><tbody id="library-rows"></tbody></table><p id="library-empty" class="library-empty" hidden>尚无归档项目。报告产出后点击“下一步：项目资料库”即可归档。</p></div>
-<p class="library-footnote">每个授信项目按“客户名称 + 产品”建模；同一客户同一产品再次产出报告时记入该项目的下一次运行。历史资料仅保存在本机浏览器，清除浏览器数据会一并移除。</p>
-<div class="phase-actions library-actions"><button type="button" id="library-to-report" class="secondary">← 返回报告</button></div>
-</section>
 </section>
 </div>
+<section id="library-page" class="library-page" aria-labelledby="library-title" hidden>
+<div class="library-page-head"><div><h2 id="library-title">项目资料库</h2><p>服务端归档 · 授信项目按“客户名称 + 产品”聚合</p></div><button type="button" id="library-close" class="secondary library-back">← 返回工作台</button></div>
+<div class="library-toolbar"><label class="qa-sr-only" for="library-search">按客户名称搜索</label><input id="library-search" type="search" placeholder="按客户名称搜索" autocomplete="off"><label class="qa-sr-only" for="library-product-filter">按产品筛选</label><select id="library-product-filter"><option value="">全部产品</option></select><span id="library-count" class="library-count"></span></div>
+<div class="library-table-wrap"><table class="library-table"><thead><tr><th>客户名称</th><th>产品</th><th>申请金额</th><th>期限</th><th>资金用途</th><th>最近入库 ↓</th><th>运行</th><th>报告</th><th>数据口径</th><th>状态</th></tr></thead><tbody id="library-rows"></tbody></table><p id="library-empty" class="library-empty" hidden>尚无归档项目。报告成功产出后会自动归档到这里。</p></div>
+<p id="library-error" class="library-error" role="alert" hidden></p>
+<p class="library-footnote">归档由服务端保存，同一客户同一产品再次产出报告记入该项目的下一次运行；点击报告数可打开原合并报告，点击客户名称可回到对应调查工作台。本页只读，不代表授信审批。</p>
+</section>
 <footer><span>企业调查 · 分析辅助</span><span>调查结果仅供参考，不替代授信审批。</span></footer>
 </main>
 <button id="qa-launcher" class="qa-launcher" type="button" aria-controls="qa-panel" aria-expanded="false" title="打开全局问答，可拖动；Alt+方向键移动"><span aria-hidden="true"></span>全局问答</button>
