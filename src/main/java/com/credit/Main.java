@@ -42,6 +42,7 @@ public final class Main {
     /** 后台单线程调查执行器 */
     final ExecutorService runner;
     final JobStore jobStore;
+    final LibraryStore libraryStore;
     final String publicBaseUrl;
     final java.util.concurrent.Semaphore pdfSlots = new java.util.concurrent.Semaphore(2);
     final java.util.concurrent.Semaphore qaSlots = new java.util.concurrent.Semaphore(2);
@@ -61,6 +62,7 @@ public final class Main {
         DataProvider.configured(env); // 启动即校验接口配置，不发起网络请求。
         this.publicBaseUrl = validatePublicBaseUrl(env.getOrDefault("PUBLIC_BASE_URL", ""));
         this.jobStore = new JobStore(root);
+        this.libraryStore = new LibraryStore(root);
         for (var job : jobStore.load()) jobs.put(job.id,job);
     }
 
@@ -148,6 +150,10 @@ public final class Main {
                         default -> null;
                     };
                     j.status=status;
+                }
+                if ("succeeded".equals(status)) {
+                    try { libraryStore.archiveJob(j); }
+                    catch (Exception libraryError) { System.err.println("["+j.id+"] 资料库归档失败，请检查调查输出目录写权限。"); }
                 }
                 if (j.stop) {
                     j.artifacts=Map.of();
@@ -302,6 +308,21 @@ public final class Main {
                     catch (RuntimeException invalid) { jsonResponse(exchange,400,map("error","请核对任务、智能体和步骤")); }
                     return;
                 }
+                // 项目资料库：任务创建时登记展示字段（此时报告尚未产出）。
+                if ("/api/library/fields".equals(path)) {
+                    String type = Objects.toString(exchange.getRequestHeaders().getFirst("Content-Type"), "").split(";")[0].strip();
+                    if (!"application/json".equals(type)) { jsonResponse(exchange,415,map("error","请使用 JSON 提交资料库字段。")); return; }
+                    byte[] raw = exchange.getRequestBody().readNBytes(16385);
+                    if (raw.length == 0 || raw.length > 16384) { jsonResponse(exchange,raw.length==0?400:413,map("error","资料库字段为空或超过16KB限制。")); return; }
+                    try {
+                        var payload = Support.obj(Support.parse(new String(raw,StandardCharsets.UTF_8)));
+                        String jobId = Support.str(payload.get("job_id"));
+                        if (!jobs.containsKey(jobId)) { jsonResponse(exchange,404,map("error","调查不存在，无法登记资料库字段。")); return; }
+                        libraryStore.recordFields(jobId, LibraryStore.parseFields(payload.get("fields")));
+                        jsonResponse(exchange,200,map("ok",true,"job_id",jobId));
+                    } catch (IllegalArgumentException bad) { jsonResponse(exchange,400,map("error",bad.getMessage())); }
+                    return;
+                }
                 var qaRoute = Pattern.compile("/api/jobs/([0-9a-f]{32})/qa").matcher(path);
                 if (qaRoute.matches()) {
                     var job = jobs.get(qaRoute.group(1));
@@ -367,6 +388,11 @@ public final class Main {
 
             if (!"GET".equals(exchange.getRequestMethod())) {
                 jsonResponse(exchange, 405, map("error", "请求方法不支持"));
+                return;
+            }
+
+            if ("/api/library".equals(path)) {
+                jsonResponse(exchange, 200, libraryStore.snapshot());
                 return;
             }
 

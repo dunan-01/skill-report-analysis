@@ -25,7 +25,11 @@ main { max-width:1840px; padding:0 28px 20px; margin:auto; }
 .workflow-phase > span.active { color:var(--ink); border-color:#a9b8ff; background:#edf0ff; }
 .workflow-phase > span.active b { border-color:var(--accent); background:var(--accent); color:#fff; }
 .workflow-phase:has(#phase-execution.active) #phase-input b,.workflow-phase:has(#phase-report.active) #phase-input b,.workflow-phase:has(#phase-report.active) #phase-execution b { color:var(--green); border-color:#8ccdb9; background:#effaf6; }
-.workflow-phase:has(#phase-library.active) #phase-input b,.workflow-phase:has(#phase-library.active) #phase-execution b,.workflow-phase:has(#phase-library.active) #phase-review b,.workflow-phase:has(#phase-library.active) #phase-report b { color:var(--green); border-color:#8ccdb9; background:#effaf6; }
+.library-entry { display:flex; align-items:center; gap:9px; padding:8px 14px; border:1px solid var(--blue-line); border-radius:24px; background:var(--blue-bg); color:var(--blue-ink); font-size:13px; font-weight:600; white-space:nowrap; cursor:pointer; }
+.library-entry:hover { border-color:var(--accent); }
+body.is-library-view .intro,body.is-library-view .workspace { display:none!important; }
+body.is-library-view .library-entry { border-color:var(--accent); background:#edf0ff; }
+body.is-library-view #job-state,body.is-library-view #investigation-overview { display:none!important; }
 .intro { padding:12px 0 22px; }
 .eyebrow { color:var(--accent); font-size:11px; font-weight:600; letter-spacing:.16em; }
 h1 { margin:12px 0 10px; font-size:clamp(24px,2.3vw,32px); line-height:1.45; font-weight:650; }
@@ -197,7 +201,6 @@ body.is-investigating:has(#phase-execution.active) .app-header { margin-bottom:1
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
 /* Completed investigations are reviewed in explicit display stages, never auto-approved. */
 .workflow-phase:has(#phase-review.active) #phase-input b,.workflow-phase:has(#phase-review.active) #phase-execution b,.workflow-phase:has(#phase-report.active) #phase-review b { color:var(--green); border-color:#8ccdb9; background:#effaf6; }
-body:has(#phase-library.active) .app-header { min-height:64px; margin-bottom:12px; padding-top:10px; padding-bottom:10px; }
 .phase-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin:20px 0; padding:16px 0; border-top:1px solid var(--line); }
 .phase-actions p { color:var(--muted); margin:0; font-size:13px; }
 .phase-actions .primary { width:auto; min-height:44px; min-width:190px; justify-content:center; }
@@ -305,17 +308,18 @@ body.is-report-stage #report-preview{border:0;border-radius:0;background:transpa
 .completion-actions .secondary{min-height:42px}
 @media(max-width:480px){.completion-card{padding:26px 18px 20px}.completion-meta{grid-template-columns:1fr}}
 
-/* 项目资料库：本机归档的只读项目表，报告产出后进入。 */
-.project-library { margin:8px 0; outline:none; }
-.library-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:10px 0 12px; }
-.library-tabs { display:flex; align-items:center; gap:8px; }
-.library-tab { padding:6px 12px; border:1px solid #a9b8ff; border-radius:6px; background:#edf0ff; color:var(--ink); font-size:13px; font-weight:600; }
-.library-tab-muted { color:var(--muted); font-size:13px; }
-.library-count { color:var(--muted); font-size:12px; }
+/* 项目资料库：整页视图，服务端持久化的只读项目表，任何阶段均可切入。 */
+.library-page { margin:4px 0; }
+.library-page-head { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:18px 0 20px; }
+.library-page-head h2 { margin:0 0 4px; font-size:22px; font-weight:650; color:var(--ink); }
+.library-page-head p { margin:0; font-size:13px; color:var(--muted); }
+.library-back { white-space:nowrap; }
+.library-report-link { font-weight:600; }
+.library-error { margin:10px 2px 0; padding:8px 12px; border:1px solid #f4c7c4; border-radius:8px; background:var(--rose-bg); color:var(--rose-ink); font-size:12px; }
+.library-count { margin-left:auto; color:var(--muted); font-size:12px; white-space:nowrap; }
 .library-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
 .library-toolbar input { width:min(260px,100%); min-height:36px; font-size:12px; }
 .library-toolbar select { width:auto; min-width:120px; min-height:36px; font-size:12px; }
-.library-toolbar .secondary { min-height:36px; padding:7px 12px; }
 .library-table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; background:#fff; }
 .library-table { width:100%; border-collapse:collapse; font-size:12px; min-width:920px; }
 .library-table th { position:sticky; top:0; text-align:left; white-space:nowrap; padding:10px 14px; color:#586e94; background:#f6f8fd; border-bottom:1px solid var(--line); font-weight:550; }
@@ -326,10 +330,7 @@ body.is-report-stage #report-preview{border:0;border-radius:0;background:transpa
 .library-status { display:inline-block; padding:2px 8px; border:1px solid #b9c5ff; border-radius:10px; background:#edf0ff; color:var(--blue-ink); font-size:11px; white-space:nowrap; }
 .library-empty { padding:36px 16px; margin:0; text-align:center; color:var(--muted); font-size:13px; }
 .library-footnote { margin:12px 2px 0; color:var(--muted); font-size:11px; line-height:1.8; }
-.library-actions { justify-content:flex-start; margin:12px 0 0; }
-body.is-library-stage #job-state,body.is-library-stage #investigation-overview { display:none!important; }
-body[data-loading-investigation=true] #report-to-library,body[data-loading-investigation=true] #project-library { display:none!important; }
-@media(max-width:640px){ .library-toolbar input,.library-toolbar select { width:100%; } .library-count { width:100%; } }
+@media(max-width:640px){ .library-toolbar input,.library-toolbar select { width:100%; } .library-count { width:100%; margin-left:0; } .library-page-head h2 { font-size:19px; } }
 
 /* ============================================================
    >>> 紧凑视觉覆盖层（对齐 Demo V1.1） · 仅样式，不改结构与逻辑 <<<

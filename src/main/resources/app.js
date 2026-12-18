@@ -20,69 +20,49 @@ function remember(id) {
   if (document.body.dataset?.jobId) return;
   try { id ? sessionStorage.setItem('investigation-job', id) : sessionStorage.removeItem('investigation-job'); } catch (_) {}
 }
-// 项目资料库：只保存本机浏览器，不影响调查、报告或审计产物。
-const LIBRARY_KEY = 'credit-workbench-library-v1';
-const LIBRARY_FIELDS_KEY = 'credit-workbench-library-fields-v1';
-function libraryStorage() {
-  try { return typeof localStorage === 'undefined' ? null : localStorage; } catch (_) { return null; }
-}
-function readLibraryMap(key) {
-  const store = libraryStorage(); if (!store) return {};
+// 项目资料库：服务端持久化（runs/library.json），本页只读展示，不影响调查、报告或审计产物。
+let libraryProjects = [];
+let libraryLoaded = false;
+let libraryLoading = false;
+
+/** 任务创建时把展示字段登记到服务端；不参与调查执行。失败只提示，不影响任务流程。 */
+async function registerLibraryFields(jobId, fields) {
+  if (!jobId || !Object.keys(fields).length) return;
   try {
-    const raw = store.getItem(key); const value = raw ? JSON.parse(raw) : null;
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-  } catch (_) { return {}; }
+    await request('/api/library/fields', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({job_id: jobId, fields}),
+    });
+  } catch (_) { /* 资料库登记失败不阻塞调查，报告成功后服务端仍有基础归档 */ }
 }
-function writeLibraryMap(key, value) {
-  const store = libraryStorage(); if (!store) return;
-  try { store.setItem(key, JSON.stringify(value)); } catch (_) { /* 隐私模式或容量不足时静默跳过 */ }
-}
-function rememberLibraryFields(jobId, fields) {
-  const all = readLibraryMap(LIBRARY_FIELDS_KEY); all[jobId] = fields; writeLibraryMap(LIBRARY_FIELDS_KEY, all);
-}
-function forgetLibraryFields(jobId) {
-  const store = libraryStorage(); if (!store) return;
+
+/** 打开资料库时从服务端拉取聚合后的项目列表。 */
+async function loadLibrary(force = false) {
+  if (libraryLoading) return;
+  if (libraryLoaded && !force) { renderLibrary(); return; }
+  libraryLoading = true;
+  $('library-error').hidden = true;
   try {
-    const raw = store.getItem(LIBRARY_FIELDS_KEY);
-    const all = raw ? JSON.parse(raw) : null;
-    if (!all || typeof all !== 'object' || Array.isArray(all) || !Object.prototype.hasOwnProperty.call(all, jobId)) return;
-    delete all[jobId];
-    if (Object.keys(all).length) store.setItem(LIBRARY_FIELDS_KEY, JSON.stringify(all));
-    else store.removeItem(LIBRARY_FIELDS_KEY);
-  } catch (_) { /* 存储不可用时跳过清理 */ }
+    const data = await request('/api/library');
+    libraryProjects = Array.isArray(data.projects) ? data.projects : [];
+    libraryLoaded = true;
+    renderLibrary();
+  } catch (error) {
+    $('library-error').textContent = `读取项目资料库失败：${error.message}`;
+    $('library-error').hidden = false;
+  } finally { libraryLoading = false; }
 }
-function archiveLibraryJob(job) {
-  if (!job || job.status !== 'succeeded') return;
-  const fields = readLibraryMap(LIBRARY_FIELDS_KEY)[job.id] || {};
-  const summary = job.summary || {};
-  const companyName = String(summary.company_name || summary.company_id || '未命名客户').trim() || '未命名客户';
-  const product = String(fields.project_product || '未标注产品').trim() || '未标注产品';
-  const key = JSON.stringify([companyName, product]);
-  const projects = readLibraryMap(LIBRARY_KEY);
-  const now = job.finished_at || new Date().toISOString();
-  // 同一次调查无论轮询多少次都只归档一次；展示字段被消费后再次调用也不能另建项目。
-  for (const existingProject of Object.values(projects)) {
-    if (existingProject && Array.isArray(existingProject.runs)
-      && existingProject.runs.some(item => item && item.jobId === job.id)) return;
-  }
-  const reports = Object.keys(job.reports || {}).filter(name => name !== 'html').length;
-  const run = {jobId:job.id, at:now, reports, mode:job.mode || ''};
-  const previous = projects[key] && typeof projects[key] === 'object' ? projects[key] : null;
-  const project = previous || {companyName, product, amount:'', term:'', purpose:'', dataScope:'', period:'', scenario:'', runs:[], createdAt:now};
-  project.companyName = companyName; project.product = product;
-  if (fields.project_amount) project.amount = fields.project_amount;
-  if (fields.project_term) project.term = fields.project_term;
-  if (fields.project_purpose) project.purpose = fields.project_purpose;
-  if (fields.project_data_scope) project.dataScope = fields.project_data_scope;
-  if (!project.period && summary.report_period) project.period = summary.report_period;
-  if (!project.scenario && summary.scenario) project.scenario = summary.scenario;
-  if (!Array.isArray(project.runs)) project.runs = [];
-  const index = project.runs.findIndex(item => item && item.jobId === job.id);
-  if (index >= 0) project.runs[index] = run; else project.runs.push(run);
-  project.updatedAt = now;
-  projects[key] = project;
-  writeLibraryMap(LIBRARY_KEY, projects);
-  forgetLibraryFields(job.id);
+function openLibrary() {
+  $('library-page').hidden = false;
+  document.body.classList.add('is-library-view');
+  loadLibrary();
+  globalThis.scrollTo?.({top:0,behavior:'auto'});
+  $('library-close').focus?.();
+}
+function closeLibrary() {
+  $('library-page').hidden = true;
+  document.body.classList.remove('is-library-view');
+  globalThis.scrollTo?.({top:0,behavior:'auto'});
 }
 function busy(value) {
   $('start-button').disabled = value;
@@ -133,9 +113,8 @@ async function poll() {
     if (job.status === 'succeeded') {
       if (!completedJob || completedJob.id !== job.id) displayedStage = 'execution';
       completedJob = job;
-      archiveLibraryJob(job);
       busy(false);
-      showCompletedPhase(['review','report','library'].includes(displayedStage) ? displayedStage : 'execution');
+      showCompletedPhase(['review','report'].includes(displayedStage) ? displayedStage : 'execution');
       maybePromptCompletion(job);
     } else if (['failed','limited','partial','cancelled'].includes(job.status)) {
       const title = {failed:'调查未完成',partial:'部分完成',limited:'受限完成',cancelled:'已停止'}[job.status];
@@ -229,13 +208,14 @@ form.addEventListener('submit', async event => {
   $('report-preview').hidden = true;
   $('report-preview').removeAttribute('src');
   busy(true);
-  // 授信项目展示字段只存本机资料库，不提交服务端（服务端会拒绝未知参数）。
+  // 授信项目展示字段不参与调查分析：从 /api/jobs 请求体剥离，改为随任务登记到服务端资料库。
   const submitted = Object.fromEntries(new FormData(form));
   const displayFields = {};
+  const fieldNames = {project_product:'product', project_amount:'amount', project_term:'term',
+    project_purpose:'purpose', project_data_scope:'data_scope'};
   for (const [key, value] of Object.entries(submitted)) {
-    if (key === 'project_product' || key === 'project_amount' || key === 'project_term'
-      || key === 'project_purpose' || key === 'project_data_scope') {
-      displayFields[key] = String(value || '').trim();
+    if (fieldNames[key]) {
+      displayFields[fieldNames[key]] = String(value || '').trim();
       delete submitted[key];
     }
   }
@@ -245,7 +225,8 @@ form.addEventListener('submit', async event => {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(submitted),
     });
-    if (Object.keys(displayFields).length) rememberLibraryFields(job.id, displayFields);
+    libraryLoaded = false; // 新任务完成后资料库需重新拉取
+    registerLibraryFields(job.id, displayFields);
   } catch (error) {
     // 只有提交本身失败才回到表单报错；任务已创建后的加载问题由执行页提示。
     $('form-error').textContent = error.message;
@@ -661,9 +642,8 @@ function showNewInvestigation() {}
 
 function setPhase(phase) {
   displayedStage = phase;
-  document.body.classList.toggle('is-report-stage',phase === 'report' || phase === 'library');
-  document.body.classList.toggle('is-library-stage',phase === 'library');
-  for (const name of ['input', 'execution', 'review', 'report', 'library']) $('phase-' + name).classList.toggle('active', name === phase);
+  document.body.classList.toggle('is-report-stage',phase === 'report');
+  for (const name of ['input', 'execution', 'review', 'report']) $('phase-' + name).classList.toggle('active', name === phase);
 }
 function setConnection(state) {
   const element = $('event-connection'); element.dataset.state = state;
@@ -711,7 +691,7 @@ function renderDownloads(job) {
 function resetCompletedViews() {
   completedJob = null;
   closeCompletionDialog();
-  for (const id of ['execution-complete-actions','redline-review','report-stage-back','report-actions','all-downloads','report-preview','report-to-library','project-library']) $(id).hidden = true;
+  for (const id of ['execution-complete-actions','redline-review','report-stage-back','report-actions','all-downloads','report-preview']) $(id).hidden = true;
   $('report-preview').removeAttribute('src');
 }
 function showCompletedPhase(phase) {
@@ -721,15 +701,11 @@ function showCompletedPhase(phase) {
   $('live-workspace').hidden = phase !== 'execution';
   $('execution-complete-actions').hidden = phase !== 'execution';
   $('redline-review').hidden = phase !== 'review';
-  for (const id of ['report-stage-back','report-actions','all-downloads','report-preview','report-to-library']) $(id).hidden = phase !== 'report';
-  $('project-library').hidden = phase !== 'library';
+  for (const id of ['report-stage-back','report-actions','all-downloads','report-preview']) $(id).hidden = phase !== 'report';
   $('status-badge').textContent = job.mode === 'offline' ? '预览完成' : '执行完成';
   if (phase === 'review') {
     renderRedlineReview(job);
     showState('红线复核 · 结果展示', '请查看各项判断、资料缺口和原文依据；下一步仅切换到报告展示，不代表审批通过。', 'succeeded');
-  } else if (phase === 'library') {
-    renderLibrary();
-    showState('项目资料库 · 本机归档', '报告已归档；同一客户同一产品再次产出报告时记入该项目的下一次运行。', 'succeeded');
   } else if (phase === 'report') {
     renderDownloads(job);
     $('open-report').href = job.reports.html;
@@ -798,17 +774,20 @@ function renderRedlineReview(job) {
     cards.append(card);
   }
 }
-// 项目资料库：按“客户名称 + 产品”聚合本机已归档报告，只读展示，不改动调查产物。
+// 项目资料库：展示服务端按“客户名称 + 产品”聚合的归档，链接指向原报告与工作台，只读展示。
 function libraryTime(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   const pad = n => String(n).padStart(2,'0');
   return `${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+function libraryLink(text, url, className) {
+  const link = node('a', text, className);
+  if (url) { link.setAttribute('href', url); link.setAttribute('target', '_blank'); link.setAttribute('rel', 'noopener'); }
+  return link;
+}
 function renderLibrary() {
-  const projects = Object.values(readLibraryMap(LIBRARY_KEY))
-    .filter(item => item && typeof item === 'object' && Array.isArray(item.runs))
-    .sort((a,b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+  const projects = libraryProjects.filter(item => item && typeof item === 'object' && Array.isArray(item.runs));
   const select = $('library-product-filter');
   const products = [...new Set(projects.map(item => item.product).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'zh-CN'));
   const selected = products.includes(select.value) ? select.value : '';
@@ -822,15 +801,22 @@ function renderLibrary() {
     (!keyword || String(item.companyName || '').toLowerCase().includes(keyword)));
   const runs = visible.reduce((sum,item) => sum + item.runs.length, 0);
   const reports = visible.reduce((sum,item) => sum + item.runs.reduce((count,run) => count + (Number(reportCount(run)) || 0), 0), 0);
-  $('library-count').textContent = `共 ${visible.length} 个项目 · 进行中 ${runs} 次运行 · 已归档 ${reports} 份报告`;
+  $('library-count').textContent = `共 ${visible.length} 个项目 · ${runs} 次运行 · ${reports} 份报告`;
   const rows = $('library-rows'); rows.replaceChildren();
   for (const item of visible) {
     const row = node('tr');
-    const cells = [item.companyName || '—', item.product || '—', item.amount || '—', item.term || '—',
-      item.purpose || '—', libraryTime(item.updatedAt), `${item.runs.length}次`, `${item.runs.reduce((count,run)=>count+(Number(reportCount(run))||0),0)}份`,
-      item.dataScope || '—'];
-    for (const text of cells) row.append(node('td', text));
-    const statusCell = node('td'); const pill = node('span','进行中','library-status'); statusCell.append(pill); row.append(statusCell);
+    const latest = item.runs[0] || {};
+    const totalReports = item.runs.reduce((count,run)=>count+(Number(reportCount(run))||0),0);
+    const textCells = [item.amount || '—', item.term || '—', item.purpose || '—',
+      libraryTime(item.updatedAt), `${item.runs.length}次`, item.dataScope || '—'];
+    const companyCell = node('td'); companyCell.append(libraryLink(item.companyName || '—', latest.workbenchUrl)); row.append(companyCell);
+    row.append(node('td', item.product || '—'));
+    for (const text of textCells.slice(0,3)) row.append(node('td', text));
+    row.append(node('td', textCells[3]));
+    row.append(node('td', textCells[4]));
+    const reportCell = node('td'); reportCell.append(libraryLink(`${totalReports}份`, latest.reportUrl, 'library-report-link')); row.append(reportCell);
+    row.append(node('td', textCells[5]));
+    const statusCell = node('td'); const pill = node('span','已归档','library-status'); statusCell.append(pill); row.append(statusCell);
     rows.append(row);
   }
   $('library-empty').hidden = visible.length > 0;
@@ -844,20 +830,25 @@ $('to-redline-review').addEventListener('click',()=>navigateCompleted('review'))
 $('review-back').addEventListener('click',()=>navigateCompleted('execution'));
 $('review-to-report').addEventListener('click',()=>navigateCompleted('report'));
 $('report-back-to-review').addEventListener('click',()=>navigateCompleted('review'));
-$('report-to-library-button').addEventListener('click',()=>navigateCompleted('library'));
-$('library-to-report').addEventListener('click',()=>navigateCompleted('report'));
-$('library-back').addEventListener('click',()=>navigateCompleted('report'));
+
+// 项目资料库为常驻入口：任何阶段、无任务时均可切到整页；返回即回到原工作台。
+$('library-open').addEventListener('click', openLibrary);
+$('library-close').addEventListener('click', closeLibrary);
 $('library-search').addEventListener('input',renderLibrary);
 $('library-product-filter').addEventListener('change',renderLibrary);
 
 // 完成提示框的交互：下一步沿用既有只读导航，不留在本页则仅关闭。
 $('completion-to-review').addEventListener('click', () => { closeCompletionDialog(); navigateCompleted('review'); });
 $('completion-to-report').addEventListener('click', () => { closeCompletionDialog(); navigateCompleted('report'); });
-$('completion-to-library').addEventListener('click', () => { closeCompletionDialog(); navigateCompleted('library'); });
+$('completion-to-library').addEventListener('click', () => { closeCompletionDialog(); openLibrary(); });
 $('completion-dismiss').addEventListener('click', closeCompletionDialog);
 $('completion-close').addEventListener('click', closeCompletionDialog);
 $('completion-dialog').querySelector?.('[data-close-completion]')?.addEventListener('click', closeCompletionDialog);
-globalThis.addEventListener?.('keydown', event => { if (event.key === 'Escape' && !$('completion-dialog').hidden) closeCompletionDialog(); });
+globalThis.addEventListener?.('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (!$('library-page').hidden) closeLibrary();
+  else if (!$('completion-dialog').hidden) closeCompletionDialog();
+});
 
 // Read-only accessor used by the isolated global Q&A widget.
 globalThis.getCurrentInvestigationId = () => activeJob;
