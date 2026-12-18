@@ -62,3 +62,51 @@ dialog p{padding:8px;background:#f5f8fc;border-radius:6px;margin:6px 0;white-spa
 @media(max-width:580px){.row{grid-template-columns:1fr 38px;gap:0}.key{grid-column:1/-1}.paper header,.paper footer{gap:5px;padding:8px}#pending,#note{flex-basis:100%}main{padding:15px}aside{display:block}}
 @media(min-width:901px){:host([data-standalone]) .shell{height:100dvh;min-height:555px}}
 @media print{:host(:not([data-standalone])){display:none}}
+
+/* ============================================================
+   >>> 紧凑排版覆盖层（对齐参考图三） · 仅样式，不改结构与逻辑 <<<
+   回滚方式：删除本段即可恢复原始样式
+   ============================================================ */
+:host{font-size:12.5px;line-height:1.55}
+/* 三栏更紧凑，给正文更多宽度 */
+.shell{grid-template-columns:150px minmax(0,1fr) 208px;gap:10px;padding:10px;height:clamp(520px,84vh,1100px)}
+/* 章节目录 */
+nav h3,nav p,small,.caption,#pending,#note,.hint{font-size:10.5px}
+nav h3{margin:4px 7px 8px}
+nav p{margin:12px 7px}
+#chapters button{font-size:11.5px;padding:6px 6px;gap:5px}
+#chapters em{font-size:10px}
+header,footer{padding:7px 12px;gap:8px}
+header b{font-size:12px}
+button{font-size:11px;padding:4px 8px}
+/* 正文区：缩小标题与行距，一页展示更多 */
+main{padding:16px clamp(16px,2.4vw,38px) 26px}
+.stamp{font-size:10.5px}
+h1{font-size:clamp(16px,1.35vw,20px);margin:8px 0 3px}
+section{padding-top:16px}
+h2{font-size:15px;line-height:1.4;padding-bottom:7px}
+h3{font-size:12.5px}
+main h3{margin:14px 0 4px}
+main h4{font-size:11.5px;margin:11px 0 4px}
+.opinion{margin:8px 0;padding:10px;line-height:1.65}
+.row{grid-template-columns:28% minmax(0,1fr) 38px;gap:7px;padding:4px 0}
+.key{font-size:11.5px;padding:3px 0}
+textarea{line-height:1.55;padding:2px 5px}
+.meta{font-size:9.5px;margin-top:7px}
+summary{font-size:11.5px;padding:7px 0}
+details{margin:7px 0;padding:0 8px}
+.scroll{margin:6px 0 10px}
+table{font-size:11px;line-height:1.45}
+td,th{padding:4px 5px;min-width:76px}
+th{background:#f1f5fb;color:#425774}
+tbody th{min-width:100px}
+/* 右侧建议栏 */
+aside>div{padding:11px;margin-bottom:9px}
+aside h3{margin-bottom:9px;font-size:12px}
+aside h4{font-size:11.5px;margin-top:10px}
+aside ol{font-size:11px;line-height:1.7}
+#rating b{font-size:24px}
+#advice div{font-size:11.5px;padding:5px 0}
+#distribution div{font-size:11px;margin:6px 0}
+@media(max-width:1080px){.shell{grid-template-columns:138px minmax(0,1fr) 180px;padding:8px;gap:8px}#chapters button{font-size:11px;gap:4px}}
+@media(min-width:901px){:host([data-standalone]) .shell{min-height:520px}}

@@ -53,6 +53,10 @@ final class AgentScopeAgent {
 
     /** AgentScope 运行时上下文（用户 ID、会话 ID） */
     final RuntimeContext context;
+    private final ModelRuntime runtime;
+    private final String agentKey;
+    private final AuditTrail trail;
+    private final Toolbox box;
 
     /** 模型连接配置：地址、模型名、密钥、是否流式 */
     record Settings(String baseUrl, String model, String apiKey, boolean stream) {
@@ -131,13 +135,17 @@ final class AgentScopeAgent {
         return new Settings(baseUrl, model, apiKey, streamStr.equals("true"));
     }
 
-    /** 构造 AgentScopeAgent：注册工具、创建 HTTP 传输（2 分钟连接 / 10 分钟超时）、构建 ReActAgent */
+    /** 构造 AgentScopeAgent：注册工具、创建 HTTP 传输（连接上限 2 分钟，执行超时可配置）、构建 ReActAgent */
     AgentScopeAgent(Settings settings, Toolbox toolbox, AuditTrail trail, String sysPrompt) {
         this(settings, toolbox, trail, sysPrompt, null, false);
     }
 
     private AgentScopeAgent(Settings settings, Toolbox toolbox, AuditTrail trail, String sysPrompt,
                             OpenAIChatModel sharedModel, boolean writer) {
+        this.trail=trail;
+        this.box=toolbox;
+        runtime = trail.runtime;
+        agentKey = toolbox.node.key();
         var toolkit = new Toolkit();                                         // 工具注册中心
         for (var schema : toolbox.schema()) {                                // 遍历当前技能的工具定义
             @SuppressWarnings("unchecked")
@@ -147,9 +155,9 @@ final class AgentScopeAgent {
         }
 
         var transportConfig = HttpTransportConfig.builder()                  // HTTP 传输超时配置
-                .connectTimeout(Duration.ofMinutes(2))                       // 连接超时 2 分钟
-                .readTimeout(Duration.ofMinutes(30))                         // 读取超时 30 分钟
-                .responseTimeout(Duration.ofMinutes(30))                     // 响应超时 30 分钟
+                .connectTimeout(Duration.ofSeconds(Math.min(120,runtime.timeoutSeconds)))                       // 连接超时 2 分钟
+                .readTimeout(Duration.ofSeconds(runtime.timeoutSeconds))                         // 读取超时
+                .responseTimeout(Duration.ofSeconds(runtime.timeoutSeconds))                     // 响应超时
                 .build();
         var transport = new OkHttpTransport(transportConfig);                // 创建 OkHttp 传输层
 
@@ -164,7 +172,7 @@ final class AgentScopeAgent {
                 .nativeStructuredOutputWithTools(false)                      // 禁用工具模式的结构化输出
                 .generateOptions(GenerateOptions.builder()                   // 生成选项
                         .executionConfig(ExecutionConfig.builder()
-                                .timeout(Duration.ofMinutes(30))             // 单次执行超时 30 分钟
+                                .timeout(Duration.ofSeconds(runtime.timeoutSeconds))             // 单次执行超时
                                 .maxAttempts(10)                              // 最多尝试 10 次
                                 .build())
                         .build())
@@ -185,7 +193,7 @@ final class AgentScopeAgent {
                 .build();
     }
 
-    /** 发送用户消息给 ReActAgent，等待返回文本响应。最多 50 次迭代，超时 30 分钟，最多尝试 10 次 */
+    /** 发送用户消息给 ReActAgent，等待返回文本响应。最多 50 次迭代，默认超时 30 分钟，最多尝试 10 次 */
     AgentScopeAgent reportWriter(Settings settings, Toolbox toolbox, AuditTrail trail, String prompt) {
         return new AgentScopeAgent(settings, toolbox, trail, prompt, model, true);
     }
@@ -208,6 +216,10 @@ final class AgentScopeAgent {
         if (Thread.currentThread().isInterrupted()) {                     // 检测中断信号
             throw new InterruptedException();
         }
+        runtime.slots.acquire();
+        long started = System.nanoTime();
+        io.agentscope.core.model.ChatUsage usage = null;
+        boolean success = false;
         try {
             var messages = List.<Msg>of(new UserMessage(input));          // 包装为 UserMessage
             var msg = (structured
@@ -216,6 +228,7 @@ final class AgentScopeAgent {
             if (msg == null) {                                            // 无返回消息
                 throw new IOException("AgentScope 未返回模型消息");
             }
+            usage = msg.getChatUsage();
             var reason = msg.getGenerateReason();                         // 获取生成原因
             if (reason == GenerateReason.INTERRUPTED) {                   // 被中断
                 throw new InterruptedException();
@@ -227,6 +240,7 @@ final class AgentScopeAgent {
                     || reason == GenerateReason.TOOL_SUSPENDED) {
                 throw new IOException("AgentScope 状态异常: " + reason);
             }
+            success = true;
             return new Response(Objects.toString(msg.getTextContent(), ""), msg.hasStructuredData() ? msg.getStructuredData(false) : null);            // 提取文本内容
         } catch (RuntimeException e) {                                    // SDK 异常包装
             var cause = findInterruptCause(e);                            // 检查是否是中断异常
@@ -234,11 +248,21 @@ final class AgentScopeAgent {
                 Thread.currentThread().interrupt();
                 throw new InterruptedException("AgentScope 调用已取消");
             }
-            System.err.println(modelFailureDetail(e));
+            String detail=modelFailureDetail(e);
+            System.err.println(detail);
+            var failure = Support.map("type",e.getClass().getName(),"diagnostic",detail,
+                    "step",box.activeStep==null?"report":box.activeStep,"time",Support.now());
+            try {
+                Support.write(trail.root.resolve("diagnostics").resolve(agentKey)
+                        .resolve("model-failure-"+java.util.UUID.randomUUID()+".json"),Support.json(failure));
+            } catch (RuntimeException ignored) { System.err.println("模型诊断写入失败"); }
             throw new IOException(                                         // 其他异常转为 IOException
                     "AgentScope 调用异常: "
                             + redact(Objects.toString(e.getMessage(), e.getClass().getSimpleName())),
                     e);
+        } finally {
+            runtime.slots.release();
+            runtime.record(agentKey,(System.nanoTime()-started)/1_000_000,success,usage);
         }
     }
  
@@ -324,6 +348,9 @@ final class AgentScopeAgent {
             return result;
         } catch (Exception failure) {
             box.successfulTools.remove(name);
+            if (Skills.onDemand(box.node.key()) && box.availableTools().contains(name)
+                    && !box.preparedData.containsKey(name))
+                box.requiredToolFailures.put(name,Support.map("status","failed","reason","查询失败，未取得可用结果"));
             trail.emit(box.node.key(), "tool:" + name,
                     failure instanceof InterruptedException ? "cancelled" : "failed", label + "执行失败",
                     "duration", (System.nanoTime() - started) / 1e9, "parent_step", parent,
@@ -373,7 +400,7 @@ final class AgentScopeAgent {
             var toolName = getName();
             var result = executeTool(box, trail, toolName, param.getInput(),
                     box.activeStep == null ? "report" : box.activeStep, "agent_tool");
-            var resultJson = json(result);
+            var resultJson = json(ModelContext.business(box,result,false));
             return ToolResultBlock.builder()                                 // 构建 SDK 工具结果
                     .id(param.getToolUseBlock().getId())                     // 保持原始工具调用 ID
                     .name(toolName)

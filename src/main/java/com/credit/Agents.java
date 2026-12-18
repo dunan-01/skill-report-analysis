@@ -115,12 +115,18 @@ final class Agents {
 
         if (Skills.onDemand(key)) AgentScopeAgent.prepareRequiredData(toolbox, trail);
         else AgentScopeAgent.prepareData(toolbox, trail);
+        toolbox.checkpoint = new Checkpoint(trail,toolbox,upstream,env);
+        String savedReport = toolbox.checkpoint.restore();
+        if (savedReport!=null) return new Result(savedReport,toolbox);
         final var analyst = agent;
         final var stepSystemPrompt = systemPrompt + "\n" + Skills.rule("STEP_EXECUTION_RULES");
         SkillExecution.execute(input -> Skills.onDemand(key)
                 ? analyst.stepAgent(settings, toolbox, trail, stepSystemPrompt).replyStep(input)
                 : analyst.replyStep(input), node, "只执行当前调查步骤。企业参数：" + Support.json(request.context()) + "\n参考材料：" + Support.json(data), diagRoot, toolbox, trail);
         toolbox.requirePreparedData();
+        if (!toolbox.skillStepEvents.isEmpty() && toolbox.skillStepEvents.stream().allMatch(v ->
+                "system_limited".equals(obj(v).get("summary_origin"))))
+            throw new SkillExecution.InvalidStep(node.label()+"全部步骤均未取得可靠结果，停止交付");
         if ("financial".equals(key)) {
             var years = DataProvider.periods(toolbox.rows).stream().filter(p -> p.compareTo(request.period()) <= 0).toList();
             prompt += "\n【现在开始最终交付，不返回步骤JSON】仅填写以下骨架，保留行列与标题。\n"
@@ -144,6 +150,7 @@ final class Agents {
         final String originalPrompt = prompt;
         final String writerSystem = SkillExecution.writerSystem(key);
 
+        var revisions = new Revisions();
         for (long attempt = 1; ; attempt++) {
             if (Thread.currentThread().isInterrupted()) throw new InterruptedException("报告生成已取消");
             trail.emit(key, "report", "running", attempt == 1 ? "模型分析并生成报告" : "模型正在第" + (attempt - 1) + "次修正报告",
@@ -183,9 +190,17 @@ final class Agents {
             if (errors.isEmpty()) {                                    // 如果没有错误
                 trail.emit(key, "validation", "succeeded", "报告交付校验通过",  // 记录"校验通过"
                         "attempt", attempt);
+                if (toolbox.degraded) {
+                    return new Result(normalized + "\n\n> 受限交付：部分步骤未取得可靠结论，须人工复核。\n", toolbox, true);
+                }
+                toolbox.checkpoint.save(normalized);
                 return new Result(normalized, toolbox);                // 返回最终结果
             }
 
+            if (revisions.stalled(normalized,errors)) {
+                trail.emit(key,"validation","limited","相同稿件与校验错误连续重复，停止无效修订","attempt",attempt);
+                return limitedReport("报告修订停滞",node,toolbox,trail,diagRoot,attempt);
+            }
             long delay = Math.min(attempt, 10);
             trail.emit(key, "validation", "retrying", "报告需要修正，" + delay + " 秒后重试",
                     "attempt", attempt, "errors", errors);
@@ -196,12 +211,30 @@ final class Agents {
         }
     }
 
+    static final class Revisions {
+        String last = "";
+        int repeats;
+        boolean stalled(String report,List<String> errors) {
+            var signature = sha(report.replaceAll("\\s+","")+"\n"+json(new java.util.TreeSet<>(errors)));
+            repeats = signature.equals(last) ? repeats+1 : 0;
+            last = signature;
+            return repeats>=3;
+        }
+    }
+
     static Result fallbackReport(java.io.IOException e, Node node, Toolbox toolbox,
                                  AuditTrail trail, java.nio.file.Path diagRoot, long attempt) throws Exception {
         var key = node.key();
-        if (!writerTimeout(e) || toolbox.skillStepEvents.isEmpty()) throw e;
+        if (!writerTimeout(e) || toolbox.skillStepEvents.stream().allMatch(step ->
+                "system_limited".equals(obj(step).get("summary_origin")))) throw e;
+        return limitedReport("模型撰写超时",node,toolbox,trail,diagRoot,attempt);
+    }
+
+    private static Result limitedReport(String reason, Node node, Toolbox toolbox, AuditTrail trail,
+                                        java.nio.file.Path diagRoot,long attempt) {
+        String key = node.key();
         var text = new StringBuilder("# " + node.label() + "（受限稿）\n\n")
-                .append("模型撰写超时，以下仅为步骤摘要，未经交付校验，须人工复核。不得据此认定风险已排除。\n");
+                .append(reason+"，以下仅为步骤摘要，未经交付校验，须人工复核。不得据此认定风险已排除。\n");
         for (var item : toolbox.skillStepEvents) {
             var step = obj(item);
             text.append("\n## ").append(str(step.get("message")))
@@ -212,7 +245,7 @@ final class Agents {
         }
         var report = text.toString();
         Support.write(diagRoot.resolve("fallback.md"), report);
-        trail.emit(key, "report", "limited", "模型撰写超时，已生成受限稿", "attempt", attempt);
+        trail.emit(key, "report", "limited", reason+"，已生成受限稿", "attempt", attempt);
         trail.emit(key, "validation", "skipped", "受限稿未执行正式交付校验，须人工复核");
         return new Result(report, toolbox, true);
     }

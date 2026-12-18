@@ -25,6 +25,12 @@ public final class SharedInterfacesTest {
         for(var n:NODES) {
             var data=results.get(n.key());var calls=arr(obj(obj(c.get("providers")).get(n.key())).get("calls"));
             check(obj(data.get("source_metadata")).size()==calls.size(),"configured sources only "+n.key());
+            var original = json(data);
+            var view = ModelContext.result(data);
+            check(!json(view).contains("\"raw_response\"") && original.equals(json(data)), "keep original snapshot outside prompt "+n.key());
+            check(Objects.equals(data.get("materials"),view.get("materials"))
+                    && Objects.equals(data.get("data_source_availability"),view.get("data_source_availability")), "keep normalized evidence "+n.key());
+            System.out.println("Mock "+n.key()+" payload chars: "+original.length()+" -> "+json(view).length());
             for(Object call:calls)check("available".equals(obj(obj(data.get("source_metadata")).get(obj(call).get("endpoint"))).get("status")),"actual query successful "+n.key());
         }
         var main=obj(results.get("due_diligence").get("materials"));check(main.containsKey("invoice_metrics"),"main engine invoice");

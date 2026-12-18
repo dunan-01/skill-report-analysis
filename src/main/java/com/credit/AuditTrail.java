@@ -28,6 +28,11 @@ final class AuditTrail {
 
     /** 事件序列号递增 */
     int sequence;
+    Path parent;
+    String retryAgent = "", retryStep = "";
+    ModelRuntime runtime = new ModelRuntime(Map.of());
+    Map<String,Agents.Result> partial = Map.of();
+    String outcome = "succeeded";
 
     /** 全部事件列表 */
     final List<Map<String, Object>> events = new ArrayList<>();

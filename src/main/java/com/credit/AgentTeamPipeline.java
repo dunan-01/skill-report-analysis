@@ -149,14 +149,15 @@ final class AgentTeamPipeline {
         List<Future<Outcome>> futures = new ArrayList<>();
         Set<String> submitted = new HashSet<>();
         Map<String, Agents.Result> results = new LinkedHashMap<>();
-        String failedKey = null;
+        Set<String> failedKeys = new LinkedHashSet<>();
+        Exception branchFailure = null;
         Exception failedException = null;
         int pending = 0;
 
         try {
             while (results.size() < nodes.size()) {
                 for (Support.Node node : nodes) {
-                    if (submitted.contains(node.key())) continue;
+                    if (submitted.contains(node.key()) || !results.keySet().containsAll(node.upstream())) continue;
 
                     List<TeamTask> claimable = Objects.requireNonNull(
                             client.listClaimableTasks(namespace, TEAM, node.key()).block()
@@ -175,6 +176,15 @@ final class AgentTeamPipeline {
                     }
                 }
 
+                if (pending == 0 && branchFailure != null) {
+                    // 未完成的上游不进入交付。保留独立结果，由调查层标记为部分完成。
+                    for (var entry : results.entrySet()) {
+                        Support.write(audit.root.resolve("diagnostics").resolve(entry.getKey()).resolve("partial.md"),
+                                entry.getValue().report());
+                    }
+                    audit.partial = Map.copyOf(results);
+                    throw branchFailure;
+                }
                 if (pending == 0) {
                     throw new IllegalStateException("AgentTeams 无可执行任务，任务图未能完成");
                 }
@@ -184,7 +194,7 @@ final class AgentTeamPipeline {
                 Support.Node n = outcome.node();
 
                 if (outcome.failure() != null) {
-                    failedKey = n.key();
+                    failedKeys.add(n.key());
                     client.failTask(namespace, TEAM,
                             taskIds.get(n.key()),
                             Support.redact(Objects.toString(
@@ -193,6 +203,13 @@ final class AgentTeamPipeline {
                             "智能体执行失败，请查看具体步骤或本地诊断",
                             "team_task_id", taskIds.get(n.key()),
                             "team_task_state", "failed");
+                    if (outcome.failure() instanceof SkillExecution.InvalidStep
+                            || (outcome.failure() instanceof java.io.IOException && (Agents.writerTimeout(outcome.failure())
+                                || Support.str(outcome.failure().getMessage()).startsWith("AgentScope")
+                                || "模型返回空报告".equals(outcome.failure().getMessage())))) {
+                        if (branchFailure == null) branchFailure = outcome.failure();
+                        continue;
+                    }
                     throw outcome.failure();
                 }
 
@@ -217,7 +234,7 @@ final class AgentTeamPipeline {
             boolean interrupted = Thread.interrupted();
             if (failedException != null) {
                 futures.forEach(f -> f.cancel(true));
-                publishCancelled(results,submitted,failedKey,audit);
+                publishCancelled(results,submitted,failedKeys,audit);
             }
             pool.shutdownNow();
             try {
@@ -311,10 +328,10 @@ final class AgentTeamPipeline {
         }
     }
 
-    private void publishCancelled(Map<String, Agents.Result> results, Set<String> submitted, String failedKey, AuditTrail audit) {
+    private void publishCancelled(Map<String, Agents.Result> results, Set<String> submitted, Set<String> failedKeys, AuditTrail audit) {
         for (Support.Node node : nodes) {
             if (results.containsKey(node.key())) continue;
-            if (node.key().equals(failedKey)) continue;
+            if (failedKeys.contains(node.key())) continue;
             if (!submitted.contains(node.key()) && !node.upstream().isEmpty()) {
                 audit.emit(node.key(), "dependencies", "cancelled",
                         "必需上游未能交付，当前节点不启动");

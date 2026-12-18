@@ -1,0 +1,17 @@
+{
+  "default_budget_chars": 28000,
+  "history_budget_chars": 6000,
+  "skills": {
+    "credit-risk-cot": {
+      "财务后果敏感性测算": {"tools":["query_financial_data"], "years":3, "detail":true, "budget_chars":40000},
+      "综合判断与授信建议": {"tools":["query_financial_data"], "years":3, "codes":["SY02","SY07","SY30","SY31","XJ25","ZCFZ38","ZCFZ69"]}
+    },
+    "credit-due-diligence": {
+      "企业基本情况分析": {"tools":["query_business_info"]},
+      "关联关系与集团架构梳理": {"tools":["query_equity_graph","query_internal_related_flags"]},
+      "生产经营与业务真实性验证": {"tools":["query_invoice_data","query_fund_flow"]},
+      "财务状况分析": {"tools":["query_financial_data"], "years":3, "detail":true, "budget_chars":40000},
+      "主体资信与融资状况核查": {"tools":["query_litigation","query_fund_flow"]}
+    }
+  }
+}

@@ -57,10 +57,32 @@ public final class Main {
         this.runner = Executors.newSingleThreadExecutor();
         this.root = root;
         this.env = Map.copyOf(env);
+        new ModelRuntime(env);
         DataProvider.configured(env); // 启动即校验接口配置，不发起网络请求。
         this.publicBaseUrl = validatePublicBaseUrl(env.getOrDefault("PUBLIC_BASE_URL", ""));
         this.jobStore = new JobStore(root);
         for (var job : jobStore.load()) jobs.put(job.id,job);
+    }
+
+    static final Set<String> TERMINAL = Set.of("succeeded","failed","partial","limited","cancelled");
+
+    synchronized Submission resume(Job source,String agent,String step) {
+        if (!TERMINAL.contains(source.status) || !"agentscope".equals(source.r.mode()))
+            throw new IllegalStateException("当前任务不能续跑");
+        if (!source.providerMode.isEmpty() && !source.providerMode.equals(env.getOrDefault("DATA_PROVIDER_MODE","mock").strip()))
+            throw new IllegalStateException("数据模式已切换，请重新录入调查");
+        if (!agent.isBlank()) {
+            var node = Support.node(agent);
+            if (!step.isEmpty() && (!Skills.onDemand(agent) || Skills.steps(node).stream().noneMatch(t->t.id().equals(step))))
+                throw new IllegalArgumentException("该智能体不支持指定的步骤");
+        } else if (!step.isEmpty()) throw new IllegalArgumentException("请指定智能体");
+        return start(source.r,"",source,agent,step);
+    }
+
+    synchronized void cancel(Job job) {
+        if (TERMINAL.contains(job.status)) return;
+        job.stop = true;
+        if (job.worker!=null) job.worker.interrupt();
     }
 
     record Submission(Job job, boolean reused) {}
@@ -79,29 +101,67 @@ public final class Main {
                 return new Submission(existing,true);
             }
         }
+        return start(r,requestId,null,"","");
+    }
+
+    private Submission start(Request r,String requestId,Job source,String agent,String step) {
+        if ("real".equals(env.getOrDefault("DATA_PROVIDER_MODE","mock").strip()) && r.companyName().isBlank())
+            throw new IllegalArgumentException("真实数据模式需要企业名称");
         if (jobs.values().stream().anyMatch(j -> Set.of("queued", "running").contains(j.status))) {
             throw new IllegalStateException("已有调查进行中，请等待完成后再提交。");
         }
         var j = new Job(UUID.randomUUID().toString().replace("-", ""),r,root,Support.now(),requestId);
+        j.providerMode=env.getOrDefault("DATA_PROVIDER_MODE","mock").strip();
+        if (source!=null) {
+            j.parentId=source.id;
+            j.trail.parent=source.trail.root;
+            j.trail.retryAgent=agent;
+            j.trail.retryStep=step;
+            j.trail.emit("system","resume","running","核对断点后续跑","source_job",source.id,
+                    "retry_agent",agent,"retry_step",step);
+        }
         jobStore.save(j);
-        jobs.put(j.id, j);
+        jobs.put(j.id,j);
         runner.submit(() -> {
-            j.status = "running";
+            String status="failed";
             try {
+                synchronized (this) {
+                    j.worker=Thread.currentThread();
+                    if (j.stop) throw new InterruptedException();
+                    j.status="running";
+                }
                 jobStore.save(j);
-                j.artifacts = Analysis.run(r, j.trail, env);
-                j.finished = Support.now();
-                j.status = "succeeded";
-                j.trail.emit("system", "job", "succeeded", "调查完成");
+                j.artifacts=Analysis.run(r,j.trail,env);
+                status=j.trail.outcome;
             } catch (Exception e) {
-                System.err.println("[" + j.id + "] " + Support.redact(Support.str(e.getMessage())));
-                j.error = "调查未完成。请检查本地服务终端及任务审计记录；核对模型配置、网络和报告期。";
-                j.finished = Support.now();
-                j.status = "failed";
-                j.trail.emit("system", "job", "failed", "调查失败，请查看步骤日志");
+                if (!j.stop) System.err.println("["+j.id+"] "+Support.redact(Support.str(e.getMessage())));
             } finally {
-                try { jobStore.save(j); }
-                catch(Exception persistence){System.err.println("["+j.id+"] 任务状态保存失败，请检查调查目录写权限。");}
+                synchronized (this) {
+                    j.worker=null;
+                    if (j.stop) { status="cancelled"; Thread.interrupted(); }
+                    j.finished=Support.now();
+                    j.error=switch(status) {
+                        case "failed" -> "调查未完成，请检查服务终端及任务审计记录。";
+                        case "cancelled" -> "调查已停止，可从已保存的断点继续。";
+                        case "limited" -> "报告包含受限结论，须人工复核。";
+                        case "partial" -> "部分分支未交付，已有报告仅供复核。";
+                        default -> null;
+                    };
+                    j.status=status;
+                }
+                if (j.stop) {
+                    j.artifacts=Map.of();
+                    try {
+                        Support.write(j.trail.root.resolve("summary.json"),Support.json(map("run_id",j.id,
+                                "status","cancelled","finished_at",j.finished,"model_usage",j.trail.runtime.snapshot())));
+                    } catch (java.io.UncheckedIOException failure) {
+                        System.err.println("["+j.id+"] 取消摘要写入失败");
+                    }
+                }
+                try {
+                    j.trail.emit("system","job",status,j.error==null?"调查完成":j.error);
+                    jobStore.save(j);
+                } catch(Exception persistence){System.err.println("["+j.id+"] 任务状态保存失败，请检查调查目录写权限。");}
                 synchronized (j.trail) { j.trail.notifyAll(); }
             }
         });
@@ -133,6 +193,9 @@ public final class Main {
         var result = (Map<String, Object>) map(
             "id", j.id,
             "status", j.status,
+            "parent_id",j.parentId,
+            "can_resume",TERMINAL.contains(j.status) && "agentscope".equals(j.r.mode()),
+            "can_cancel",!TERMINAL.contains(j.status) && !j.stop,
             "mode", j.r.mode(),
             "request_id", j.requestId,
             "workbench_url", "/workbench/"+j.id,
@@ -145,6 +208,9 @@ public final class Main {
                 "upstream", n.upstream(),
                 "analysis_label", Skills.analysisLabel(n.key()),
                 "focus", Skills.focus(n.key()),
+                "restart_steps", Skills.onDemand(n.key()) && TERMINAL.contains(j.status)
+                        ? Skills.steps(n).stream().collect(java.util.stream.Collectors.toMap(Skills.Step::id, Skills.Step::label,
+                            (a,b)->a,java.util.LinkedHashMap::new)) : map(),
                 "step_details", Skills.stepDetails(n)
             )).toList(),
             "audit_url", "/api/jobs/" + j.id + "/audit",
@@ -155,6 +221,13 @@ public final class Main {
         }
         if (j.error != null) {
             result.put("error", j.error);
+        }
+        if (Set.of("partial","limited").contains(j.status)) {
+            var drafts=map();
+            for (var n:Support.NODES) if (j.artifacts.containsKey(n.key()))
+                drafts.put(n.key(),"/api/jobs/"+j.id+"/reports/"+n.key());
+            result.put("drafts",drafts);
+            result.put("requires_manual_review",true);
         }
         if ("succeeded".equals(j.status)) {
             var reports = (Map<String, Object>) map();
@@ -204,6 +277,31 @@ public final class Main {
 
         try {
             if ("POST".equals(exchange.getRequestMethod())) {
+                var action = Pattern.compile("/api/jobs/([0-9a-f]{32})/(resume|cancel)").matcher(path);
+                if (action.matches()) {
+                    var job=jobs.get(action.group(1));
+                    if (job==null) { jsonResponse(exchange,404,map("error","调查不存在")); return; }
+                    if (!"application/json".equals(Objects.toString(exchange.getRequestHeaders().getFirst("Content-Type"),"").split(";")[0].strip())) {
+                        jsonResponse(exchange,415,map("error","请使用 JSON")); return;
+                    }
+                    try {
+                        var bytes=exchange.getRequestBody().readNBytes(1025);
+                        if (bytes.length>1024) throw new IllegalArgumentException();
+                        var body=Support.parse(new String(bytes,StandardCharsets.UTF_8));
+                        if (!(body instanceof Map<?,?> values) || !Set.of("agent","step").containsAll(values.keySet()))
+                            throw new IllegalArgumentException();
+                        baseUrl(exchange);
+                        if (action.group(2).equals("cancel")) {
+                            cancel(job);
+                            jsonResponse(exchange,202,map("id",job.id));
+                        } else {
+                            var submission=resume(job,Support.str(values.get("agent")),Support.str(values.get("step")));
+                            jsonResponse(exchange,202,submissionResponse(exchange,submission));
+                        }
+                    } catch (IllegalStateException busy) { jsonResponse(exchange,409,map("error",busy.getMessage())); }
+                    catch (RuntimeException invalid) { jsonResponse(exchange,400,map("error","请核对任务、智能体和步骤")); }
+                    return;
+                }
                 var qaRoute = Pattern.compile("/api/jobs/([0-9a-f]{32})/qa").matcher(path);
                 if (qaRoute.matches()) {
                     var job = jobs.get(qaRoute.group(1));
@@ -344,8 +442,10 @@ public final class Main {
                         jsonResponse(exchange,404,map("error","当前调查中没有此出处。")); return;
                     }
                     var name = sub.substring(8);
-                    if ("succeeded".equals(j.status) && (name.equals("html")||Support.NODES.stream().anyMatch(n->n.key().equals(name))) && j.artifacts.containsKey(name)) {
+                    boolean draft=Set.of("partial","limited").contains(j.status);
+                    if (("succeeded".equals(j.status)||draft) && ((!draft && name.equals("html"))||Support.NODES.stream().anyMatch(n->n.key().equals(name))) && j.artifacts.containsKey(name)) {
                         var content = Files.readString(j.artifacts.get(name));
+                        if(draft) content="【未正式交付，仅供人工复核】\n\n"+content;
                         if(name.equals("html"))content=Reports.compactInvestigationView(currentReportView(j,content));
                         send(exchange, 200, content,
                             "html".equals(name) ? "text/html" : "text/plain");
@@ -418,7 +518,7 @@ public final class Main {
         try {
             while (true) {
                 var events = j.trail.after(after);
-                var terminal = Set.of("succeeded", "failed").contains(j.status);
+                var terminal = TERMINAL.contains(j.status);
                 for (var e : events) {
                     after = ((Number)e.get("id")).intValue();
                     if(!enabledEvent(e))continue;
@@ -508,7 +608,7 @@ public final class Main {
                 UUID.randomUUID().toString().replace("-", "")), req);
             try {
                 var artifacts = Analysis.run(req, trail, env);
-                trail.emit("system", "job", "succeeded", "调查完成");
+                trail.emit("system","job",trail.outcome,"succeeded".equals(trail.outcome)?"调查完成":"调查结果须人工复核");
                 artifacts.forEach((k, v) -> {
                     System.out.println(k + ": " + v);
                 });
@@ -550,6 +650,9 @@ public final class Main {
         final String started;
         final String requestId;
         volatile String status;
+        String parentId="",providerMode="";
+        volatile boolean stop;
+        Thread worker;
         volatile String finished;
         volatile String error;
         volatile Map<String, Path> artifacts;

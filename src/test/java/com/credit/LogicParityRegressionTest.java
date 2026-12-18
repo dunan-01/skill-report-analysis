@@ -46,7 +46,7 @@ public class LogicParityRegressionTest {
         check(generic.skillStepEvents.size()==Skills.steps(node("industry")).size()&&generic.skillStepEvents.stream().allMatch(v->obj(v).get("status").equals("limited")),"limited is a valid business outcome");
         AtomicInteger failedCalls=new AtomicInteger();boolean failed=false;
         try{SkillExecution.execute(prompt->{failedCalls.incrementAndGet();return new AgentScopeAgent.Response("无效",null);},node("industry"),"task",root.resolve("fail"),generic,new AuditTrail(root.resolve("fail"),r));}catch(IllegalArgumentException expected){failed=true;}
-        check(failed&&failedCalls.get()==2,"two format failures stop the current step and pipeline");
+        check(!failed && generic.degraded && failedCalls.get()==2*Skills.steps(node("industry")).size() && generic.skillStepEvents.stream().allMatch(e -> "system_limited".equals(obj(e).get("summary_origin"))),"two format failures discard conclusions and continue remaining steps");
         var cancelledTrail=new AuditTrail(root.resolve("cancel"),r);boolean cancelled=false;
         try{SkillExecution.execute(prompt->{throw new InterruptedException();},node("industry"),"task",root.resolve("cancel"),generic,cancelledTrail);}catch(InterruptedException expected){cancelled=true;}
         check(cancelled&&cancelledTrail.after(0).stream().anyMatch(e->e.get("status").equals("cancelled"))&&cancelledTrail.after(0).stream().noneMatch(e->e.get("status").equals("failed")),"cancellation is not a parse failure");

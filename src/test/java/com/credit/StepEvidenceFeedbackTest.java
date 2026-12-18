@@ -60,7 +60,7 @@ public class StepEvidenceFeedbackTest {
                 "summary","工商及涉诉数据已通过接口获取。","evidence_refs",List.of("query_litigation（未调用）"))),null),
                 node("verification"),"调查",verificationTrail.root.resolve("contradiction"),verification,verificationTrail);}
         catch(IllegalArgumentException e){contradiction=e.getMessage().contains("摘要声称");}
-        check(contradiction,"claims of acquired missing data remain rejected");
+        check(verification.degraded && verification.skillStepEvents.stream().allMatch(v -> !str(obj(v).get("summary")).contains("数据已通过接口获取")),"false acquisition discarded and later steps continue");
         System.out.println("PASS failed industry evidence replay, actionable correction and limited-result continuation");
     }
 }

@@ -105,6 +105,11 @@ public class ProgressDisplayTest {
                     check(!json(requests.get(0)).contains("${CLIENT_REPORT_RULES}"),"no unresolved placeholder");
                     check(json(firstMessages).contains("delivery_years")&&json(firstMessages).contains("2023")&&json(firstMessages).contains("2024"),"writer receives three-year scope");
                 }
+                int beforeRestore = requests.size();
+                var restored = new AuditTrail(root.resolve("restored-"+n.key()),r);
+                restored.parent=trail.root;
+                Agents.run(n,r,Map.of(),restored,env);
+                check(requests.size()==beforeRestore,"reusing validated "+n.key()+" needs no model call");
                 recorded.addAll(trail.after(0));
             }
             check(NODES.size()==9,"nine enabled skills");

@@ -29,7 +29,23 @@ final class Toolbox {
     final Map<String, Object> preparedData = map();
     final Set<String> requiredToolsAttempted = new java.util.LinkedHashSet<>();
     final Map<String,Object> requiredToolFailures = map();
+    private FinancialFacts facts;
+    Checkpoint checkpoint;
+    boolean degraded;
     String activeStep;
+
+    FinancialFacts facts() {
+        if (facts == null) {
+            var records = rows != null ? rows : arr(obj(obj(preparedData.get("query_financial_data")).get("materials")).get("financial_records"));
+            facts = new FinancialFacts(records,request.period());
+        }
+        return facts;
+    }
+
+    boolean hasFinancialData() {
+        return rows != null || preparedData.containsKey("query_financial_data");
+    }
+
     String model;
 
     Toolbox(Support.Node node, Support.Request request) {
@@ -74,12 +90,29 @@ final class Toolbox {
         if (Skills.onDemand(node.key())) {
             if (activeStep == null)
                 throw new IllegalArgumentException("仅调查步骤中可以调用查询工具："+name);
+            boolean finance = name.equals("query_financial_data");
+            String year = str(args.get("report_period")).strip().replaceFirst("年(?:度)?$","");
+            var codes = arr(args.get("field_codes")).stream().map(Support::str).map(String::strip).distinct().toList();
+            if ((finance && !year.isEmpty() && (!year.matches("[0-9]{4}") || year.compareTo(request.period())>0))
+                    || (args.containsKey("field_codes") && !(args.get("field_codes") instanceof List<?>))
+                    || codes.size()>30 || codes.stream().anyMatch(c -> !c.matches("[A-Za-z0-9_().-]{1,64}")))
+                throw new IllegalArgumentException("report_period请传四位年度或空字符串，不得晚于"+request.period()+"；field_codes最多30个，须为SY02等代码，不接受中文名称、路径或年度范围。查看全部年度请省略report_period，展开明细用detail=true");
             var result = provider.loadTool(node.key(), name, request);
+            if (finance) facts = null;
             preparedData.put(name, result);
             requiredToolFailures.remove(name);
             if (payload == null) payload = map();
             mergePayload(payload, result);
             audit.add(map("tool",name,"status","success","step",activeStep));
+            if (!finance && !codes.isEmpty()) return BusinessFacts.select(result,codes);
+            if (finance && (!year.isBlank() || !codes.isEmpty() || Boolean.TRUE.equals(args.get("detail")))) {
+                var selected = ModelContext.result(result);
+                var materials = new java.util.LinkedHashMap<>(obj(result.get("materials")));
+                materials.put("financial_records",facts().view(year,codes,true));
+                selected.put("materials",materials);
+                selected.put("query_trace",result.get("query_trace"));
+                return selected;
+            }
             return result;
         }
 
@@ -215,7 +248,7 @@ final class Toolbox {
         }
 
         if ("calculate_financial_indicators".equals(tool)) {
-            this.calculated = Indicators.calculate(rows);
+            this.calculated = facts().calculated();
             return map(
                     "status", "success",
                     "indicators", calculated
@@ -242,7 +275,7 @@ final class Toolbox {
             var coreCodes = List.of("SY02", "SY07", "SY16", "SY17", "SY17_1", "SY18",
                     "SY28", "SY30", "ZCFZ38", "ZCFZ69", "ZCFZ79", "XJ25");
             var missingCore = coreCodes.stream()
-                    .filter(c -> !availableCodes.contains(c))
+                    .filter(c -> facts().amount(p,c) == null)
                     .sorted()
                     .toList();
 
@@ -290,6 +323,23 @@ final class Toolbox {
     List<Object> schema() {
         var result = new ArrayList<>();
         for (var name : currentTools()) {
+            if (Skills.onDemand(node.key()) && "query_financial_data".equals(name)) {
+                result.add(map("type","function","function",map("name",name,
+                        "description","查询年度财报。默认核心摘要，按年度、科目代码筛选或用 detail 查询全部年度科目与计算指标。",
+                        "parameters",map("type","object","additionalProperties",false,"properties",map(
+                                "report_period",map("type","string","description","可选，四位年度"),
+                                "field_codes",map("type","array","maxItems",30,"items",map("type","string")),
+                                "detail",map("type","boolean","description","展开全部科目及指标"))))));
+                continue;
+            }
+            if (Skills.onDemand(node.key())) {
+                result.add(map("type","function","function",map("name",name,
+                        "description",provider.toolDescription(name)+"。可用 field_codes 精确查询字段及状态。",
+                        "parameters",map("type","object","additionalProperties",false,"properties",map(
+                                "unused",map("type","string"),
+                                "field_codes",map("type","array","maxItems",30,"items",map("type","string")))))));
+                continue;
+            }
             var paramName = node.key().equals("financial") ? "report_period" : "unused";
             result.add(map(
                     "type", "function",

@@ -9,6 +9,9 @@ bash ./copy-resources.sh "$classes"
 java -cp "$classes:lib/*" com.credit.FailureFinalizationTest
 java -cp "$classes:lib/*" com.credit.EnterpriseWarningTest
 java -cp "$classes:lib/*" com.credit.RequiredToolsTest
+java -cp "$classes:lib/*" com.credit.ModelContextTest
+java -cp "$classes:lib/*" com.credit.EvidenceGuardTest
+java -cp "$classes:lib/*" com.credit.RecoveryTest
 java -cp "$classes:lib/*" com.credit.StepEvidenceFeedbackTest
 java -cp "$classes:lib/*" com.credit.StepDataToolsTest
 java -cp "$classes:lib/*" com.credit.StepToolSdkTest

@@ -49,7 +49,7 @@ public class StepDataToolsTest {
             SkillExecution.execute(prompt->new AgentScopeAgent.Response(json(map("status","completed","summary","已取得结果","evidence_refs",List.of("query_financial_data"))),null),
                     node("industry"),"调查",trail.root.resolve("unqueried"),unqueried,trail);
         } catch (IllegalArgumentException expected) { rejected=expected.getMessage().contains("证据引用"); }
-        check(rejected,"unqueried tool cannot be cited as evidence");
+        check(unqueried.degraded && unqueried.skillStepEvents.stream().allMatch(v -> arr(obj(v).get("evidence_refs")).isEmpty()),"unqueried evidence discarded without stopping later steps");
         System.out.println("PASS "+checks+" step data tools assertions");
     }
 }

@@ -4,6 +4,14 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '../../main/resources/app.js'), 'utf8');
+// The fake DOM creates missing elements on demand, so verify the shipped markup too.
+for (const root of ['../../main/resources', '../../main/resources/web']) {
+  const html = fs.readFileSync(path.join(__dirname, root, 'index.html'), 'utf8');
+  for (const phase of ['input', 'execution', 'review', 'report', 'library']) {
+    assert.equal(html.split(`id="phase-${phase}"`).length - 1, 1, `${root}: expected one phase-${phase}`);
+  }
+  assert.equal(fs.readFileSync(path.join(__dirname, root, 'app.js'), 'utf8'), source, root);
+}
 const JOB_A = 'a'.repeat(32), JOB_B = 'b'.repeat(32);
 
 class Element {
@@ -151,6 +159,11 @@ async function reconnectFillsGapThenResubscribes() {
   h.streams[1].onopen();
   assert.equal(h.el('event-connection').dataset.state, 'connected');
   assert.equal(h.el('agent-steps').children.some(child => child.dataset.step === 'skill_step:0'), true);
+  h.streams[1].onerror();
+  await h.fireTimer(1000);
+  await h.flush();
+  assert.equal(historyCalls, 3, 'a second disconnect still replays history');
+  assert.equal(h.streams.length, 3);
   console.log('PASS SSE failure replays history, advances cursor, then resubscribes with backoff');
 }
 
@@ -201,7 +214,23 @@ async function switchingJobsInvalidatesStaleRecovery() {
   console.log('PASS task switch invalidates stale reconnect callbacks and timers');
 }
 
+async function unfinishedJobsStayReviewOnly() {
+  for (const state of ['limited','partial','cancelled','failed']) {
+    const job = {...snapshot(JOB_A,state),can_resume:true,error:'需要复核',
+      drafts:state==='partial'?{industry:'/draft'}:{}};
+    const h = harness({status:async()=>json(job),history:async()=>json({events:[],cursor:0})});
+    await h.run(`activeJob='${JOB_A}';loadInvestigation(activeJob)`);
+    assert.equal(h.streams.length,0);
+    assert.equal(h.el('job-recovery').hidden,false);
+    assert.equal(h.el('job-recovery').children.length,state==='partial'?3:2);
+    assert.equal(h.run('completedJob'),null);
+    assert.equal(h.el('completion-dialog').hidden,true);
+  }
+  console.log('PASS restricted and stopped tasks offer recovery without final delivery');
+}
+
 async function main() {
+  await unfinishedJobsStayReviewOnly();
   await submitEntersExecutionImmediately();
   await reconnectFillsGapThenResubscribes();
   await terminalStateConvergesBothChannels();

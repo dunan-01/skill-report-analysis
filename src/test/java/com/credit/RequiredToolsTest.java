@@ -23,9 +23,15 @@ public class RequiredToolsTest {
         check(provider.endpointLoadCount("element_business")==1 && provider.endpointLoadCount("fahai_litigation")==0
                 &&provider.endpointLoadCount("pboc_fund_flow")==0,"only required tools automatically executed");
         SkillExecution.execute(prompt->{
+            check(!prompt.contains("raw_response") && !prompt.contains("artifact_ref") && prompt.contains("financial_records"),
+                    "model receives normalized records without raw duplicate or local file paths");
             check(prompt.contains("queried_data")&&prompt.contains("query_financial_data"),"queried result passed to model steps");
             return new AgentScopeAgent.Response(json(map("status","insufficient_data","summary","基于已取得财报分析，其他材料不足","evidence_refs",List.of("query_financial_data"))),null);
         },node("risk_evidence"),"调查",root.resolve("steps"),box,trail);
+        var writer = json(SkillExecution.snapshot("risk_evidence",box,r.period()));
+        check(!writer.contains("raw_response") && !writer.contains("artifact_ref") && writer.contains("evidence_refs")
+                && writer.contains("financial_records") && json(box.skillStepEvents).contains("artifact_ref")
+                && json(box.preparedData).contains("raw_response"), "writer projection preserves audit and source data");
         var config=obj(parse(resource("data-provider.internal.json")));
         obj(obj(config.get("endpoints")).get("financial_info")).put("mock_resource","mock/interfaces/missing-required-fixture.json");
         Path file=root.resolve("config.json");write(file,json(config));

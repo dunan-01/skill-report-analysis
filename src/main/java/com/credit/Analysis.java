@@ -29,6 +29,7 @@ final class Analysis {
             audit.emit("system", "request", "running",
                     "核对企业和报告期");                               // 审计记录：开始核对企业信息
 
+            audit.runtime = new ModelRuntime(upstream);
             var provider = DataProvider.configured(upstream);
             if (provider.real() && "offline".equals(req.mode()))
                 throw new IllegalArgumentException("真实数据模式不支持模拟离线预览，请使用 agentscope 模式");
@@ -39,7 +40,7 @@ final class Analysis {
             var records = results.get("financial").toolbox().rows;
             var periods = DataProvider.periods(records);
             var financial = results.get("financial");
-            if (financial.limited()) {
+            if (financial.limited() && financial.report().startsWith("# " + Support.node("financial").label() + "（受限稿）")) {
                 if (!financial.report().startsWith("# ") || financial.toolbox().skillStepEvents.isEmpty())
                     throw new IllegalArgumentException("财务受限稿缺少步骤记录");
                 audit.emit("system", "validation", "limited", "财务报告为受限稿，须人工复核");
@@ -90,6 +91,8 @@ final class Analysis {
             Support.write(redlinePath, Support.json(redlineReview(bodies, req.mode(), provider.real())));
             paths.put("redline_review", redlinePath);
 
+            var limited = results.entrySet().stream().filter(e -> e.getValue().limited()).map(Map.Entry::getKey).toList();
+            audit.outcome = limited.isEmpty() ? "succeeded" : "limited";
             var summary = map(                                       // 构建 summary.json
                     "run_id", audit.id,
                     "skill_name", "full-investigation-workflow",
@@ -112,7 +115,10 @@ final class Analysis {
                             "record_count", records.size(),
                             "periods", periods
                     ),
-                    "status", "succeeded",
+                    "status", audit.outcome,
+                    "model_usage",audit.runtime.snapshot(),
+                    "limited_agents", limited,
+                    "requires_manual_review", !limited.isEmpty(),
                     "audit", "audit.jsonl",
                     "diagnostics", "diagnostics/",
                     "redline_review_path", "redline-review.json",
@@ -138,8 +144,11 @@ final class Analysis {
 
             return paths;                                            // 返回所有生成的文件路径
         } catch (Exception e) {                                      // 出现异常：写入失败 summary.json
+            if (!audit.partial.isEmpty() && !Thread.currentThread().isInterrupted())
+                return partial(audit,startedAt);
             var summary = map(
                     "run_id", audit.id,
+                    "model_usage",audit.runtime.snapshot(),
                     "status", "failed",
                     "mode", req.mode(),
                     "company_id", req.companyId(),
@@ -152,6 +161,30 @@ final class Analysis {
             Support.write(audit.root.resolve("summary.json"), Support.json(summary));
             throw e;
         }
+    }
+
+    static Map<String,Path> partial(AuditTrail audit,String started) {
+        var paths = new LinkedHashMap<String,Path>();
+        var missing = new java.util.ArrayList<String>();
+        var agents = map();
+        for (var node : Support.NODES) {
+            var result = audit.partial.get(node.key());
+            if (result==null) { missing.add(node.key()); continue; }
+            var path = audit.root.resolve("diagnostics").resolve(node.key()).resolve("partial.md");
+            if (!java.nio.file.Files.isRegularFile(path)) Support.write(path,result.report());
+            paths.put(node.key(),path);
+            agents.put(node.key(),map("status",result.limited()?"limited":"succeeded",
+                    "report_path",audit.root.relativize(path).toString()));
+        }
+        audit.outcome = "partial";
+        var summary = audit.root.resolve("summary.json");
+        Support.write(summary,Support.json(map("run_id",audit.id,"status","partial","requires_manual_review",true,
+                "started_at",started,"finished_at",Support.now(),"agents",agents,"missing_agents",missing,
+                "model_usage",audit.runtime.snapshot(),"audit","audit.jsonl")));
+        paths.put("summary",summary);
+        paths.put("audit",audit.root.resolve("audit.jsonl"));
+        audit.emit("system","output","limited","保留已完成分支，仅供复核，未生成正式合并报告","missing_agents",missing);
+        return paths;
     }
 
     static Map<String, Object> redlineReview(Map<String, String> bodies, String mode, boolean real) {

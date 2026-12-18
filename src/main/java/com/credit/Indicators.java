@@ -69,15 +69,10 @@ final class Indicators {
     }
 
     static Map<String, Object> calculate(List<Object> rows) {
-        var periodFields = new TreeMap<String, Map<String, Object>>();
+        return new FinancialFacts(rows, "9999").calculated();
+    }
 
-        for (var row : rows) {
-            var r = obj(row);
-            var period = str(r.get("report_period"));
-            var m = (Map<String, Object>) periodFields.computeIfAbsent(period, k -> new LinkedHashMap<>());
-            m.put(str(r.get("field_code")), num(r.get("amount")));
-        }
-
+    static Map<String,Object> calculateAnnual(Map<String,Map<String,Object>> periodFields) {
         var result = map();
 
         for (var entry : periodFields.entrySet()) {
@@ -177,7 +172,8 @@ final class Indicators {
                         "formula", spec.get("formula"),
                         "source_field_codes", spec.get("codes"),
                         "status", v != null ? "available" : "unavailable",
-                        "missing_fields", spec.get("codes"),
+                        "missing_fields", v != null ? List.of() : arr(spec.get("codes")).stream()
+                                .filter(code -> fields.get(str(code)) == null).toList(),
                         "note", note
                 ));
             }

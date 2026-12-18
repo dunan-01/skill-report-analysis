@@ -26,7 +26,7 @@ final class JobStore {
             }
             var value=map("version",1,"id",job.id,"request_id",job.requestId,"request",request,
                     "started_at",job.started,"status",job.status,"finished_at",job.finished,
-                    "error",job.error,"artifacts",artifacts);
+                    "error",job.error,"artifacts",artifacts,"parent_id",job.parentId,"provider_mode",job.providerMode);
             temp=Files.createTempFile(dir,".job-",".tmp");
             Files.writeString(temp,json(value));
             try { Files.move(temp,dir.resolve("job.json"),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING); }
@@ -48,6 +48,8 @@ final class JobStore {
                     if(!id.equals(value.get("id"))||!Integer.valueOf(1).equals(value.get("version")))throw new IOException("任务记录格式不匹配");
                     var request=Request.validate(value.get("request"));
                     var job=new Main.Job(id,request,root,str(value.get("started_at")),str(value.get("request_id")));
+                    job.parentId=str(value.get("parent_id"));
+                    job.providerMode=str(value.get("provider_mode"));
                     job.status=str(value.get("status"));job.finished=(String)value.get("finished_at");job.error=(String)value.get("error");
                     var artifacts=new LinkedHashMap<String,Path>();
                     var allowed=new HashSet<>(Set.of("html","summary","audit","redline_review"));NODES.forEach(n->allowed.add(n.key()));
@@ -61,9 +63,9 @@ final class JobStore {
                     }
                     job.artifacts=Map.copyOf(artifacts);
                     if(Set.of("queued","running").contains(job.status)) {
-                        job.status="failed";job.finished=now();job.error="服务重启前调查尚未完成，任务已中断，未自动重跑。请通过信贷系统使用新的 request_id 重新发起。";
+                        job.status="failed";job.finished=now();job.error="服务重启前调查尚未完成，任务已中断，未自动重跑。可在工作台选择断点续跑。";
                         job.trail.emit("system","job","failed",job.error);save(job);
-                    }else if(!Set.of("succeeded","failed").contains(job.status))throw new IOException("任务状态无效");
+                    }else if(!Main.TERMINAL.contains(job.status))throw new IOException("任务状态无效");
                     else if(job.status.equals("succeeded")&&(missing||!artifacts.containsKey("html")||NODES.stream().noneMatch(n->artifacts.containsKey(n.key())))) {
                         job.status="failed";job.error="历史调查的部分产物缺失，无法完整展示报告，请检查调查输出目录。";save(job);
                     }

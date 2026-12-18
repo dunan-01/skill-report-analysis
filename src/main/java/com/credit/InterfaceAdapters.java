@@ -25,7 +25,7 @@ final class InterfaceAdapters {
                     if(!(rp.get("fdList") instanceof List))throw new IllegalArgumentException("财报缺少fdList");
                     for(Object field:arr(rp.get("fdList"))) {
                         var f = obj(field);
-                        String code = str(f.getOrDefault("idxCd", f.get("idx_cd")));
+                        String code = str(f.getOrDefault("idxCd", f.get("idx_cd"))).strip();
                         String canonical = str(aliases.getOrDefault(code, code));
                         var spec = obj(catalog.get(canonical));
                         Object amount = f.getOrDefault("idxNval", f.getOrDefault("idxNvaL", f.get("idx_nvaL")));

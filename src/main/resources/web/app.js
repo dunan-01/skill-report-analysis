@@ -97,9 +97,16 @@ function showState(title, message, state) {
   $('activity').className = 'activity' + (state === 'succeeded' ? ' done' : state === 'failed' ? ' failed' : '');
 }
 async function request(url, options = {}) {
-  const controller = new AbortController(); const tid = setTimeout(() => controller.abort(), 15000);
-  let response; try { response = await fetch(url, {...options, signal: controller.signal}); } finally { clearTimeout(tid); }
-  const data = await response.json();
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+  let response, data;
+  try {
+    const signal = controller?.signal ?? globalThis.AbortSignal?.timeout?.(15000);
+    response = await fetch(url, {...options, signal});
+    data = await response.json();
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
   if (!response.ok) { const error = new Error(data.error || '请求未成功，请稍后重试。'); error.status = response.status; throw error; }
   return data;
 }
@@ -114,11 +121,12 @@ async function poll() {
     if (job.started_at && !jobStarted) jobStarted = Date.parse(job.started_at);
     if (job.finished_at) jobEnded = Date.parse(job.finished_at);
     configureWorkflow(job);
+    renderRecovery(job);
     if (job.audit_url) { $('audit-download').href = job.audit_url; $('audit-download').hidden = false; }
     document.title = (job.summary?.company_name || '企业调查') + ' · 尽调工作台';
     $('job-reference').textContent = `调查编号：${job.id}`;
     // 状态轮询与事件流是两条独立通道；任一通道先发现终态，都要收敛连接并停止重试。
-    if (['succeeded','failed'].includes(job.status)) {
+    if (['succeeded','failed','limited','partial','cancelled'].includes(job.status)) {
       stopLiveStream();
       setConnection('finished');
     }
@@ -129,11 +137,13 @@ async function poll() {
       busy(false);
       showCompletedPhase(['review','report','library'].includes(displayedStage) ? displayedStage : 'execution');
       maybePromptCompletion(job);
-    } else if (job.status === 'failed') {
-      showState('调查未完成', job.error, job.status);
-      $('status-badge').textContent = '未完成';
+    } else if (['failed','limited','partial','cancelled'].includes(job.status)) {
+      const title = {failed:'调查未完成',partial:'部分完成',limited:'受限完成',cancelled:'已停止'}[job.status];
+      showState(title, job.error, 'failed');
+      $('status-badge').textContent = title;
       busy(false);
     } else {
+      if (job.status === 'queued' || job.status === 'running') observedRunningJobs.add(requestedJob);
       $('job-state').hidden = true;
       $('status-badge').textContent = '进行中';
       busy(true);
@@ -150,6 +160,64 @@ async function poll() {
     return null;
   }
 }
+function renderRecovery(job) {
+  const area = $('job-recovery');
+  area.hidden = job.status === 'succeeded' || !job.can_resume && !Object.keys(job.drafts || {}).length;
+  $('stop-job').hidden = !job.can_cancel;
+  if (area.dataset.job === job.id && area.dataset.status === job.status) return;
+  area.dataset.job = job.id;
+  area.dataset.status = job.status;
+  area.replaceChildren();
+  if (area.hidden) return;
+  const choices = node('select');
+  choices.setAttribute('aria-label','选择续跑范围');
+  const option = (title,value) => {
+    const item = node('option',title);
+    item.value = value;
+    choices.append(item);
+  };
+  option('复用有效断点，继续未完成部分','');
+  for (const meta of job.nodes || []) {
+    option('重新执行 · '+meta.label,meta.key);
+    for (const [id,label] of Object.entries(meta.restart_steps || {}))
+      option(meta.label+' · 从'+label+'重跑',meta.key+'/'+id);
+  }
+  if (job.can_resume) {
+    const resume = node('button','新建续跑任务','secondary');
+    resume.type = 'button';
+    resume.addEventListener('click', () => {
+      const [agent='',step=''] = choices.value.split('/');
+      controlJob(job.id,'resume',{agent,step},resume);
+    });
+    area.append(choices,resume);
+  }
+  for (const [key,url] of Object.entries(job.drafts || {})) {
+    const link = node('a',(job.nodes || []).find(n=>n.key===key)?.label || key);
+    link.href = url; link.target = '_blank'; link.rel = 'noopener';
+    area.append(link);
+  }
+}
+async function controlJob(id,action,body,button) {
+  if (!id || activeJob!==id || button.disabled) return;
+  button.disabled=true;
+  try {
+    const result=await request('/api/jobs/'+id+'/'+action,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    if (id!==activeJob) return;
+    if (action==='cancel') { await poll(); return; }
+    const fields = readLibraryMap(LIBRARY_FIELDS_KEY)[id];
+    if (fields) rememberLibraryFields(result.id,fields);
+    remember(result.id);
+    window.location.assign('/workbench/'+result.id);
+  } catch (error) {
+    if (activeJob===id) showState('操作未完成',error.message,'failed');
+  } finally { button.disabled=false; }
+}
+$('stop-job').addEventListener('click', () => {
+  if (window.confirm('停止本次调查？已保存的断点可用于续跑。'))
+    controlJob(activeJob,'cancel',{},$('stop-job'));
+});
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (document.body.dataset?.jobId || !form.reportValidity()) return;
@@ -262,7 +330,7 @@ const LiveProgress = {
     return event.step_focus || agent.stepDetails?.[key] || [];
   },
   current(agent) {
-    if (['succeeded','failed','cancelled'].includes(agent.status)) return agent.message || stateNames[agent.status];
+    if (['succeeded','limited','failed','cancelled'].includes(agent.status)) return agent.message || stateNames[agent.status];
     const active = [...agent.steps].filter(([,event]) => ['running','retrying'].includes(event.status) && (event.id || event.time));
     active.sort((a,b) => (b[1].id || 0)-(a[1].id || 0));
     const current = active.find(([key]) => key.startsWith('tool:'))
@@ -283,7 +351,7 @@ function renderAgents() {
   let completed = 0;
   for (const [name, agent] of agents) {
     if (name === 'system') continue;
-    if (agent.status === 'succeeded') completed++;
+    if (['succeeded','limited'].includes(agent.status)) completed++;
     const button = node('button', undefined, 'agent-card' + (name === selectedAgent ? ' selected' : ''));
     button.type = 'button'; button.dataset.state = agent.status;
     button.setAttribute('aria-pressed', name === selectedAgent ? 'true' : 'false');
@@ -338,7 +406,7 @@ function formatDuration(seconds) {
   return Math.floor(total / 3600) + '小时' + Math.floor(total % 3600 / 60) + '分';
 }
 function agentStatus(agent) {
-  const status = ({limited:'资料不足', skipped:'已跳过'})[agent.status] || stateNames[agent.status] || agent.status;
+  const status = ({limited:'受限 · 待复核', skipped:'已跳过'})[agent.status] || stateNames[agent.status] || agent.status;
   const seconds = agent.duration ?? ((agent.endedAt ?? jobEnded ?? Date.now()) - agent.startedAt) / 1000;
   return Number.isFinite(seconds) ? status + ' · ' + formatDuration(seconds) : status;
 }
@@ -359,7 +427,7 @@ let pipelineStatus = 'running';
 function gatesReady() {
   if (pipelineStatus === 'succeeded') return true;
   const skills = [...agents].filter(([name]) => name !== 'system');
-  return pipelineStatus !== 'failed' && skills.length > 0 && skills.every(([,agent]) => agent.status === 'succeeded');
+  return !['partial','cancelled','failed'].includes(pipelineStatus) && skills.length > 0 && skills.every(([,agent]) => ['succeeded','limited'].includes(agent.status));
 }
 function renderGates() {
   const ready = gatesReady();
@@ -382,7 +450,7 @@ function renderGates() {
   list.replaceChildren(...items);
   $('gate-count').textContent = ready
     ? (main?.mode === 'offline' ? '模拟 · ' : '') + finished + ' / 10'
-    : pipelineStatus === 'failed' ? '流水线未完成' : '等待全部智能体完成';
+    : ['failed','partial','cancelled'].includes(pipelineStatus) ? '流水线未完成' : '等待全部智能体完成';
 }
 // 日志是完整审计事件的展示投影：开始/结束更新同一行，保留首次出现顺序。
 function auditLogRows(events) {
@@ -434,12 +502,12 @@ function applyEvent(event, replay = false) {
   eventCursor = event.id;
   if (event.audit) auditEvents.push(event);
   const agent = ensureAgent(event.agent);
-  if (event.step === 'agent' || !['succeeded','failed','cancelled'].includes(agent.status)) agent.message = event.message;
+  if (event.step === 'agent' || !['succeeded','limited','failed','cancelled'].includes(agent.status)) agent.message = event.message;
   if (event.step === 'agent') {
     if (event.status === 'running') agent.startedAt = Date.parse(event.time);
     agent.status = event.status; agent.duration = event.duration;
-    agent.endedAt = ['succeeded','failed','cancelled'].includes(event.status) ? Date.parse(event.time) : null;
-    if (['succeeded','failed','cancelled'].includes(event.status)) {
+    agent.endedAt = ['succeeded','limited','failed','cancelled'].includes(event.status) ? Date.parse(event.time) : null;
+    if (['succeeded','limited','failed','cancelled'].includes(event.status)) {
       for (const [key, value] of agent.steps) {
         if (['waiting','running','retrying'].includes(value.status)) agent.steps.set(key, {...value, status: value.status === 'waiting' ? 'skipped' : 'cancelled'});
       }
@@ -452,13 +520,14 @@ function applyEvent(event, replay = false) {
     renderAgents();
     if (event.step === 'agent' || event.step === 'job' || event.agent === 'due_diligence') renderGates();
   }
-  if (event.step === 'job' && ['succeeded','failed'].includes(event.status)) { eventSource?.close(); setConnection('finished'); jobEnded = Date.parse(event.time); if (!replay) poll(); }
+  if (event.step === 'job' && ['succeeded','failed','limited','partial','cancelled'].includes(event.status)) { stopLiveStream(); setConnection('finished'); jobEnded = Date.parse(event.time); if (!replay) poll(); }
 }
 async function loadInvestigation(id) {
   if (!id) return;
   loadingJob = id; readyJob = null;
   clearTimeout(pollTimer); stopLiveStream();
   resetCompletedViews();
+  $('job-recovery').hidden = true; $('stop-job').hidden = true;
   selectedAgent = 'industry'; eventCursor = 0; agents.clear(); auditEvents.length = 0;
   $('agent-list').replaceChildren(); $('agent-steps').replaceChildren(); $('execution-log').replaceChildren();
   jobStarted = null; jobEnded = null;
@@ -475,7 +544,7 @@ async function loadInvestigation(id) {
     const initial = await poll();
     if (activeJob !== id) return;
     if (!initial) throw new Error('任务信息暂时无法读取，请重新检查进度。');
-    $('investigation-loading-message').textContent = ['succeeded','failed'].includes(initial.status)
+    $('investigation-loading-message').textContent = ['succeeded','failed','limited','partial','cancelled'].includes(initial.status)
       ? '正在恢复已有调查记录，不会重新启动调查。' : '正在加载本次调查的执行记录。';
     const history = await request(`/api/jobs/${id}/events?history=1`);
     if (activeJob !== id) return;
@@ -487,7 +556,7 @@ async function loadInvestigation(id) {
     if (!current) throw new Error('任务状态暂时无法核对，请重新检查进度。');
     readyJob = id;
     $('live-workspace').hidden = false;
-    if (['succeeded','failed'].includes(current.status)) {
+    if (['succeeded','failed','limited','partial','cancelled'].includes(current.status)) {
       setConnection('finished');
     } else {
       connectEvents(id);
@@ -560,7 +629,7 @@ function scheduleRecovery(id, generation, immediate = false) {
         eventCursor = Math.max(eventCursor, history.cursor || 0);
         const current = await poll();
         if (id !== activeJob || generation !== streamGeneration) return;
-        if (current && ['succeeded','failed'].includes(current.status)) return;
+        if (current && ['succeeded','failed','limited','partial','cancelled'].includes(current.status)) return;
         reconnectAttempt = 0;
         connectEvents(id);
       } catch (_) {
@@ -571,7 +640,6 @@ function scheduleRecovery(id, generation, immediate = false) {
       }
     })();
   }, wait);
-  eventSource.onerror = () => { if (id !== activeJob) return; setConnection('retrying'); };
 }
 setInterval(() => {
   if (!jobStarted) return;
@@ -623,7 +691,7 @@ function configureWorkflow(job) {
   for (const [name, steps] of Object.entries(job.workflow || {})) {
     const agent = ensureAgent(name); agent.plan = steps;
     const ordered = new Map();
-    for (const [key, label] of steps) ordered.set(key, agent.steps.get(key) || {message:label, status:['succeeded','failed','cancelled'].includes(agent.status) ? 'skipped' : 'waiting'});
+    for (const [key, label] of steps) ordered.set(key, agent.steps.get(key) || {message:label, status:['succeeded','limited','failed','cancelled'].includes(agent.status) ? 'skipped' : 'waiting'});
     for (const [key, event] of agent.steps) if (!ordered.has(key)) ordered.set(key, event);
     agent.steps = ordered;
   }

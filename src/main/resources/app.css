@@ -330,3 +330,105 @@ body.is-report-stage #report-preview{border:0;border-radius:0;background:transpa
 body.is-library-stage #job-state,body.is-library-stage #investigation-overview { display:none!important; }
 body[data-loading-investigation=true] #report-to-library,body[data-loading-investigation=true] #project-library { display:none!important; }
 @media(max-width:640px){ .library-toolbar input,.library-toolbar select { width:100%; } .library-count { width:100%; } }
+
+/* ============================================================
+   >>> 紧凑视觉覆盖层（对齐 Demo V1.1） · 仅样式，不改结构与逻辑 <<<
+   回滚方式：删除本段即可恢复原始样式
+   ============================================================ */
+/* --- 基础字号 --- */
+body { font-size:12.5px; line-height:1.5; }
+
+/* --- 顶栏：压缩高度与字号 --- */
+.app-header { min-height:58px; margin:0 -28px 12px; padding:7px 24px; gap:22px; }
+body.is-investigating:has(#phase-execution.active) .app-header,
+body:has(#phase-review.active) .app-header,
+body.is-report-stage .app-header,
+body:has(#phase-library.active) .app-header { min-height:58px; margin-bottom:12px; padding-top:7px; padding-bottom:7px; }
+.app-brand { font-size:15px; gap:9px; }
+.app-mark { width:30px; height:32px; font-size:20px; border-radius:9px; }
+.workflow-phase { font-size:12px; gap:6px; }
+.workflow-phase > span { padding:5px 10px; gap:6px; }
+.workflow-phase b { width:18px; height:18px; font-size:11px; }
+
+/* --- 录入页（保持一致的小字号） --- */
+.intro { padding:8px 0 14px; }
+.eyebrow { font-size:10px; }
+h1 { font-size:clamp(20px,2vw,26px); margin:8px 0 6px; }
+.intro>p { font-size:12.5px; }
+h2 { font-size:15px; }
+h3 { font-size:13px; }
+.panel { border-radius:10px; }
+.form-panel,.result-panel { padding:18px; }
+.section-heading { margin-bottom:16px; }
+label { font-size:12px; margin:12px 0 5px; }
+input:not([type=radio]),select,textarea { font-size:12px; padding:8px 10px; }
+input:not([type=radio]),select { min-height:36px; }
+small { font-size:10.5px; line-height:1.6; }
+.primary { font-size:13px; padding:10px 14px; }
+.secondary { font-size:11.5px; padding:7px 11px; }
+
+/* --- 三栏工作台：更接近 Demo 的 352/1fr/470 比例 --- */
+@media (min-width:1001px) {
+  .live-workspace { grid-template-columns:minmax(240px,23fr) minmax(300px,45fr) minmax(300px,32fr); gap:12px; }
+}
+.live-workspace { --process-panel-height:clamp(460px,calc(100dvh - 92px),1200px); gap:12px; }
+.live-workspace:has(+ #execution-complete-actions:not([hidden])) { --process-panel-height:clamp(460px,calc(100dvh - 160px),1200px); }
+.live-workspace>.live-column { border-radius:9px; }
+
+/* --- 栏标题 --- */
+.live-column>h3 { min-height:38px; padding:9px 14px; font-size:12.5px; }
+.live-column:first-child>h3,.audit-column>h3 { min-height:32px; padding:6px 12px; font-size:12px; }
+.live-column>h3>span { font-size:11px; }
+
+/* --- 左栏：智能体卡片更紧凑 --- */
+#agent-list { padding:7px; }
+.agent-card { height:clamp(24px,calc((var(--process-panel-height) - 90px)/15),30px); padding:0 7px 0 17px; border-radius:5px; }
+.agent-card:before { left:6px; width:5px; height:5px; }
+.agent-card strong { font-size:11.5px; }
+.agent-card>span { font-size:10px; }
+
+/* --- 中栏：执行步骤紧凑 --- */
+#agent-summary { padding:9px 14px; font-size:11px; }
+.live-note { font-size:11px; margin:8px 14px; }
+.agent-steps { padding:9px 14px 14px; }
+.agent-steps li { padding:8px 6px 12px 26px; font-size:11.5px; line-height:1.6; }
+.agent-steps li:not(:last-child):after { top:31px; }
+.agent-steps li:before { width:16px; height:16px; top:12px; font-size:11px; }
+.agent-steps small { font-size:10px; line-height:1.5; }
+.step-summary { font-size:11px; padding:7px 9px; line-height:1.7; }
+
+/* --- 右栏：授权节点 --- */
+.authorization { font-size:11.5px; padding:6px 9px; margin:7px 8px 0; gap:7px; border-radius:7px; }
+.authorization small { font-size:10px; line-height:1.5; }
+.authorization>span:first-child,.gate-index { width:17px; height:17px; font-size:10px; }
+.authorization>span:last-child { font-size:10.5px; }
+
+/* --- 右栏：十步门控（缩小行高，让 10 项尽量完整展示） --- */
+#workflow-gates { padding:10px 11px 0; }
+#workflow-gates li { padding:0 0 8px 23px; font-size:11.5px; }
+#workflow-gates li:not(:last-child):before { top:18px; }
+#workflow-gates p { font-size:10px; line-height:1.45; margin-top:3px; -webkit-line-clamp:2; }
+.gate-index { width:16px; height:16px; }
+.gate-status { font-size:10px; padding:0 5px; margin-left:6px; }
+
+/* --- 右栏：审计日志（压缩占比，把空间让给门控） --- */
+.execution-log { flex:0 0 16%; padding:4px 11px 24px; }
+.audit-column>.audit-heading { min-height:30px; padding-block:4px; }
+.log-entry { font-size:10.5px; line-height:1.5; padding:4px 0; gap:9px; }
+.log-entry time { font-size:10px; }
+
+/* --- 阶段操作/红线复核/资料库：同步小字号 --- */
+.phase-actions { margin:14px 0; padding:12px 0; }
+.phase-actions p { font-size:12px; }
+.phase-actions .primary { min-height:38px; font-size:12px; }
+.phase-actions .secondary { min-height:36px; }
+.redline-heading h2 { font-size:14px; }
+.redline-card { padding:4px 10px; }
+.redline-card-heading h3 { font-size:12px; }
+.redline-condition,.redline-reason,.redline-evidence { font-size:11px; }
+.library-table { font-size:11px; }
+.library-table th,.library-table td { padding:8px 11px; }
+
+/* --- 全局问答按钮 --- */
+.qa-launcher { min-height:38px; padding:8px 15px; font-size:13px; }
+.qa-launcher span { width:8px; height:8px; }
