@@ -45,7 +45,8 @@ public class ProgressDisplayTest {
                 else {message=map("role","assistant","content",null,"tool_calls",List.of(map("id","result-"+step,"type","function","function",map("name",name,"arguments",json(map("response",value))))));finish="tool_calls";}
             } else {
                 long writerCalls=requests.stream().filter(b->json(arr(b.get("messages")).get(0)).contains("最终客户报告撰写Agent")).count();
-                String report=current.get().key().equals("industry")&&writerCalls==1 ? "普通正文，等待修正。" : reports.get(current.get().key());
+                if (writerCalls > 5) throw new AssertionError("unexpected repeated invalid test fixture");
+                String report=current.get().key().equals("industry")&&writerCalls<=3 ? "普通正文，等待修正。" : reports.get(current.get().key());
                 message=map("role","assistant","content",report);finish="stop";
             }
             byte[]data=json(map("choices",List.of(map("message",message,"finish_reason",finish)))).getBytes(StandardCharsets.UTF_8);
@@ -55,10 +56,7 @@ public class ProgressDisplayTest {
             Map<String,String>env=Map.of("LLM_BASE_URL","http://127.0.0.1:"+server.getAddress().getPort()+"/v1","LLM_MODEL","progress-test","LLM_API_KEY","test","LLM_STREAM","false");
             Map<String,Object>workflows=Skills.workflows();List<Object>recorded=new ArrayList<>();int total=0;
             for(Node n:NODES){current.set(n);requests.clear();AuditTrail trail=new AuditTrail(root.resolve(n.key()),r);
-                try { Agents.run(n,r,Map.of(),trail,env); }
-                catch(IllegalArgumentException failure) {
-                    check(Set.of("financial","related_party").contains(n.key())&&failure.getMessage().contains("经两次修正"),"only strict fixture validation may fail: "+failure.getMessage());
-                }
+                Agents.run(n,r,Map.of(),trail,env);
                 if(serverError.get()!=null)throw new AssertionError(serverError.get());
                 var steps=Skills.steps(n);total+=steps.size();
                 List<String>plan=arr(workflows.get(n.key())).stream().map(row->str(arr(row).get(0))).toList();
@@ -91,7 +89,12 @@ public class ProgressDisplayTest {
                 check(eventId(trail,"report","succeeded")<eventId(trail,"validation","running"),"report before validation");
                 var writerRequests=requests.stream().filter(b->json(arr(b.get("messages")).get(0)).contains("最终客户报告撰写Agent")).toList();
                 check(!writerRequests.isEmpty(),"separate report writer");
-                if(n.key().equals("industry"))check(writerRequests.size()==2,"generic delivery correction uses writer only, without rerunning business steps");
+                if(n.key().equals("industry")) {
+                    check(writerRequests.size()==4,"fourth draft succeeds after three invalid drafts");
+                    check(trail.after(0).stream().filter(e->"validation".equals(e.get("step")) && "retrying".equals(e.get("status"))).count()==3,"no final failure on third attempt");
+                    String lastPrompt=json(writerRequests.get(3).get("messages"));
+                    check(lastPrompt.contains("step_results") && lastPrompt.split("普通正文，等待修正。",-1).length==2,"only latest draft and source snapshot are retained");
+                }
                 if(n.key().equals("enterprise_warning"))check(json(writerRequests.get(0)).contains("风险预警汇总")&&json(writerRequests.get(0)).contains("风险事件明细")&&json(writerRequests.get(0)).contains("详细版"),"warning writer receives original detailed template");
                 var firstMessages=arr(writerRequests.get(0).get("messages"));
                 check(firstMessages.stream().noneMatch(m->"tool".equals(obj(m).get("role"))),"writer starts with fresh history");

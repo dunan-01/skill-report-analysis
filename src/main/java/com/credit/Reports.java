@@ -702,6 +702,9 @@ final class Reports {
             var body = renderBody(reportData.get(node.key()), panelId);
             body = body.replace("<table>", "<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"表格，可横向滚动\"><table>");
             body = body.replace("</table>", "</table></div>");
+            if ("due_diligence".equals(node.key())) {
+                body = editableDueReport(body);
+            }
             panels.append("<section id=\"").append(panelId)
                     .append("\" role=\"tabpanel\" aria-labelledby=\"").append(tabId)
                     .append("\" tabindex=\"0\" class=\"skill-report prose\"")
@@ -733,6 +736,20 @@ final class Reports {
         }
         varMatcher.appendTail(result);
         return compactInvestigationView(result.toString());
+    }
+
+    // 仅嵌入主引擎 HTML 视图，保留模型原稿及其他技能的交付路径。
+    static String editableDueReport(String body) {
+        return dealerEditor() + "<details class=\"original-due-report\"><summary>查看主引擎原始报告 · 不含模拟编辑内容</summary>"
+                + body + "</details>";
+    }
+
+    static String dealerEditor() {
+        String script = resource("templates/dealer-editor.js")
+                .replace("/*DEALER_FIELDS*/{}", resource("templates/dealer-fields.json").replace("<", "\\u003c"));
+        return resource("templates/dealer-editor.html")
+                .replace("/*DEALER_CSS*/", resource("templates/dealer-editor.css"))
+                .replace("/*DEALER_JS*/", script);
     }
 
     /** Remove the redundant report shell, including for previously generated reports. */

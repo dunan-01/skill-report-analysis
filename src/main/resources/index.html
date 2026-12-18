@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>企业调查工作台</title><link rel="stylesheet" href="/app.css?v=20261217-project-library"><script defer src="/app.js?v=20261217-project-library"></script><script defer src="/qa.js?v=20261217-project-library"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>企业调查工作台</title><link rel="stylesheet" href="/app.css?v=20261216-gates"><script defer src="/app.js?v=20261216-gates"></script><script defer src="/qa.js?v=20261216-gates"></script></head>
 <body>
 <main>
-<header class="app-header"><a class="app-brand" href="/" aria-label="尽调数字员工工作台首页"><span class="app-mark" aria-hidden="true">M</span><span>尽调数字员工工作台</span></a><div class="workflow-phase" aria-label="调查阶段"><span id="phase-input" class="active"><b aria-hidden="true">1</b>调查录入</span><span id="phase-execution"><b aria-hidden="true">2</b>流水线执行</span><span id="phase-review"><b aria-hidden="true">3</b>红线复核</span><span id="phase-report"><b aria-hidden="true">4</b>报告产出</span><span id="phase-library"><b aria-hidden="true">5</b>项目资料库</span></div><span class="header-caption">9 个技能 · 协同分析</span></header>
+<header class="app-header"><a class="app-brand" href="/" aria-label="尽调数字员工工作台首页"><span class="app-mark" aria-hidden="true">M</span><span>尽调数字员工工作台</span></a><div class="workflow-phase" aria-label="调查阶段"><span id="phase-input" class="active"><b aria-hidden="true">1</b>调查录入</span><span id="phase-execution"><b aria-hidden="true">2</b>流水线执行</span><span id="phase-review"><b aria-hidden="true">3</b>红线复核</span>    <span id="phase-report"><b aria-hidden="true">4</b>报告产出</span></div></header>
 <section class="intro"><div class="eyebrow">CORPORATE INVESTIGATION</div><h1>从企业信息，开始一次完整调查。</h1><p>9 个技能按上下游依赖并行与串行执行，汇集为完整调查报告。</p></section>
 
 <div class="workspace">
@@ -31,11 +31,16 @@
 <section id="investigation-loading" class="investigation-loading" role="status" aria-live="polite" hidden><span class="loading-spinner" aria-hidden="true"></span><h3 id="investigation-loading-title">正在加载调查记录…</h3><p id="investigation-loading-message">正在读取企业信息、技能名称和执行进度，请稍候。</p></section>
 <div id="empty-state" class="empty"><div class="document-icon" aria-hidden="true">≡</div><h3>准备好了解这家企业了吗？</h3><p>填写左侧信息并开始调查。<br>完成后可在这里查看、下载全部技能报告。</p><div class="capabilities"><span>财报分析</span><span>关联交易排查</span></div></div>
 <div id="job-state" class="job-state" hidden aria-live="polite"><div class="activity" id="activity"></div><h3 id="job-title"></h3><p id="job-message"></p><small id="job-reference"></small><button type="button" id="retry-status" class="secondary" hidden>重新检查进度</button></div>
-<div id="investigation-overview" class="investigation-overview" hidden><strong id="investigation-company"></strong><span id="investigation-context"></span><span class="connection" id="event-connection">连接实时事件中</span><span id="event-freshness"></span></div>
 <section id="live-workspace" class="live-workspace" hidden aria-label="实时调查进度">
-<div class="live-column"><h3>智能体流水线</h3><div id="agent-list"></div><p class="live-note" id="workflow-note">全部智能体按依赖执行<br>状态来自实际执行事件</p></div>
+<div class="live-column"><h3>智能体流水线 <span id="agent-count"></span></h3><div id="agent-list"></div></div>
 <div class="live-column"><h3 id="agent-detail-title">智能体执行详情</h3><p id="agent-summary" class="live-note"></p><ol id="agent-steps" class="agent-steps"></ol></div>
-<div class="live-column audit-column"><h3>审计日志 <span id="elapsed"></span></h3><p class="audit-purpose">步骤简述 · 接口取数 · 材料交接 · 校验与异常</p><div class="audit-toolbar"><label for="audit-scope">查看范围</label><select id="audit-scope"><option value="selected">当前智能体</option><option value="all">全部调查</option></select><a id="audit-download" download="调查审计.json" hidden>导出审计</a></div><div id="execution-log" class="execution-log" role="log" aria-live="polite" tabindex="0" aria-label="审计日志，可滚动查看"></div></div>
+<div class="live-column audit-column">
+  <div class="authorization"><span>01</span><div><strong>确认节点 · 数据使用授权</strong><small>生成尽调报告前逐类确认 · 覆盖征信与客户经营数据</small></div><span>待确认</span></div>
+  <h3>十步工作流 · 门控 <span><span id="gate-count"></span><span id="elapsed"></span></span></h3>
+  <ol id="workflow-gates" aria-label="尽调主引擎十步工作流" start="0" tabindex="0"></ol>
+  <h3 class="audit-heading">审计日志 <span id="event-connection" hidden></span><span>AUDIT TRAIL <a id="audit-download" download="调查审计.json" hidden>导出审计</a></span></h3>
+  <div id="execution-log" class="execution-log" role="log" aria-live="polite" tabindex="0" aria-label="关键审计事件，可滚动查看"></div>
+</div>
 </section>
 <div id="execution-complete-actions" class="phase-actions" hidden><p>流水线已完成。点击下一步查看本次调查的 D1–D7 红线结果。</p><button type="button" id="to-redline-review" class="primary">下一步：红线复核 →</button></div>
 <section id="redline-review" class="redline-review" hidden aria-labelledby="redline-title" tabindex="-1">

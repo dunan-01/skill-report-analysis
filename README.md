@@ -334,7 +334,8 @@ CLI 默认模式为 `agentscope`。可用 `--runs-dir` 指定输出目录；默�
 - 各步骤返回结构化状态、业务摘要和证据引用，支持完成、资料不足、不适用三种结果。
 - 步骤格式不符合契约时最多修正一次；仍不符合则该技能失败。
 - 最终报告使用独立 Agent 会话，接收步骤结果及数据快照。财务快照限制为目标年度及以前最近三个可用年度。
-- 报告先生成一次，交付校验失败最多再修正两次；修正不重新执行已完成的业务步骤。
+- 报告交付校验未通过时持续修正，不设次数上限。每轮等待 1 至 10 秒，使用原始资料、上一稿和校验问题重新撰写，不重复执行业务步骤。模型调用异常、空响应或任务中断会退出。持续未通过会继续消耗模型额度和诊断存储空间。
+- 工作台右侧十步门控在全部智能体完成后统一展示尽调主引擎的步骤结果。此前仅展示检查内容，单个智能体的执行详情可在中栏实时查看。
 - 报告通过交付校验后才完成团队任务并解锁下游。交付成功不表示企业无风险或缺失资料已经核验。
 - 技能最终失败会使完整调查失败，并取消其余未完成任务。
 - 最终合并 HTML 是八份报告的页面组织，不额外调用一个综合分析 Agent。
@@ -372,7 +373,7 @@ runs/<调查ID>/
 | 缺少模型配置 | `LLM_BASE_URL`、`LLM_MODEL`、`LLM_API_KEY` 是否非空；修改配置后重启服务 |
 | HTTP 连接失败、超时或 502 | 从运行本项目的机器检查内网模型地址、端口、鉴权与服务状态 |
 | 进入步骤前取数失败 | 查询工具事件中的状态、异常和数据源返回 |
-| 报告经两次修正仍失败 | 对照 `*.validation.json` 和 `*.raw.md`，检查真实缺失项与模板格式 |
+| 报告持续修正未通过 | 对照 `*.validation.json` 和 `*.raw.md`，检查真实缺失项与模板格式 |
 | 年度不存在 | 使用当前模拟数据中的 2022—2025，或修改数据提供层接入实际年度 |
 | 其他电脑无法访问网页 | 检查 `--host` / `SERVER_HOST`、内网连通性，以及 `PUBLIC_BASE_URL` 是否为浏览器可访问地址 |
 | 修改代码或 CSS 后没有变化 | 重新 `./build.sh`，重启 Java 服务并刷新页面 |
@@ -447,7 +448,7 @@ chmod +x test-progress.sh
 ### 真实业务数据接口
 
 已支持保留现有技能工具、通过统一 HTTP 客户端与独立业务适配方法接入内网数据。默认仍为 Mock。
-当前配置统一维护在 `config/data-provider.internal.json`，默认 `DATA_PROVIDER_MODE=mock`，本版依据六份Excel的第二工作表补齐50项入参和382项唯一出参定义；主引擎继续使用七个接口。发票返回的购销金额可补充资金流请求，字段类型与已知默认值按文档适配；外层HTTP协议与鉴权仍须联调确认。字段中文说明和接口入参见配置的 `request_field_notes`、`field_descriptions`；POST 调查请求的供应商参数使用 `interface_params`，见 `config/investigation-request.example.json`。Mock 和 HTTP 共用请求包裹、响应解包、字段映射与组包链路；同任务共享相同接口和请求参数的响应。
+当前配置统一维护在 `config/data-provider.internal.json`，默认 `DATA_PROVIDER_MODE=mock`，本版依据六份Excel的第二工作表补齐50项入参和382项唯一出参定义；主引擎继续使用七个接口。发票返回的购销金额可补充资金流请求，字段类型与已知默认值按文档适配；外层HTTP协议与鉴权仍须联调确认。字段中文说明和接口入参见配置的 `request_field_notes`、`field_descriptions`；POST 调查请求的供应商参数使用 `interface_params`，见 `config/investigation-request.example.json`。只支持扁平的 `interface_params`。本地 Mock 使用 `mock_request_defaults` 和模拟文件。Real 独立读取每个接口的 `request_constants`，仅在网关将 `response` 返回为字符串时二次解析。财报使用 `FINANCIAL_GATEWAY_URL`，其余六个接口使用 `INTERFACE_GATEWAY_URL`。同任务共享相同接口和请求参数的响应。
 确认真实契约、更新对应映射并补齐地址/鉴权后，才可切换 `DATA_PROVIDER_MODE=real` 并重启服务。详见 [真实接口配置接入](docs/真实接口配置接入.md)。
 
 

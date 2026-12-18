@@ -46,7 +46,19 @@ final class BusinessDataClient {
     BusinessDataClient(Map<String, String> env, Map<String, Object> config) {
         this.env = Map.copyOf(env);
         real = "real".equals(env.getOrDefault("DATA_PROVIDER_MODE", "mock").strip());
-        endpoints = obj(config.get("endpoints"));
+        // 仅调整当前客户端的副本，避免共用同一配置时污染另一个模式。
+        endpoints = new LinkedHashMap<>();
+        obj(config.get("endpoints")).forEach((name, value) -> {
+            var endpoint = new LinkedHashMap<>(obj(value));
+            if (!real) {
+                endpoint.remove("request_constants");
+                if (endpoint.containsKey("mock_response_pointer")) {
+                    endpoint.put("response_pointer", endpoint.get("mock_response_pointer"));
+                    endpoint.remove("success_pointer");
+                }
+            }
+            endpoints.put(name, endpoint);
+        });
         providers = obj(config.get("providers"));
         tools = obj(config.get("tools"));
         for (var node : NODES) {
@@ -149,12 +161,15 @@ final class BusinessDataClient {
             try {
                 var contribution = map();
                 JsonNode response = response(endpointName, endpoint, request, lazyDependencies ? new HashSet<>() : null);
+                String root = str(call.getOrDefault("response_pointer", endpoint.getOrDefault("response_pointer", "")));
+                if (debugEnabled()) debugResponse(endpointName, root, response);
                 String statusPath = str(endpoint.get("success_pointer"));
                 if (!statusPath.isEmpty() && !Objects.equals(read(response, statusPath), endpoint.get("success_value")))
-                    throw new IllegalArgumentException("业务状态不是成功");
-                String root = str(call.getOrDefault("response_pointer", endpoint.getOrDefault("response_pointer", "")));
+                    throw new GatewayFailure("业务状态不是成功");
                 Object payload = read(response, root);
-                Object supplierCertificate=obj(payload).get("credit_code");
+                debug(endpointName, "业务数据字段数=" + obj(payload).size());
+                // 元素工商的 credit_code 只保留原值，不参与企业身份比对。
+                Object supplierCertificate = "element_business".equals(endpointName) ? null : obj(payload).get("credit_code");
                 if(!str(endpoint.get("adapter")).isBlank() && supplierCertificate!=null && !str(supplierCertificate).isBlank() && !"-9999".equals(str(supplierCertificate)) && !Objects.equals(supplierCertificate,request.interfaceParams().getOrDefault("entIdNo",!real?"MOCK-ENT-CERT":"")))throw new IdentityFailure();
                 String rawStatus=str(obj(payload).get("status")).toLowerCase(Locale.ROOT);
                 if(Set.of("error","failed","failure","not_found","no_data").contains(rawStatus)) throw new IllegalArgumentException("业务接口返回失败状态");
@@ -162,6 +177,18 @@ final class BusinessDataClient {
                 if (!str(endpoint.get("adapter")).isBlank() && response.at("/response/is_mock").asBoolean(false)) obj(payload).put("is_mock",true);
                 if (obj(obj(payload).get("company")).containsKey("company_id") && !request.companyId().equals(str(obj(obj(payload).get("company")).get("company_id")))) throw new IdentityFailure();
                 if (!str(endpoint.get("adapter")).isBlank()) payload = InterfaceAdapters.adapt(endpointName, obj(payload), request, !real, endpoint);
+                if (debugEnabled() && "financial_info".equals(endpointName)) {
+                    var rows = arr(obj(payload).get("records"));
+                    long valid = 0, nonzero = 0;
+                    for (var row : rows) {
+                        var record = obj(row);
+                        if (!str(record.get("field_code")).isBlank() && record.get("amount") instanceof Number n) {
+                            valid++;
+                            if (new java.math.BigDecimal(n.toString()).signum() != 0) nonzero++;
+                        }
+                    }
+                    debug(endpointName, "解析科目数=" + rows.size() + " 有效金额数=" + valid + " 非零金额数=" + nonzero);
+                }
                 String status = str(obj(payload).get("status")).toLowerCase(Locale.ROOT);
                 if (Set.of("error", "failed", "failure", "not_found", "no_data").contains(status))
                     throw new IllegalArgumentException("业务接口返回失败状态");
@@ -211,13 +238,18 @@ final class BusinessDataClient {
                         "unresolved_fields",obj(payload).getOrDefault("unresolved_fields",List.of()),"contract_issues",endpoint.getOrDefault("contract_issues",List.of()),
                         "contract_source",endpoint.get("contract_source")));
             } catch (IdentityFailure mismatch) {
+                if (debugEnabled()) debugFailure(endpointName, mismatch);
                 throw new IllegalArgumentException("接口返回其他企业的数据，已停止：" + endpointName);
             } catch (InterruptedException e) {
+                if (debugEnabled()) debugFailure(endpointName, e);
                 Thread.currentThread().interrupt();
                 throw new IllegalStateException("业务接口请求已取消：" + endpointName);
             } catch (Exception e) {
-                String safe = "业务数据接口失败：" + key + "/" + endpointName
-                        + "（" + (e instanceof IllegalArgumentException ? "业务状态或字段不符合配置" : "网络、超时或响应读取失败") + "）";
+                if (debugEnabled()) debugFailure(endpointName, e);
+                String reason = e instanceof GatewayFailure ? e.getMessage()
+                        : e instanceof IllegalArgumentException ? "业务状态或字段不符合配置" : "网络、超时或响应读取失败";
+                debug(endpointName, reason);
+                String safe = "业务数据接口失败：" + key + "/" + endpointName + "（" + reason + "）";
                 // 未声明required的旧配置保持失败即停止；可选源只记录本次失败，不生成预置缺口清单。
                 if (!assemble || !Boolean.FALSE.equals(call.get("required"))) throw new IllegalStateException(safe);
                 sourceMetadata.put(endpointName, map("label", endpoint.getOrDefault("label", endpointName),
@@ -258,6 +290,7 @@ final class BusinessDataClient {
         try {
         if (visiting != null) for (var entry : obj(endpoint.get("request_from_endpoint")).entrySet()) {
             if (request.interfaceParams().get(entry.getKey()) != null && !str(request.interfaceParams().get(entry.getKey())).isBlank()) continue;
+            if (!str(obj(endpoint.get("request_constants")).get(entry.getKey())).isBlank()) continue;
             String dependency = str(obj(entry.getValue()).get("endpoint"));
             if (derivedSnapshots.containsKey(subject(request)+"\n"+dependency)) continue;
             var dependencyConfig = obj(endpoints.get(dependency));
@@ -267,7 +300,7 @@ final class BusinessDataClient {
                 throw new IllegalArgumentException("前置接口业务状态失败："+dependency);
             var payload = obj(read(raw,str(dependencyConfig.getOrDefault("response_pointer",""))));
             var adapted = InterfaceAdapters.adapt(dependency,payload,request,!real,dependencyConfig);
-            Object certificate = payload.get("credit_code");
+            Object certificate = "element_business".equals(dependency) ? null : payload.get("credit_code");
             if (certificate!=null && !str(certificate).isBlank() && !str(certificate).equals("-9999") &&
                     !Objects.equals(certificate,request.interfaceParams().getOrDefault("entIdNo",!real?"MOCK-ENT-CERT":"")))
                 throw new IdentityFailure();
@@ -293,11 +326,7 @@ final class BusinessDataClient {
                 loaded[0] = true;
                 endpointLoads.computeIfAbsent(name, k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet();
                 try {
-                    if (real) {
-                        JsonNode response=send(endpoint, body);
-                        if(Boolean.TRUE.equals(endpoint.get("allow_unwrapped_response")) && !response.has("response")) response=Support.JSON.valueToTree(map("response",Support.JSON.convertValue(response,Object.class)));
-                        return response;
-                    }
+                    if (real) return send(name, endpoint, body);
                     var fixture = obj(DataProvider.bind(parse(resource(str(endpoint.get("mock_resource")))), request));
                     fixture.put("request", body.getOrDefault("request", body));
                     if(name.equals("element_business")) {
@@ -312,6 +341,7 @@ final class BusinessDataClient {
             return result;
         } catch (EndpointFailure e) {
             if (e.getCause() instanceof InterruptedException interrupted) throw interrupted;
+            if (e.getCause() instanceof GatewayFailure failure) throw failure;
             throw e;
         }
     }
@@ -339,7 +369,55 @@ final class BusinessDataClient {
         String wrapper = str(endpoint.get("request_wrapper"));
         return wrapper.isBlank() ? params : map(wrapper, params);
     }
-    private JsonNode send(Map<String, Object> endpoint, Map<String, Object> params) throws Exception {
+    // 只允许固定诊断文本进入日志和工作台，避免转发网关正文或请求地址。
+    private static final class GatewayFailure extends IllegalArgumentException {
+        GatewayFailure(String message) { super(message); }
+    }
+    private boolean debugEnabled() {
+        return real && Boolean.parseBoolean(env.get("DATA_PROVIDER_DEBUG"));
+    }
+
+    private void debug(String name, String detail) {
+        if (debugEnabled())
+            System.err.println("[业务接口] " + name + " " + detail);
+    }
+
+    private static String fieldNames(JsonNode node) {
+        if (!node.isObject()) return node.isArray() ? "数组长度=" + node.size() : node.getNodeType().name();
+        var names = new ArrayList<String>();
+        node.fieldNames().forEachRemaining(key -> {
+            if (names.size() < 512 && key.matches("[a-zA-Z_][a-zA-Z_0-9]{0,79}")) names.add(key);
+        });
+        return redact(names.toString());
+    }
+
+    private void debugResponse(String name, String pointer, JsonNode response) {
+        debug(name, "配置的返回路径=" + redact(pointer) + " 响应最外层字段=" + fieldNames(response)
+                + " response内部字段=" + fieldNames(response.path("response"))
+                + " response.data内部字段=" + fieldNames(response.at("/response/data"))
+                + " data内部字段=" + fieldNames(response.path("data")));
+        if (!"financial_info".equals(name)) return;
+        var reports = response.at(pointer).path("rpList");
+        debug(name, "rpList=" + fieldNames(reports));
+        if (!reports.isArray()) return;
+        for (var report : reports) {
+            String date = report.path("fnrptCodt").asText("");
+            var fields = report.path("fdList");
+            debug(name, "财报日期=" + (date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}.*") ? date.substring(0,10) : "未识别")
+                    + " 财报科目数量=" + fields.size() + " 首个科目字段=" + fieldNames(fields.path(0)));
+        }
+    }
+
+    private void debugFailure(String name, Throwable error) {
+        var trace = new StringBuilder("调用失败");
+        for (int i = 0; i < 32 && error != null; i++, error = error.getCause()) {
+            trace.append(i == 0 ? " " : "\nCaused by: ").append(error.getClass().getName());
+            for (var frame : error.getStackTrace()) trace.append("\n    at ").append(frame);
+        }
+        debug(name, trace.toString());
+    }
+
+    private JsonNode send(String name, Map<String, Object> endpoint, Map<String, Object> params) throws Exception {
         URI uri = uri(endpoint);
         String method = str(endpoint.getOrDefault("method", "POST"));
         if (method.equals("GET")) {
@@ -353,6 +431,11 @@ final class BusinessDataClient {
         if (method.equals("GET")) builder.GET();
         else builder.header("Content-Type", "application/json; charset=utf-8")
                 .POST(HttpRequest.BodyPublishers.ofString(json(params), StandardCharsets.UTF_8));
+        if (debugEnabled()) {
+            var body = params.getOrDefault("request", params);
+            debug(name, method + " 请求路径=" + redact(uri.getRawPath())
+                    + " 请求参数字段=" + fieldNames(Support.JSON.valueToTree(body)));
+        }
         var pending = http.sendAsync(builder.build(), info -> new LimitedBody());
         HttpResponse<byte[]> response;
         try {
@@ -364,9 +447,33 @@ final class BusinessDataClient {
             pending.cancel(true);
             throw e;
         }
+        debug(name, method + " HTTP " + response.statusCode());
         if (response.statusCode() < 200 || response.statusCode() >= 300)
-            throw new IllegalArgumentException("HTTP 状态异常");
-        return Support.JSON.readTree(response.body());
+            throw new GatewayFailure("HTTP " + response.statusCode());
+        JsonNode root;
+        try {
+            root = Support.JSON.readTree(response.body());
+        } catch (java.io.IOException invalid) {
+            throw new GatewayFailure("网关响应不是有效 JSON");
+        }
+        if (root == null || !root.isObject()) throw new GatewayFailure("网关响应缺少 JSON 对象");
+        if (Boolean.TRUE.equals(endpoint.get("allow_unwrapped_response")) && !root.has("response"))
+            root = Support.JSON.createObjectNode().set("response", root);
+        var field = root.path("response");
+        if (field.isTextual()) {
+            JsonNode decoded;
+            try {
+                decoded = Support.JSON.reader().with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                        .readTree(field.textValue());
+            } catch (java.io.IOException invalid) {
+                throw new GatewayFailure("response 字符串二次解析失败");
+            }
+            if (decoded == null || !decoded.isObject())
+                throw new GatewayFailure("response 二次解析结果不是对象");
+            ((com.fasterxml.jackson.databind.node.ObjectNode) root).set("response", decoded);
+            debug(name, "response 字符串二次解析成功");
+        }
+        return root;
     }
     /** 限制正文大小，由 sendAsync 的总体截止时间覆盖整个响应下载。 */
     private static final class LimitedBody implements HttpResponse.BodySubscriber<byte[]> {
@@ -399,7 +506,7 @@ final class BusinessDataClient {
     /** RFC 6901 JSON Pointer；数组支持索引，整数组可直接复制，逐行转换由独立业务适配方法扩展。 */
     private static Object read(JsonNode node, String pointer) {
         JsonNode value = node == null ? null : node.at(pointer);
-        if (value == null || value.isMissingNode()) throw new IllegalArgumentException("配置的返回字段不存在");
+        if (value == null || value.isMissingNode()) throw new GatewayFailure("配置的返回字段不存在");
         return Support.JSON.convertValue(value, Object.class);
     }
     private static void put(Map<String, Object> out, String pointer, Object value) {

@@ -370,7 +370,17 @@ public final class Main {
     }
     static String currentReportView(Job job,String archived) throws IOException {
         long tabs=Pattern.compile("data-panel=\"[^\"]+\"").matcher(archived).results().count();
-        if(tabs==Support.NODES.size())return archived;
+        if (tabs == Support.NODES.size()) {
+            if (archived.contains("<div data-dealer-editor>")) return archived;
+            // 旧版九技能报告直接复用已归档的 HTML，避免重新渲染其他报告。
+            int index = Support.NODES.stream().map(Support.Node::key).toList().indexOf("due_diligence");
+            int panel = archived.indexOf("<section id=\"section-" + index + "\"");
+            if (index < 0 || panel < 0) return archived;
+            int from = archived.indexOf('>', panel) + 1;
+            int to = archived.indexOf("</section>", from);
+            if (from == 0 || to < from) return archived;
+            return archived.substring(0, from) + Reports.editableDueReport(archived.substring(from, to)) + archived.substring(to);
+        }
         var reports=new java.util.LinkedHashMap<String,String>();
         for(var node:Support.NODES)reports.put(node.key(),job.artifacts.containsKey(node.key()) ? Files.readString(job.artifacts.get(node.key())) : "# "+node.label()+"\n\n本历史调查未执行此新增技能，无可用报告。");
         var timestamp=Pattern.compile("<time datetime=\"([^\"]+)\"").matcher(archived);

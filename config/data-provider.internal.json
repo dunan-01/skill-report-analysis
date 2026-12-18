@@ -1,12 +1,12 @@
 {
   "schema_version": 5,
-  "description": "6份Excel第二工作表确认字段：50项接口入参、382项唯一出参；保留财报契约与8技能业务来源，主引擎共7接口，默认接口级Mock。",
+  "description": "6份Excel第二工作表确认字段：50项接口入参、382项唯一出参；保留财报契约与9技能业务来源，主引擎共7接口，默认接口级Mock。",
   "connect_timeout_seconds": 10,
   "timeout_seconds": 30,
   "endpoints": {
     "financial_info": {
       "label": "查询财报信息",
-      "url": "${INTERFACE_GATEWAY_URL}/xl-dcp-custmanage/custmanage/custRiskControlClient/queryFinancialInfo",
+      "url": "${FINANCIAL_GATEWAY_URL}/xl-dcp-custmanage/custmanage/custRiskControlClient/queryFinancialInfo",
       "method": "POST",
       "contract_confirmed": false,
       "contract_note": "字段与路径依据用户截图录入；截图未覆盖完整返回、外层封装及全部字典/日期/单位，实际联调前确认。",
@@ -33,7 +33,8 @@
         "entIdNo"
       ],
       "mock_request_defaults": {
-        "entIdNo": "MOCK-ENT-CERT"
+        "entIdNo": "MOCK-ENT-CERT",
+        "fnrptTpcd": "4"
       },
       "allow_unwrapped_response": true,
       "request_default_env": {},
@@ -89,7 +90,10 @@
         "entIdNo": "interface_params.entIdNo",
         "dtAppr": "interface_params.dtAppr"
       },
-      "response_pointer": "/response",
+      "success_pointer": "/response/returnCode",
+      "success_value": "000000",
+      "mock_response_pointer": "/response",
+      "response_pointer": "/response/data",
       "mock_resource": "mock/interfaces/element_business.json",
       "service_path": "/risk-external-service/business/busiInfoQuery",
       "adapter": "element_business",
@@ -105,6 +109,7 @@
         "entIdType": "02",
         "dtAppr": "2025-01-01"
       },
+      "request_constants": {},
       "allow_unwrapped_response": true,
       "request_default_env": {
         "appId": "INTERFACE_APPID",
@@ -260,7 +265,7 @@
         "pre3_industry_code": "国民经济行业代码前三位",
         "industry_tech": "企业所属行业为信息服务"
       },
-      "response_contract_note": "按Sheet2字段定义解析；request/response外层封装与业务成功码仍以网关联调为准。不因文档默认值而对未返回字段自动补0。",
+      "response_contract_note": "Real 网关 response 支持对象或 JSON 字符串，returnCode 为字符串 000000 时读取 data。Mock 直接读取 response。",
       "request_field_specs": {
         "appId": {
           "description": "业务系统标识",
@@ -1623,7 +1628,10 @@
         "indName": "interface_params.indName",
         "syncIndexNo": "interface_params.syncIndexNo"
       },
-      "response_pointer": "/response",
+      "success_pointer": "/response/returnCode",
+      "success_value": "000000",
+      "mock_response_pointer": "/response",
+      "response_pointer": "/response/data",
       "mock_resource": "mock/interfaces/element_graph.json",
       "service_path": "/risk-external-service/business/getEpPictureMap",
       "adapter": "element_graph",
@@ -1645,6 +1653,7 @@
         "anyRelNoList": [],
         "syncIndexNo": "MOCK_SYNC_INDEX"
       },
+      "request_constants": {},
       "allow_unwrapped_response": true,
       "request_default_env": {
         "appId": "INTERFACE_APPID",
@@ -1699,7 +1708,7 @@
         "ge20RelateCoreEnt": "申请企业与核心企业存在法定代表人（单位负责人）、20%以上股东、董监高关联",
         "level2NodeIdsFromLevel1Person": "以level=1的个人节点(法人/任职)作为起始节点，查询level=2的所有节点标识"
       },
-      "response_contract_note": "按Sheet2字段定义解析；request/response外层封装与业务成功码仍以网关联调为准。不因文档默认值而对未返回字段自动补0。",
+      "response_contract_note": "Real 网关 response 支持对象或 JSON 字符串，returnCode 为字符串 000000 时读取 data。Mock 直接读取 response。",
       "request_field_specs": {
         "appId": {
           "description": "系统标识",
@@ -2144,7 +2153,10 @@
         "nMths": "interface_params.nMths",
         "fnrptCodt": "interface_params.fnrptCodt"
       },
-      "response_pointer": "/response",
+      "success_pointer": "/response/returnCode",
+      "success_value": "000000",
+      "mock_response_pointer": "/response",
+      "response_pointer": "/response/data",
       "mock_resource": "mock/interfaces/pboc_fund_flow.json",
       "service_path": "/risk-external-service/zjl/queryByEntId",
       "adapter": "pboc_fund_flow",
@@ -2158,7 +2170,11 @@
         "sceneId": "02",
         "projectId": "MOCK_PROJECT",
         "purchaser12MonInvoiceAmountTaxSum": 0,
-        "last12MonSalesInvoiceAmountTaxSum": 0
+        "last12MonSalesInvoiceAmountTaxSum": 0,
+        "nMths": 5
+      },
+      "request_constants": {
+        "nMths": 5
       },
       "allow_unwrapped_response": true,
       "request_default_env": {
@@ -2280,7 +2296,7 @@
         "last_12mths_no_same_in_amt": "近12个月除同名交易外的收入总金额",
         "same_year_sub_amt": "授权的所有账户现金总流入"
       },
-      "response_contract_note": "按Sheet2字段定义解析；request/response外层封装与业务成功码仍以网关联调为准。不因文档默认值而对未返回字段自动补0。",
+      "response_contract_note": "Real 网关 response 支持对象或 JSON 字符串，returnCode 为字符串 000000 时读取 data。Mock 直接读取 response。",
       "request_field_specs": {
         "entIdNo": {
           "description": "企业证件号",
@@ -3295,9 +3311,6 @@
           "endpoint": "invoice_original",
           "pointer": "/purchaser12MonInvoiceAmountTaxSum"
         }
-      },
-      "request_constants": {
-        "nMths": 5
       }
     },
     "internal_related_legal": {
@@ -3315,7 +3328,10 @@
         "applyType": "interface_params.applyType",
         "loanCustIdNo": "interface_params.loanCustIdNo"
       },
-      "response_pointer": "/response",
+      "success_pointer": "/response/returnCode",
+      "success_value": "000000",
+      "mock_response_pointer": "/response",
+      "response_pointer": "/response/data",
       "mock_resource": "mock/interfaces/internal_related_legal.json",
       "service_path": "/risk-external-service/hxb/relatedListQry",
       "adapter": "internal_related_legal",
@@ -3329,6 +3345,7 @@
         "indIdNo": "MOCK_PERSON_ID",
         "loanCustIdNo": "MOCK_LOAN_CUST_CERT"
       },
+      "request_constants": {},
       "allow_unwrapped_response": true,
       "request_default_env": {
         "projectId": "INTERFACE_PROJECTID"
@@ -3345,7 +3362,7 @@
         "sup_in_hxb_related_list": "企业名称是否在我行关联法人清单内",
         "hxb_relation_list_natPersonRel": "融资人（自然人）在华夏银行关联自然人名单内"
       },
-      "response_contract_note": "按Sheet2字段定义解析；request/response外层封装与业务成功码仍以网关联调为准。不因文档默认值而对未返回字段自动补0。",
+      "response_contract_note": "Real 网关 response 支持对象或 JSON 字符串，returnCode 为字符串 000000 时读取 data。Mock 直接读取 response。",
       "request_field_specs": {
         "entName": {
           "description": "企业名称",
@@ -3448,7 +3465,10 @@
         "entIdNo": "interface_params.entIdNo",
         "dtAppr": "interface_params.dtAppr"
       },
-      "response_pointer": "/response",
+      "success_pointer": "/response/returnCode",
+      "success_value": "000000",
+      "mock_response_pointer": "/response",
+      "response_pointer": "/response/data",
       "mock_resource": "mock/interfaces/fahai_litigation.json",
       "service_path": "/risk-external-service/fahai/entLitigationInfoQuery",
       "adapter": "fahai_litigation",
@@ -3463,6 +3483,7 @@
         "projectId": "MOCK_PROJECT",
         "dtAppr": "2025-01-01"
       },
+      "request_constants": {},
       "allow_unwrapped_response": true,
       "request_default_env": {
         "appId": "INTERFACE_APPID",
@@ -3516,7 +3537,7 @@
         "ent_SHIXIN_flag": "企业当前命中失信公告",
         "last_12mths_ent_BGT_ct": "近12个月，企业命中曝光台次数"
       },
-      "response_contract_note": "按Sheet2字段定义解析；request/response外层封装与业务成功码仍以网关联调为准。不因文档默认值而对未返回字段自动补0。",
+      "response_contract_note": "Real 网关 response 支持对象或 JSON 字符串，returnCode 为字符串 000000 时读取 data。Mock 直接读取 response。",
       "request_field_specs": {
         "appId": {
           "description": "业务系统标识",
@@ -3944,9 +3965,13 @@
         "amount2": 6000000.0,
         "esMonths": 120
       },
+      "request_constants": {},
       "mock_resource": "mock/interfaces/invoice_original.json",
       "allow_unwrapped_response": true,
-      "response_pointer": "/response",
+      "success_pointer": "/response/returnCode",
+      "success_value": "000000",
+      "mock_response_pointer": "/response",
+      "response_pointer": "/response/data",
       "request_default_env": {},
       "request_from_endpoint": {
         "rel_ent_names_lv1": {
@@ -4046,7 +4071,7 @@
         "last3MonRedSumAmountTax": "近3个月红冲销项发票金额",
         "last30SalesMotorInvoiceAmountTaxGt160w": "上个月销售台数是否大于10台"
       },
-      "response_contract_note": "按Sheet2字段定义解析；request/response外层封装与业务成功码仍以网关联调为准。不因文档默认值而对未返回字段自动补0。",
+      "response_contract_note": "Real 网关 response 支持对象或 JSON 字符串，returnCode 为字符串 000000 时读取 data。Mock 直接读取 response。",
       "request_field_specs": {
         "entIdNo": {
           "description": "统一社会信用代码",

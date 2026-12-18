@@ -23,7 +23,8 @@ public class InvestigationQaTest {
         check(qa.answer(new InvestigationQa.Question("风险？",List.of()),"running",null,Map.of()).get("answer_mode").equals("insufficient"),"no model call before results exist");
         Path dir=job.trail.root.resolve("diagnostics/industry");Files.createDirectories(dir);
         String report="# 行业分析\n\n模拟数据：主要风险为行业周期波动。当前行业材料不足，仍待核实。\n";
-        write(dir.resolve("attempt_1.normalized.md"),report);write(dir.resolve("attempt_1.validation.json"),json(map("errors",List.of())));
+        write(dir.resolve("attempt_9.validation.json"),json(map("errors",List.of("旧稿校验失败"))));
+        write(dir.resolve("attempt_10.normalized.md"),report);write(dir.resolve("attempt_10.validation.json"),json(map("errors",List.of())));
         write(dir.resolve("attempt_1.raw.md"),"PRIVATE_RAW_REASONING_DO_NOT_INDEX");
         write(dir.resolve("skill_step_0.result.json"),json(map("step","skill_step:0","message","数据确认","summary","行业资料不足，待核实","status","limited","evidence_refs",List.of("MOCK_INDUSTRY_API"))));
         Path financial=job.trail.root.resolve("diagnostics/financial");Files.createDirectories(financial);

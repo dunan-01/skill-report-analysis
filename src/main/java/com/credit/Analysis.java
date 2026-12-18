@@ -38,11 +38,17 @@ final class Analysis {
 
             var records = results.get("financial").toolbox().rows;
             var periods = DataProvider.periods(records);
-            var errors = Reports.validateFinancial(                  // 校验财务报告的模板合规性
-                    ((Agents.Result) results.get("financial")).report());
-            if (!errors.isEmpty()) {                                 // 校验失败抛异常
-                throw new IllegalArgumentException(
-                        "客户经理报告未通过模板校验：" + String.join("；", errors));
+            var financial = results.get("financial");
+            if (financial.limited()) {
+                if (!financial.report().startsWith("# ") || financial.toolbox().skillStepEvents.isEmpty())
+                    throw new IllegalArgumentException("财务受限稿缺少步骤记录");
+                audit.emit("system", "validation", "limited", "财务报告为受限稿，须人工复核");
+            } else {
+                var errors = Reports.validateFinancial(financial.report());
+                if (!errors.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "客户经理报告未通过模板校验：" + String.join("；", errors));
+                }
             }
 
             audit.emit("system", "output", "running",
@@ -69,7 +75,7 @@ final class Analysis {
                         "skill", n.skill(),
                         "required_upstream", n.upstream(),
                         "report_path", audit.root.relativize(reportPath).toString(),
-                        "status", "succeeded",
+                        "status", result.limited() ? "limited" : "succeeded",
                         "tool_call_count", result.toolbox().audit.size(),
                         "report_attempts", result.toolbox().validations.size()
                 ));

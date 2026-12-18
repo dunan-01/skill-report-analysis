@@ -54,6 +54,7 @@ public final class SharedInterfacesTest {
             if(key.equals("financial_info"))raw.put("returnCode",status.get());
             if(failure.get())raw.put("status","error");
             if(mismatch.get())raw.put("company",map("company_id","OTHER"));
+            if (!key.equals("financial_info")) raw = map("returnCode","000000","data",raw);
             byte[] bytes=json(unwrapped.get()?raw:map("response",raw)).getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200,bytes.length);exchange.getResponseBody().write(bytes);
         }finally{exchange.close();}});server.start();

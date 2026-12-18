@@ -49,7 +49,13 @@ public final class Sheet2ContractsTest {
         check(obj(b.get("business_registration")).get("exec_money_sum")==null,"default -1 execution amount not actual amount");
         check(obj(b.get("business_registration")).get("movable_collateral_count").equals(2),"mortgage count semantic mapping");
         business.put("staff_count",-9999);check(obj(adapt("element_business",business,r,c).get("business_registration")).get("staff_count")==null,"default missing headcount retained in raw only");
-        business.remove("industry");fails(()->adapt("element_business",business,r,c));
+        business.remove("industry");
+        check(!obj(adapt("element_business",business,r,c).get("customer_info")).containsKey("industry_name"),"missing industry stays absent");
+        for (var empty : List.of(map(),map("other","only"),map("industry"," "),map("industry",null),
+                map("staff_count",-9999),map("sh_30per_names",List.of()),map("data",map("industry","nested"))))
+            fails(() -> adapt("element_business",empty,r,c));
+        check(obj(adapt("element_business",map("staff_count",0),r,c).get("business_registration")).get("staff_count").equals(0),"zero is data");
+        fails(() -> adapt("financial_info",map("rpList",List.of()),r,c));
         var graph=obj(obj(parse(resource("mock/interfaces/element_graph.json"))).get("response"));
         graph.put("investLt20List",json(graph.get("investLt20List")));
         var g=adapt("element_graph",graph,r,c);check(obj(arr(obj(g.get("equity_graph")).get("weighted_investments")).get(0)).get("weight").equals(0.3),"JSON-string weighted list decoded without inventing direct edge");
@@ -65,17 +71,34 @@ public final class Sheet2ContractsTest {
         check(graphRequest.get("anyRelList").equals(List.of("模拟企业")) && graphRequest.get("syncIndexNo").equals("SYNC"),"new list and graph identifiers transmitted");
         var fahaiRequest=obj(BusinessDataClient.requestBody(obj(obj(c.get("endpoints")).get("fahai_litigation")),extended).get("request"));check(fahaiRequest.get("dtAppr").equals("2025-01-01"),"approval date transmitted");
         var fundRequest=obj(BusinessDataClient.requestBody(obj(obj(c.get("endpoints")).get("pboc_fund_flow")),extended).get("request"));check(fundRequest.get("nMths").equals(6),"caller overrides default nMths=5");
+        // 固定值不得覆盖 Mock 的证件、报表类型、资金流月份。
+        var isolated = config();
+        var mockBusiness = obj(obj(isolated.get("endpoints")).get("element_business"));
+        mockBusiness.put("request_constants",map("entIdNo","REAL-ONLY","appId",123));
+        var mock = new BusinessDataClient(Map.of(),isolated);
+        var mockResult = mock.fetchTool("verification","query_business_info",request(map()));
+        check(json(mockResult).contains("MOCK-ENT-CERT") && !json(mockResult).contains("REAL-ONLY"),"mock ignores real constants");
+        fails(() -> request(map("common",map("entIdNo","TEST"))));
         // Real HTTP substitute checks data dependencies, not only isolated request construction.
         var received=new ConcurrentHashMap<String,Map<String,Object>>();var server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        var custom = new java.util.concurrent.atomic.AtomicReference<Object>();
         server.createContext("/",exchange->{try {
             String name=exchange.getRequestURI().getPath().substring(1);var body=obj(parse(new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8)));var req=obj(body.get("request"));received.put(name,req);
             var raw=obj(obj(parse(resource("mock/interfaces/"+name+".json"))).get("response"));
-            if(name.equals("element_business")){raw.put("credit_code",req.get("entIdNo"));raw.put("employerName",req.get("entName"));}
-            byte[] bytes=json(map("response",raw)).getBytes(StandardCharsets.UTF_8);exchange.sendResponseHeaders(200,bytes.length);exchange.getResponseBody().write(bytes);
+            if(name.equals("element_business")){raw.put("credit_code","DIFFERENT-TEST-CODE");raw.put("employerName",req.get("entName"));}
+            Object wrapped = name.equals("financial_info") ? raw : json(map("returnCode","000000","data",raw));
+            if (custom.get()!=null) wrapped=custom.get();
+            byte[] bytes=json(map("response",wrapped,"isEncrypt",false)).getBytes(StandardCharsets.UTF_8);exchange.sendResponseHeaders(200,bytes.length);exchange.getResponseBody().write(bytes);
         }finally{exchange.close();}});server.start();
         try {
             var live=config();obj(live.get("endpoints")).forEach((k,v)->{var ep=obj(v);ep.put("contract_confirmed",true);ep.put("url","http://127.0.0.1:"+server.getAddress().getPort()+"/"+k);if(k.equals("financial_info"))ep.put("financial_currency","CNY");});
             Path dir=Files.createTempDirectory("sheet2-http-");Path f=dir.resolve("live.json");write(f,json(live));var env=Map.of("DATA_PROVIDER_MODE","real","DATA_PROVIDER_CONFIG",f.toString());
+            var direct = DataProvider.configured(env).loadTool("verification","query_business_info",r);
+            check(json(direct).contains("DIFFERENT-TEST-CODE"),"business credit_code preserved independently of entIdNo");
+            received.clear();
+            DataProvider.configured(env).loadTool("due_diligence","query_invoice_data",r);
+            check(received.get("invoice_original").get("esMonths").equals(120),"business dependency accepts independent credit_code");
+            received.clear();
             DataProvider.configured(env).load("due_diligence",extended);
             check(received.size()==7,"main engine still queries seven shared interfaces");
             check(received.get("invoice_original").get("esMonths").equals(120),"business establishment months feed invoice");
@@ -89,6 +112,44 @@ public final class Sheet2ContractsTest {
             check(received.get("pboc_fund_flow").get("last12MonSalesInvoiceAmountTaxSum").equals(0.0),"explicit zero overrides derived amount");
             received.clear();DataProvider.configured(env).load("related_party",extended);
             check(received.keySet().equals(Set.of("element_business","element_graph","pboc_fund_flow","internal_related_legal")),"related-party doesn't secretly add invoice query");
+            obj(obj(live.get("endpoints")).get("element_business")).put("request_constants",map("appId","PRIVATE_TEST_APP"));
+            var debug = Map.of("DATA_PROVIDER_MODE","real","DATA_PROVIDER_DEBUG","true");
+            var log = new java.io.ByteArrayOutputStream();
+            var original = System.err;
+            try {
+                System.setErr(new java.io.PrintStream(log,true,StandardCharsets.UTF_8));
+                var fields = List.of(map("idxCd","A","idxNval",0),map("idxCd","B","idxNvaL","12345.67"),
+                        map("idx_cd","C","idx_nvaL",42),map("idxCd","D"));
+                custom.set(map("returnCode","000000","data",map("rpList",List.of(
+                        map("fnrptCodt","2025-12-31 00:00:00","fdList",fields)))));
+                var finance = new BusinessDataClient(debug,live).fetchTool("industry","query_financial_data",r);
+                var rows = arr(obj(finance.get("materials")).get("financial_records"));
+                check(rows.size()==4 && "A".equals(obj(rows.get(0)).get("field_code"))
+                        && "0".equals(str(obj(rows.get(0)).get("amount")))
+                        && "12345.67".equals(str(obj(rows.get(1)).get("amount")))
+                        && "42".equals(str(obj(rows.get(2)).get("amount")))
+                        && obj(rows.get(3)).get("amount")==null,"financial aliases, zero and missing values");
+                custom.set(json(map("returnCode","000000","data",map("staff_count",0))));
+                new BusinessDataClient(debug,live).fetchTool("verification","query_business_info",request(map("entIdNo","TEST-CERT")));
+                check("PRIVATE_TEST_APP".equals(received.get("element_business").get("appId")),"real constants");
+                for (Object value : List.of("PRIVATE_BAD_JSON", "[]", json(map("returnCode","000000","data",map())),
+                        json(map("returnCode","000001","data",map("staff_count",2))))) {
+                    custom.set(value);
+                    fails(() -> new BusinessDataClient(debug,live).fetchTool("verification","query_business_info",r));
+                }
+                check("APP".equals(received.get("element_business").get("appId")),"flat input overrides constants");
+            } finally { System.setErr(original); }
+            String diagnostic = log.toString(StandardCharsets.UTF_8);
+            check(diagnostic.contains("财报日期=2025-12-31") && diagnostic.contains("财报科目数量=4")
+                    && diagnostic.contains("有效金额数=3 非零金额数=2") && diagnostic.contains("idxNval")
+                    && !diagnostic.contains("12345.67") && diagnostic.contains("请求路径=/financial_info")
+                    && diagnostic.contains("response.data内部字段=[rpList]") && diagnostic.contains("at com.credit.BusinessDataClient"),
+                    "diagnostic counts, path, keys and safe stack");
+            String detail = AgentScopeAgent.modelFailureDetail(new RuntimeException("retries exhausted",
+                    new java.util.concurrent.TimeoutException("Model request timeout after PT30M PRIVATE")));
+            check(detail.contains("TimeoutException") && detail.contains("PT30M") && !detail.contains("PRIVATE"), "safe root cause");
+            check(diagnostic.contains("HTTP 200") && diagnostic.contains("二次解析失败")
+                    && !diagnostic.contains("PRIVATE") && !diagnostic.contains("TEST-CERT") && !diagnostic.contains("127.0.0.1"),"redacted diagnostics");
         }finally{server.stop(0);}
         System.out.println("PASS "+checks+" Sheet2 complete-schema and dependency assertions");
     }

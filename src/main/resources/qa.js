@@ -49,7 +49,8 @@
     el('qa-coverage').title = `调查编号：${c.job_id}。提问时重新读取已落盘结果。`;
   }
   async function fetchJson(url, options = {}, timeout = 15000) {
-    const response = await fetch(url, {...options, signal: AbortSignal.timeout(timeout)});
+    const controller = new AbortController(); const tid = setTimeout(() => controller.abort(), timeout);
+    let response; try { response = await fetch(url, {...options, signal: controller.signal}); } finally { clearTimeout(tid); }
     const data = await response.json(); if (!response.ok) throw Error(data.error || '问答请求失败，请重试。'); return data;
   }
   async function refresh() {

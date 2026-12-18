@@ -1,0 +1,37 @@
+<div data-dealer-editor>
+<template>
+<style>/*DEALER_CSS*/</style>
+<div class="shell">
+  <nav aria-label="章节目录">
+    <h3>章节目录</h3><div id="chapters"></div>
+    <p>点击章节定位正文<br>金色数字表示待补录项</p>
+  </nav>
+  <div class="paper">
+    <header><mark>模拟</mark><b id="count"></b><span id="pending"></span><button id="dots" aria-pressed="true">来源标记</button><button id="history">修改记录汇总</button></header>
+    <main tabindex="0">
+      <div class="stamp">车翼通　/　经销商版　·　八章</div>
+      <h1>广州分行广汽埃安项目车翼通授信业务调查报告</h1>
+      <div class="caption">仅供样式演示，以下案例与当前调查企业无关。</div>
+      <div id="body"></div>
+    </main>
+    <footer><span id="note">修改仅在当前页面保留，刷新后重置，不影响原报告。</span><button id="next">下一处待补录</button><button id="preview" class="primary">报告预览</button></footer>
+  </div>
+  <aside>
+    <div class="recommend"><h3>综合授信建议</h3><div id="rating"></div><div id="advice"></div>
+    <h4>放款前必补材料</h4><ol><li>年度财务报表审计报告</li><li>二网销售发票与出库单</li><li>主机厂返利结算单</li><li>库存盘点表与库龄分析</li></ol></div>
+    <div><h3>字段来源分布</h3><div id="distribution"></div><small>来源为模拟标记，带锁字段只读。</small></div>
+  </aside>
+</div>
+<dialog id="trace"><form>
+  <div class="stamp">字段修改留痕</div><h2 id="fieldName"></h2>
+  <div id="diff"></div>
+  <label>修改原因（必填）<textarea id="reason" required maxlength="500" rows="3" placeholder="请说明本次修改的依据"></textarea></label>
+  <label>证明材料（选填，仅记录文件名）<input type="file" multiple id="proof"></label>
+  <footer><button type="button" id="cancel">取消修改</button><button class="primary">保存修改</button></footer>
+</form></dialog>
+<dialog id="records"><h2>修改记录汇总</h2><div id="changes"></div><footer><button class="primary" id="close">关闭</button></footer></dialog>
+</template>
+<script>
+/*DEALER_JS*/
+</script>
+</div>

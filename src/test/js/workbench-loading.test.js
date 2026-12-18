@@ -15,7 +15,7 @@ const tick = () => new Promise(r=>setImmediate(r));
 function harness(fetcher) {
   const elements=new Map(), streams=[], requests=[];
   const document={body:new Element(),createElement(){return new Element();},getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id);}};
-  const context={document,sessionStorage:{getItem(){return null;}},setInterval(){},setTimeout(){},clearTimeout(){},Date,console,AbortSignal:{timeout(){}},fetch:async(url,options)=>{requests.push([url,options]);return fetcher(url,options);},EventSource:class {constructor(url){this.url=url;streams.push(this);}close(){this.closed=true;}}};
+  const context={document,sessionStorage:{getItem(){return null;}},setInterval(){},setTimeout(){},clearTimeout(){},Date,console,AbortController,AbortSignal:{timeout(){}},fetch:async(url,options)=>{requests.push([url,options]);return fetcher(url,options);},EventSource:class {constructor(url){this.url=url;streams.push(this);}close(){this.closed=true;}}};
   vm.createContext(context);vm.runInContext(source,context);
   return {context,document,streams,requests,e:id=>document.getElementById(id),run:code=>vm.runInContext(code,context)};
 }
@@ -37,7 +37,8 @@ async function main(){
   await loading;
   assert.equal(old.document.body.dataset.loadingInvestigation,undefined);
   assert.equal(old.e('investigation-loading').hidden,true);
-  assert.equal(old.e('investigation-company').textContent,'加载验证企业');
+  assert.equal(old.e('job-state').hidden,true);
+  assert.equal(old.document.title,'加载验证企业 · 尽调工作台');
   assert.equal(old.e('agent-detail-title').textContent,'行业分析');
   assert.equal(old.e('execution-complete-actions').hidden,false);
   assert.equal(old.streams.length,0,'completed tasks need no live stream');
@@ -48,6 +49,7 @@ async function main(){
   assert.equal(current.document.body.dataset.loadingInvestigation,undefined);
   assert.equal(current.run("agents.get('industry').status"),'running');
   assert.equal(current.e('execution-complete-actions').hidden,true);
+  assert.equal(current.e('job-state').hidden,true);
   assert.equal(current.streams.length,1);
   assert.equal(current.streams[0].url,'/api/jobs/new/events?after=1','subscribe after replay cursor to avoid duplicates and gaps');
   current.streams[0].onmessage({data:JSON.stringify(event(2,'skill_step:0','running'))});

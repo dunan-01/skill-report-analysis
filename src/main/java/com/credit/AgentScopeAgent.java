@@ -148,8 +148,8 @@ final class AgentScopeAgent {
 
         var transportConfig = HttpTransportConfig.builder()                  // HTTP 传输超时配置
                 .connectTimeout(Duration.ofMinutes(2))                       // 连接超时 2 分钟
-                .readTimeout(Duration.ofMinutes(10))                         // 读取超时 10 分钟
-                .responseTimeout(Duration.ofMinutes(10))                     // 响应超时 10 分钟
+                .readTimeout(Duration.ofMinutes(30))                         // 读取超时 30 分钟
+                .responseTimeout(Duration.ofMinutes(30))                     // 响应超时 30 分钟
                 .build();
         var transport = new OkHttpTransport(transportConfig);                // 创建 OkHttp 传输层
 
@@ -164,8 +164,8 @@ final class AgentScopeAgent {
                 .nativeStructuredOutputWithTools(false)                      // 禁用工具模式的结构化输出
                 .generateOptions(GenerateOptions.builder()                   // 生成选项
                         .executionConfig(ExecutionConfig.builder()
-                                .timeout(Duration.ofMinutes(10))             // 单次执行超时 10 分钟
-                                .maxAttempts(3)                              // 失败重试 3 次
+                                .timeout(Duration.ofMinutes(30))             // 单次执行超时 30 分钟
+                                .maxAttempts(10)                              // 最多尝试 10 次
                                 .build())
                         .build())
                 .build();
@@ -185,7 +185,7 @@ final class AgentScopeAgent {
                 .build();
     }
 
-    /** 发送用户消息给 ReActAgent，等待返回文本响应。最多 50 次迭代，超时 10 分钟，自动重试 3 次 */
+    /** 发送用户消息给 ReActAgent，等待返回文本响应。最多 50 次迭代，超时 30 分钟，最多尝试 10 次 */
     AgentScopeAgent reportWriter(Settings settings, Toolbox toolbox, AuditTrail trail, String prompt) {
         return new AgentScopeAgent(settings, toolbox, trail, prompt, model, true);
     }
@@ -234,6 +234,7 @@ final class AgentScopeAgent {
                 Thread.currentThread().interrupt();
                 throw new InterruptedException("AgentScope 调用已取消");
             }
+            System.err.println(modelFailureDetail(e));
             throw new IOException(                                         // 其他异常转为 IOException
                     "AgentScope 调用异常: "
                             + redact(Objects.toString(e.getMessage(), e.getClass().getSimpleName())),
@@ -241,6 +242,21 @@ final class AgentScopeAgent {
         }
     }
  
+    // SDK 异常可能包含请求、响应或凭证，仅提取诊断信息。
+    static String modelFailureDetail(Throwable root) {
+        for (int i = 0; i < 32 && root.getCause() != null && root.getCause() != root; i++)
+            root = root.getCause();
+        String message = Objects.toString(root.getMessage(), "");
+        var match = java.util.regex.Pattern.compile(
+                "(?i)Model request timeout after PT[0-9HMS.]+|(?:HTTP(?:/\\d(?:[.]\\d)?)?|status(?: code)?)[: =]+[45]\\d{2}\\b"
+                + "|connection refused|connection reset|read timed out|connect timed out|timeout|rate limit exceeded")
+                .matcher(message);
+        String detail = match.find() ? match.group() : root instanceof java.net.UnknownHostException
+                ? "域名解析失败" : root instanceof javax.net.ssl.SSLException
+                ? "TLS 连接失败" : "未识别的异常，原始消息已隐藏";
+        return "模型调用异常类型：" + root.getClass().getName() + "\n模型调用异常原因：" + detail;
+    }
+
     /** Program-guaranteed queries for generic agents; failures remain explicit input for analysis. */
     static void prepareRequiredData(Toolbox box, AuditTrail trail) throws Exception {
         if (!Skills.onDemand(box.node.key())) return;

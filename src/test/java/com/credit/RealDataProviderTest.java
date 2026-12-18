@@ -119,7 +119,7 @@ public final class RealDataProviderTest {
             fails(() -> DataProvider.configured(noAuth), "BUSINESS_API_TOKEN");
             fails(() -> provider.load("industry", new Request("R", "", "2025", "贷前", "test", "agentscope", map())), "企业名称");
             failStatus.set(1);
-            fails(() -> DataProvider.configured(env).load("industry", request), "接口失败");
+            fails(() -> DataProvider.configured(env).load("industry", request), "HTTP 502");
             failStatus.set(2);
             fails(() -> DataProvider.configured(env).load("industry", request), "接口失败");
             failStatus.set(3);

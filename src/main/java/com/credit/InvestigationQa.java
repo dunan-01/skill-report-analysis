@@ -248,7 +248,18 @@ final class InvestigationQa {
             String report=read(artifacts.get(node.key()));String reportPath=report.isEmpty()?"":relative(artifacts.get(node.key()));
             String prefix=node.key().equals("related_party")?"rp_attempt_":"attempt_";
             Path dir=root.resolve("diagnostics").resolve(node.key());
-            for(int attempt=3;attempt>=1;attempt--) {
+            // 按数字轮次读取，确保第 10 稿排在第 9 稿之前。
+            var attempts = new TreeSet<Long>(Comparator.reverseOrder());
+            if (Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
+                try (var files = Files.newDirectoryStream(dir, prefix + "*.validation.json")) {
+                    for (Path file : files) {
+                        String name = file.getFileName().toString();
+                        try { attempts.add(Long.parseLong(name.substring(prefix.length(), name.length() - ".validation.json".length()))); }
+                        catch (NumberFormatException ignored) { }
+                    }
+                } catch (java.io.IOException ignored) { }
+            }
+            for(long attempt : attempts) {
                 Path validation=dir.resolve(prefix+attempt+".validation.json");String text=read(validation);if(text.isBlank())continue;
                 try {
                     var record=obj(parse(text));if(!(record.get("errors") instanceof List<?>))continue;var errors=arr(record.get("errors"));

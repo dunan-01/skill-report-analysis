@@ -200,7 +200,8 @@ final class AgentTeamPipeline {
                         taskIds.get(n.key()),
                         outcome.result().report()).block();
                 results.put(n.key(), outcome.result());
-                audit.emit(n.key(), "agent", "succeeded", "智能体分析及报告校验完成",
+                audit.emit(n.key(), "agent", outcome.result().limited() ? "limited" : "succeeded",
+                        outcome.result().limited() ? "受限稿已交接，须人工复核" : "智能体分析及报告校验完成",
                         "duration", outcome.duration(),
                         "team_task_id", taskIds.get(n.key()),
                         "team_task_state", "completed");

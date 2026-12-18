@@ -20,6 +20,11 @@ public class EnabledWorkflowTest {
         var job=new Main.Job(request,root);var bodies=new LinkedHashMap<String,String>();var artifacts=new LinkedHashMap<String,Path>();
         for(var node:NODES){String body="# "+node.label()+"\n\n模拟报告正文："+node.key()+"。\n";bodies.put(node.key(),body);Path path=job.trail.root.resolve(node.key()+".md");write(path,body);artifacts.put(node.key(),path);}
         String stamp="2026-12-01T10:20:30+08:00",clean=Reports.render(bodies,request,stamp);
+        check(clean.split("<div data-dealer-editor>",-1).length==2 && clean.contains("车翼通授信业务调查报告"),"only one editor in merged report");
+        check(!Reports.render(Map.of("industry","行业分析"),request,stamp).contains("data-dealer-editor"),"other reports are unchanged");
+        String original=Reports.renderBody(bodies.get("due_diligence"),"section-3");
+        String legacy=clean.replace(Reports.editableDueReport(original),original);
+        check(!legacy.contains("data-dealer-editor") && Main.currentReportView(job,legacy).equals(clean),"upgrade only archived main report panel");
         String old=clean.replace("</nav>","<button role=\"tab\" data-panel=\"retired-section\">历史停用节点</button></nav>");
         Path html=job.trail.root.resolve("archive.html");write(html,old);artifacts.put("html",html);job.artifacts=artifacts;job.status="succeeded";
         var before=InvestigationQaTest.fingerprints(job.trail.root);String view=Main.currentReportView(job,Files.readString(html));

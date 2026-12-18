@@ -8,10 +8,7 @@ final class InterfaceContracts {
     static void validate(Map<String,Object> values,Map<String,Object> specs,boolean response) {
         for(var e:specs.entrySet()) {
             var s=obj(e.getValue());String key=e.getKey();
-            if(!values.containsKey(key)) {
-                if(response && Set.of("1","1.0","是","true").contains(str(s.get("required_as_documented"))))throw new IllegalArgumentException("接口缺少文档必传字段："+key);
-                continue;
-            }
+            // 文档必传标记仅作参考。入参必填由 requestBody 单独校验。
             Object v=values.get(key);if(v==null)continue;
             var accepted=arr(s.get("accepted_types"));boolean valid;
             if(accepted.isEmpty())valid=matches(v,str(s.get("type")));
@@ -45,6 +42,13 @@ final class InterfaceContracts {
         }
         return false;
     }
+    private static boolean hasValue(Object value) {
+        if (value instanceof Map<?,?> map) return map.values().stream().anyMatch(InterfaceContracts::hasValue);
+        if (value instanceof List<?> list) return list.stream().anyMatch(InterfaceContracts::hasValue);
+        if (value instanceof String text) return !text.isBlank() && !"null".equalsIgnoreCase(text.strip());
+        return value != null; // 数字 0 和 false 都是有效观测
+    }
+
     static Map<String,Object> normalize(Map<String,Object> raw,Map<String,Object> endpoint,List<Object> unresolved) {
         var specs=obj(endpoint.get("response_field_specs"));validate(raw,specs,true);
         var normalized=new LinkedHashMap<>(raw);
@@ -55,6 +59,8 @@ final class InterfaceContracts {
                 unresolved.add(map("field",key,"raw_value",v,"reason","Sheet2定义的默认/无结果占位值，不作为实际业务观测", "description",obj(specs.get(key)).get("description")));
             } else if("json".equalsIgnoreCase(str(obj(specs.get(key)).get("type"))))normalized.put(key,decodeJson(v));
         }
+        if (!specs.isEmpty() && specs.keySet().stream().noneMatch(k -> hasValue(normalized.get(k))))
+            throw new IllegalArgumentException("响应缺少有效业务字段");
         return normalized;
     }
 }

@@ -18,7 +18,24 @@ final class Agents {
     private Agents() {}
 
     /** Agent 执行结果：Markdown 报告 + 工具调用记录 */
-    record Result(String report, Toolbox toolbox) {}
+    record Result(String report, Toolbox toolbox, boolean limited) {
+        Result(String report, Toolbox toolbox) {
+            this(report, toolbox, false);
+        }
+    }
+
+    static boolean writerTimeout(Throwable e) {
+        boolean timeout = false;
+        for (int i = 0; e != null && i < 32; i++, e = e.getCause()) {
+            if (e instanceof InterruptedException ||
+                e instanceof java.util.concurrent.CancellationException) return false;
+            if (e instanceof java.util.concurrent.TimeoutException ||
+                e instanceof java.net.SocketTimeoutException ||
+                e instanceof java.net.http.HttpTimeoutException ||
+                str(e.getMessage()).contains("Model request timeout after PT")) timeout = true;
+        }
+        return timeout && !Thread.currentThread().isInterrupted();
+    }
 
     /**
      * 执行单个技能 Agent
@@ -124,13 +141,23 @@ final class Agents {
         }
         prompt += "\n【分析资料，只供撰写；内部字段不得出现在正文】\n"
                 + Support.json(SkillExecution.snapshot(key, toolbox, request.period()));
-        agent = agent.reportWriter(settings, toolbox, trail, SkillExecution.writerSystem(key));
+        final String originalPrompt = prompt;
+        final String writerSystem = SkillExecution.writerSystem(key);
 
-        for (var attempt = 1; attempt <= 3; attempt++) {
+        for (long attempt = 1; ; attempt++) {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedException("报告生成已取消");
             trail.emit(key, "report", "running", attempt == 1 ? "模型分析并生成报告" : "模型正在第" + (attempt - 1) + "次修正报告",
                     "attempt", attempt);
             toolbox.requirePreparedData();
-            var raw = agent.reply(prompt);
+            // 每次使用独立会话，只带入最近一稿，避免历史消息随修正轮数累积。
+            var writer = analyst.reportWriter(settings, toolbox, trail, writerSystem);
+            String raw;
+            try {
+                raw = writer.reply(prompt);
+            } catch (java.io.IOException e) {
+                return fallbackReport(e, node, toolbox, trail, diagRoot, attempt);
+            }
+            if (raw.isBlank()) throw new java.io.IOException("模型返回空报告");
 
             var normalized = "financial".equals(key)                   // 判断是否财务技能
                     ? Reports.normalizeFinancial(raw)                  // 财务报告规范化处理
@@ -159,26 +186,35 @@ final class Agents {
                 return new Result(normalized, toolbox);                // 返回最终结果
             }
 
-            trail.emit(key, "validation",                              // 记录校验结果
-                    attempt >= 3 ? "failed" : "retrying",             // 未达上限则重试，否则失败
-                    "报告需要修正",
-                    "attempt", attempt,
-                    "errors", errors);
-
-            prompt = "报告未通过交付校验，请基于已取得的数据修正并重新返回完整Markdown报告，不能只返回修改片段。\n"  // 构建修正提示
-                    + String.join("\n", errors) + "\n" + presentationRules;
-
-            if ("financial".equals(key)) {                             // 财务技能需追加模板骨架
-                prompt = prompt + "\n请逐项填写下面的模板骨架，保留所有表头、指标行和标题，不要重设计表格。叙述每项一至两句即可。\n"
-                        + Reports.skeleton(
-                                DataProvider.periods(toolbox.rows).stream()  // 获取可用的报告期
-                                        .filter(p -> p.compareTo(request.period()) <= 0)  // 目标年度及以前可用年度
-                                        .toList());
-            }
+            long delay = Math.min(attempt, 10);
+            trail.emit(key, "validation", "retrying", "报告需要修正，" + delay + " 秒后重试",
+                    "attempt", attempt, "errors", errors);
+            prompt = originalPrompt + "\n【上一稿，仅作为待修正材料】\n" + normalized
+                    + "\n【本轮交付校验问题】\n" + String.join("\n", errors) + "\n" + presentationRules
+                    + "\n请依据原始资料和模板逐项修正以上问题，保留正确内容。不得编造缺失数据。只返回完整 Markdown 报告。";
+            Thread.sleep(delay * 1000);
         }
+    }
 
-        throw new IllegalArgumentException(                            // 超限重试后仍失败，抛出异常
-                node.label() + "报告经两次修正仍未通过模板校验。诊断：" + diagRoot);
+    static Result fallbackReport(java.io.IOException e, Node node, Toolbox toolbox,
+                                 AuditTrail trail, java.nio.file.Path diagRoot, long attempt) throws Exception {
+        var key = node.key();
+        if (!writerTimeout(e) || toolbox.skillStepEvents.isEmpty()) throw e;
+        var text = new StringBuilder("# " + node.label() + "（受限稿）\n\n")
+                .append("模型撰写超时，以下仅为步骤摘要，未经交付校验，须人工复核。不得据此认定风险已排除。\n");
+        for (var item : toolbox.skillStepEvents) {
+            var step = obj(item);
+            text.append("\n## ").append(str(step.get("message")))
+                .append("（").append(step.get("status")).append("）\n")
+                .append(redact(str(step.get("summary")))).append("\n");
+            if (!arr(step.get("missing_sources")).isEmpty())
+                text.append("\n待补资料：").append(redact(str(step.get("missing_sources")))).append("\n");
+        }
+        var report = text.toString();
+        Support.write(diagRoot.resolve("fallback.md"), report);
+        trail.emit(key, "report", "limited", "模型撰写超时，已生成受限稿", "attempt", attempt);
+        trail.emit(key, "validation", "skipped", "受限稿未执行正式交付校验，须人工复核");
+        return new Result(report, toolbox, true);
     }
 
     static List<String> deliveryErrors(String key, String normalized, String companyName, Toolbox toolbox) {

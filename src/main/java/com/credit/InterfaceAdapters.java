@@ -24,8 +24,11 @@ final class InterfaceAdapters {
                     if(!date.matches("[0-9]{4}.*"))throw new IllegalArgumentException("财报截止日期格式待确认");
                     if(!(rp.get("fdList") instanceof List))throw new IllegalArgumentException("财报缺少fdList");
                     for(Object field:arr(rp.get("fdList"))) {
-                        var f=obj(field);String code=str(f.get("idx_cd"));String canonical=str(aliases.getOrDefault(code,code));
-                        var spec=obj(catalog.get(canonical));Object amount=f.get("idx_nvaL");
+                        var f = obj(field);
+                        String code = str(f.getOrDefault("idxCd", f.get("idx_cd")));
+                        String canonical = str(aliases.getOrDefault(code, code));
+                        var spec = obj(catalog.get(canonical));
+                        Object amount = f.getOrDefault("idxNval", f.getOrDefault("idxNvaL", f.get("idx_nvaL")));
                         if(amount instanceof String v && !v.isBlank())amount=new java.math.BigDecimal(v);
                         if(amount!=null && !(amount instanceof Number))throw new IllegalArgumentException("财报金额无效");
                         Object audited=switch(str(rp.get("wthrAfrAudt"))) {case "0"->0;case "1"->1;default->null;};
@@ -37,6 +40,8 @@ final class InterfaceAdapters {
                                 "report_date",date,"supplier_field_code",code,"report_scope",rp.get("fnrptClbrCd"),"report_type",rp.get("fnrptTpcd")));
                     }
                 }
+                if (rows.stream().noneMatch(row -> !str(obj(row).get("field_code")).isBlank() && obj(row).get("amount") != null))
+                    throw new IllegalArgumentException("财报缺少有效科目金额");
                 if(!mock && !"CNY".equals(endpoint.get("financial_currency")))throw new IllegalArgumentException("真实财报币种/单位需配置并确认");
                 if(!mock) {
                     Object scale=endpoint.getOrDefault("financial_amount_multiplier",1);

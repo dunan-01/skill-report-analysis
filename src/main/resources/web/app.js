@@ -97,7 +97,8 @@ function showState(title, message, state) {
   $('activity').className = 'activity' + (state === 'succeeded' ? ' done' : state === 'failed' ? ' failed' : '');
 }
 async function request(url, options = {}) {
-  const response = await fetch(url, {...options, signal: AbortSignal.timeout(15000)});
+  const controller = new AbortController(); const tid = setTimeout(() => controller.abort(), 15000);
+  let response; try { response = await fetch(url, {...options, signal: controller.signal}); } finally { clearTimeout(tid); }
   const data = await response.json();
   if (!response.ok) { const error = new Error(data.error || '请求未成功，请稍后重试。'); error.status = response.status; throw error; }
   return data;
@@ -114,8 +115,7 @@ async function poll() {
     if (job.finished_at) jobEnded = Date.parse(job.finished_at);
     configureWorkflow(job);
     if (job.audit_url) { $('audit-download').href = job.audit_url; $('audit-download').hidden = false; }
-    $('investigation-company').textContent = job.summary?.company_name || job.summary?.company_id || '企业调查';
-    $('investigation-context').textContent = [job.summary?.report_period && `${job.summary.report_period}年度`, job.summary?.scenario].filter(Boolean).join(' · ');
+    document.title = (job.summary?.company_name || '企业调查') + ' · 尽调工作台';
     $('job-reference').textContent = `调查编号：${job.id}`;
     // 状态轮询与事件流是两条独立通道；任一通道先发现终态，都要收敛连接并停止重试。
     if (['succeeded','failed'].includes(job.status)) {
@@ -134,12 +134,7 @@ async function poll() {
       $('status-badge').textContent = '未完成';
       busy(false);
     } else {
-      observedRunningJobs.add(requestedJob); // 本次会话确实看到该任务在跑，成功后才提示。
-      const reconnecting = $('event-connection')?.dataset.state === 'retrying';
-      const detail = reconnecting
-        ? '实时连接暂时中断，正在自动补齐进度；后台调查继续运行，无需重复提交。'
-        : job.mode === 'offline' ? '正在按依赖执行所有节点的离线预览。' : '技能 Agent 正按依赖执行分析与报告校验，请保持本地服务运行。';
-      showState(job.status === 'queued' ? '正在准备调查' : '正在开展调查', detail, 'running');
+      $('job-state').hidden = true;
       $('status-badge').textContent = '进行中';
       busy(true);
       if (loadingJob !== requestedJob) pollTimer = setTimeout(poll, 1800);
@@ -211,7 +206,7 @@ function formatDuration(value) {
 }
 const agents = new Map();
 const auditEvents = [];
-let selectedAgent = 'industry', eventSource = null, eventCursor = 0, jobStarted = null, jobEnded = null, lastActivity = null;
+let selectedAgent = 'industry', eventSource = null, eventCursor = 0, jobStarted = null, jobEnded = null;
 function node(tag, text, className) {
   const element = document.createElement(tag);
   if (text !== undefined) element.textContent = text;
@@ -285,29 +280,21 @@ const LiveProgress = {
 // END_PROGRESS_MODEL
 function renderAgents() {
   const list = $('agent-list'); list.replaceChildren();
+  let completed = 0;
   for (const [name, agent] of agents) {
-    if (name === 'system' && agents.size > 1) continue;
+    if (name === 'system') continue;
+    if (agent.status === 'succeeded') completed++;
     const button = node('button', undefined, 'agent-card' + (name === selectedAgent ? ' selected' : ''));
     button.type = 'button'; button.dataset.state = agent.status;
     button.setAttribute('aria-pressed', name === selectedAgent ? 'true' : 'false');
-    const duration = formatDuration(agent.duration);
-    button.append(node('strong', agentNames[name] || name), node('span', (stateNames[agent.status] || agent.status) + (agent.duration > 0 && duration ? ` · ${duration}` : '')));
-    if (agent.status === 'running') button.append(node('small', LiveProgress.current(agent), 'agent-current'));
-    if (agent.dependencies?.length) button.append(node('small', '上游：' + agent.dependencies.map(key=>agentNames[key] || key).join('、')));
-    // 进度统计已有最终结果的步骤；成功与资料不足等结果另列，避免把执行完成误作核验成功。
-    const steps = [...agent.steps.values()];
-    const count = steps.filter(event => ['succeeded', 'limited', 'skipped', 'failed', 'cancelled'].includes(event.status)).length;
-    const progress = node('small', `执行进度：${count} / ${steps.length}`);
-    progress.title = '统计已有最终结果的步骤，包括成功、资料不足、跳过、失败和取消；具体结果见下方。';
-    button.append(progress);
-    const outcomes = [['succeeded', '成功'], ['limited', '资料不足'], ['skipped', '跳过'], ['failed', '失败'], ['cancelled', '取消']]
-      .map(([status, label]) => [label, steps.filter(event => event.status === status).length])
-      .filter(([, amount]) => amount > 0)
-      .map(([label, amount]) => `${label} ${amount}`);
-    if (outcomes.length) button.append(node('small', outcomes.join(' · ')));
-    button.onclick = () => { selectedAgent = name; renderAgents(); renderExecutionLog(); };
+    const label = agentNames[name] || name;
+    button.title = label;
+    agent.clock = node('span', agentStatus(agent));
+    button.append(node('strong', label), agent.clock);
+    button.onclick = () => { selectedAgent = name; renderAgents(); };
     list.append(button);
   }
+  $('agent-count').textContent = completed + ' / ' + list.children.length + ' · 已完成';
   const agent = ensureAgent(selectedAgent);
   $('agent-detail-title').textContent = agentNames[selectedAgent] || selectedAgent;
   $('agent-summary').textContent = LiveProgress.current(agent);
@@ -344,16 +331,58 @@ function renderAgents() {
   }
   if (!agent.steps.size) $('agent-steps').append(node('li', '收到执行事件后展示实际步骤'));
 }
-function auditInputSummary(refs, agentKey) {
-  // 历史日志可能含旧版错误记录的环境变量名，只展示当前节点真正依赖的技能报告。
-  const dependencies = ensureAgent(agentKey).dependencies || [];
-  const upstream = refs.upstream || {};
-  const reports = dependencies.filter(key => Object.prototype.hasOwnProperty.call(upstream, key))
-    .map(key => agentNames[key] || key);
-  const materials = refs.user_materials_present ? '；用户材料已记录' : '';
-  return '输入摘要：调查参数已记录' + materials + (reports.length
-    ? '；已接收上游报告：' + reports.join('、')
-    : dependencies.length ? '；上游报告以材料交接记录为准' : '；无必需上游报告');
+function formatDuration(seconds) {
+  const total = Math.max(0, Math.floor(seconds));
+  if (total < 60) return total + '秒';
+  if (total < 3600) return Math.floor(total / 60) + '分' + total % 60 + '秒';
+  return Math.floor(total / 3600) + '小时' + Math.floor(total % 3600 / 60) + '分';
+}
+function agentStatus(agent) {
+  const status = ({limited:'资料不足', skipped:'已跳过'})[agent.status] || stateNames[agent.status] || agent.status;
+  const seconds = agent.duration ?? ((agent.endedAt ?? jobEnded ?? Date.now()) - agent.startedAt) / 1000;
+  return Number.isFinite(seconds) ? status + ' · ' + formatDuration(seconds) : status;
+}
+const gates = [
+  ['数据确认与验证','核对数据来源、授权范围和资料时效，排除未授权数据。'],
+  ['基础材料合规检查','检查基础材料是否齐全，列明缺失项及可替代的公开信息。'],
+  ['企业基本信息','核对注册资本、成立时间、行业分类及工商与税务公示信息。'],
+  ['实际控制人与公司治理','核实实际控制人、股权结构、变更记录和公司治理情况。'],
+  ['关联企业与风险信息排查','排查关联关系、对外担保、被执行与失信记录。'],
+  ['经营情况与核心企业合作','核对合作年限、销售占比、结算周期与履约记录。'],
+  ['经营指标与交易真实性核验','交叉核对交易明细、平台结算、发票和银行流水。'],
+  ['财务情况','分析资产负债表、利润表、现金流量表及核心财务指标。'],
+  ['金融机构合作与担保','确认征信授权，核实金融机构授信、担保及还款记录。'],
+  ['授信额度测算与调查结论','结合经营与财务数据测算资金需求，汇总授信建议和风险提示。']
+];
+// 门控是全流水线的结果视图，尽调主引擎提前完成时仍等待其他节点。
+let pipelineStatus = 'running';
+function gatesReady() {
+  if (pipelineStatus === 'succeeded') return true;
+  const skills = [...agents].filter(([name]) => name !== 'system');
+  return pipelineStatus !== 'failed' && skills.length > 0 && skills.every(([,agent]) => agent.status === 'succeeded');
+}
+function renderGates() {
+  const ready = gatesReady();
+  const main = agents.get('due_diligence');
+  const list = $('workflow-gates');
+  const labels = {waiting:'待执行', running:'执行中', retrying:'修正中', succeeded:'已完成', limited:'降级', skipped:'已跳过', failed:'失败', cancelled:'已取消'};
+  let finished = 0;
+  const items = gates.map(([title, description], index) => {
+    const event = ready ? main?.steps.get('skill_step:' + index) : null;
+    const status = event?.status || 'waiting';
+    if (['succeeded','limited','skipped','failed','cancelled'].includes(status)) finished++;
+    const item = node('li');
+    item.dataset.state = status;
+    const summary = event?.summary || event?.audit?.summary || description;
+    const detail = node('p', summary);
+    detail.title = summary;
+    item.append(node('span', index, 'gate-index'), node('strong', title), node('span', ready ? labels[status] || status : '待汇总', 'gate-status'), detail);
+    return item;
+  });
+  list.replaceChildren(...items);
+  $('gate-count').textContent = ready
+    ? (main?.mode === 'offline' ? '模拟 · ' : '') + finished + ' / 10'
+    : pipelineStatus === 'failed' ? '流水线未完成' : '等待全部智能体完成';
 }
 // 日志是完整审计事件的展示投影：开始/结束更新同一行，保留首次出现顺序。
 function auditLogRows(events) {
@@ -379,67 +408,37 @@ function auditLogRows(events) {
   }
   return rows;
 }
-function auditStepNote(audit) {
-  const summary = String(audit.summary || '').replace(/\s+/g, ' ').trim();
-  if (!summary) return '';
-  const characters = Array.from(summary), shortened = characters.length > 90;
-  return (shortened ? '操作简述（节选）：' : '操作简述：')
-    + characters.slice(0, 90).join('') + (shortened ? '…（完整结果见步骤详情）' : '');
-}
-function auditSourceNote(summary) {
-  if (!summary) return '';
-  const notes = [];
-  const sources = Object.values(summary.queried_interfaces || {}).filter(source => source.label)
-    .map(source => source.label + (source.status === 'unavailable' ? '（本次未取得）' : ''));
-  if (sources.length) notes.push('查询来源：' + sources.join('、'));
-  const records = summary.records_count ?? summary.raw_fields_count;
-  if (records !== undefined) notes.push('财务记录：' + records + '条');
-  if (summary.related_parties_count !== undefined) notes.push('关联方：' + summary.related_parties_count + '个');
-  if (summary.transactions_provided === false) notes.push('资金流仅返回汇总指标，未提供流水明细');
-  else if (summary.transactions_count !== undefined) notes.push('资金流水：' + summary.transactions_count + '条');
-  if (summary.report_periods?.length) notes.push('报告期：' + summary.report_periods.join('、'));
-  return notes.join('；');
-}
 function renderExecutionLog() {
-  const log = $('execution-log'); const previousTop = log.scrollTop;
-  const atBottom = log.scrollHeight - previousTop - log.clientHeight < 65;
-  log.replaceChildren();
-  const all = $('audit-scope').value === 'all';
-  for (const event of auditLogRows(auditEvents)) {
-    if (!all && event.agent !== selectedAgent) continue;
-    const audit = event.audit;
-    if (!audit) continue;
-    const entry = node('div', undefined, 'log-entry'); entry.dataset.state = audit.status;
-    entry.append(node('time', new Date(audit.time).toLocaleTimeString('zh-CN', {timeZone:'Asia/Shanghai',hour12:false})),
-      node('strong', `${agentNames[event.agent] || event.agent} · ${audit.category}`), node('div', audit.action));
-    const duration = formatDuration(audit.duration);
-    const facts = [`状态：${stateNames[audit.status] || audit.status}`,
-      duration && `耗时：${duration}`,
-      audit.attempt && `第${audit.attempt}轮`].filter(Boolean);
-    entry.append(node('small', facts.join(' · ')));
-    if (audit.persistence === 'failed') entry.append(node('div', '审计文件写入失败，当前记录仅保存在服务内存，请及时导出。'));
-    if (audit.input_refs) entry.append(node('div', auditInputSummary(audit.input_refs, event.agent), 'audit-input-summary'));
-    const stepNote = auditStepNote(audit);
-    if (stepNote) entry.append(node('p', stepNote, 'audit-step-note'));
-    const sourceNote = auditSourceNote(audit.source_summary);
-    if (sourceNote) entry.append(node('div', sourceNote, 'audit-source-summary'));
-    if (audit.errors?.length) {
-      const errors = node('ul'); for (const text of audit.errors) errors.append(node('li', text)); entry.append(errors);
-    }
-    log.append(entry);
-  }
-  if (!log.children.length) log.append(node('p', '当前暂无执行记录；步骤开始后自动追加。', 'live-note'));
-  log.scrollTop = atBottom ? log.scrollHeight : previousTop;
+  const log = $('execution-log');
+  const ready = gatesReady();
+  const rows = auditLogRows(auditEvents).filter(({agent, step, audit}) => {
+    const key = audit.step || step || '';
+    return audit.persistence === 'failed' || ['failed','cancelled'].includes(audit.status)
+      || ['agent','job'].includes(key) || audit.category === '智能体生命周期'
+      || (key === 'report' && audit.status === 'succeeded')
+      || (ready && agent === 'due_diligence' && key.startsWith('skill_step:') && ['succeeded','limited'].includes(audit.status));
+  }).sort((a,b) => b.id - a.id).slice(0, 20);
+  const entries = rows.map(({agent, audit, time}) => {
+    const entry = node('div', undefined, 'log-entry');
+    const lost = audit.persistence === 'failed';
+    entry.dataset.state = lost ? 'failed' : audit.status;
+    const text = lost ? '审计文件写入失败，请及时导出' : audit.action || stateNames[audit.status];
+    entry.append(node('time', new Date(audit.time || time).toLocaleTimeString('zh-CN', {timeZone:'Asia/Shanghai',hour12:false})),
+      node('span', (agentNames[agent] || agent) + ' · ' + text));
+    return entry;
+  });
+  log.replaceChildren(...(entries.length ? entries : [node('p', '等待关键执行事件', 'live-note')]));
 }
 function applyEvent(event, replay = false) {
   if (event.id <= eventCursor) return;
   eventCursor = event.id;
   if (event.audit) auditEvents.push(event);
-  lastActivity = Date.parse(event.time);
   const agent = ensureAgent(event.agent);
   if (event.step === 'agent' || !['succeeded','failed','cancelled'].includes(agent.status)) agent.message = event.message;
   if (event.step === 'agent') {
+    if (event.status === 'running') agent.startedAt = Date.parse(event.time);
     agent.status = event.status; agent.duration = event.duration;
+    agent.endedAt = ['succeeded','failed','cancelled'].includes(event.status) ? Date.parse(event.time) : null;
     if (['succeeded','failed','cancelled'].includes(event.status)) {
       for (const [key, value] of agent.steps) {
         if (['waiting','running','retrying'].includes(value.status)) agent.steps.set(key, {...value, status: value.status === 'waiting' ? 'skipped' : 'cancelled'});
@@ -447,9 +446,13 @@ function applyEvent(event, replay = false) {
     }
   }
   else agent.steps.set(event.step, LiveProgress.merge(agent, event));
-  renderExecutionLog();
-  renderAgents();
-  if (event.step === 'job' && ['succeeded','failed'].includes(event.status)) { stopLiveStream(); setConnection('finished'); jobEnded = Date.parse(event.time); if (!replay) poll(); }
+  if (event.step === 'job') pipelineStatus = event.status;
+  if (!replay) {
+    renderExecutionLog();
+    renderAgents();
+    if (event.step === 'agent' || event.step === 'job' || event.agent === 'due_diligence') renderGates();
+  }
+  if (event.step === 'job' && ['succeeded','failed'].includes(event.status)) { eventSource?.close(); setConnection('finished'); jobEnded = Date.parse(event.time); if (!replay) poll(); }
 }
 async function loadInvestigation(id) {
   if (!id) return;
@@ -458,12 +461,13 @@ async function loadInvestigation(id) {
   resetCompletedViews();
   selectedAgent = 'industry'; eventCursor = 0; agents.clear(); auditEvents.length = 0;
   $('agent-list').replaceChildren(); $('agent-steps').replaceChildren(); $('execution-log').replaceChildren();
-  jobStarted = null; jobEnded = null; lastActivity = null;
+  jobStarted = null; jobEnded = null;
+  $('elapsed').textContent = '';
   document.body.dataset.loadingInvestigation = 'true';
   document.body.classList.add('is-investigating');
   setPhase('execution');
   $('investigation-loading').hidden = false;
-  $('live-workspace').hidden = true; $('investigation-overview').hidden = true;
+  $('live-workspace').hidden = true;
   $('investigation-loading-title').textContent = '正在加载调查记录…';
   $('investigation-loading-message').textContent = '正在读取企业信息、技能名称和执行进度，请稍候。';
   busy(true);
@@ -482,11 +486,9 @@ async function loadInvestigation(id) {
     if (activeJob !== id) return;
     if (!current) throw new Error('任务状态暂时无法核对，请重新检查进度。');
     readyJob = id;
-    $('investigation-overview').hidden = false;
     $('live-workspace').hidden = false;
     if (['succeeded','failed'].includes(current.status)) {
       setConnection('finished');
-      $('event-freshness').textContent = '已有调查记录已加载';
     } else {
       connectEvents(id);
       pollTimer = setTimeout(poll, 1800);
@@ -494,7 +496,7 @@ async function loadInvestigation(id) {
   } catch (error) {
     if (activeJob !== id) return;
     eventSource?.close();
-    $('live-workspace').hidden = true; $('investigation-overview').hidden = true;
+    $('live-workspace').hidden = true;
     $('execution-complete-actions').hidden = true;
     showState('调查记录加载失败', error.message, 'failed');
     $('status-badge').textContent = '加载失败';
@@ -520,7 +522,6 @@ function connectEvents(id) {
   const generation = streamGeneration;
   reconnectAttempt = 0;
   setPhase('execution');
-  $('investigation-overview').hidden = false;
   setConnection('connecting');
   document.body.classList.add('is-investigating'); $('live-workspace').hidden = false;
   const source = new EventSource(`/api/jobs/${id}/events?after=${eventCursor}`);
@@ -538,7 +539,7 @@ function connectEvents(id) {
   };
   source.onerror = () => {
     if (id !== activeJob || generation !== streamGeneration) return;
-    source.close(); // 交给受控恢复流程，避免浏览器原生重试与手动重连重叠。
+    source.close();
     setConnection('retrying');
     $('job-message').textContent = '实时连接暂时中断，正在补齐进度；后台调查继续执行，无需重复提交。';
     scheduleRecovery(id, generation);
@@ -570,20 +571,22 @@ function scheduleRecovery(id, generation, immediate = false) {
       }
     })();
   }, wait);
+  eventSource.onerror = () => { if (id !== activeJob) return; setConnection('retrying'); };
 }
 setInterval(() => {
   if (!jobStarted) return;
   const seconds = Math.max(0, Math.floor(((jobEnded || Date.now()) - jobStarted) / 1000));
-  if (lastActivity) $('event-freshness').textContent = jobEnded ? '事件记录已完整接收' : `最近活动 ${Math.max(0, Math.floor((Date.now() - lastActivity) / 1000))} 秒前`;
   for (const item of $('agent-steps').querySelectorAll('[data-started]')) {
     if (!item.dataset.started) continue;
     const small = item.querySelector('small');
     if (small) small.textContent = `执行中 · 已等待 ${Math.max(0, Math.floor((Date.now() - Date.parse(item.dataset.started)) / 1000))} 秒`;
   }
-  $('elapsed').textContent = `已用时 ${Math.floor(seconds/60)}分${seconds%60}秒`;
+  $('elapsed').textContent = ' · 累计 ' + formatDuration(seconds);
+  for (const agent of agents.values()) {
+    if (agent.clock && agent.status === 'running') agent.clock.textContent = agentStatus(agent);
+  }
 }, 1000);
 
-$('audit-scope').addEventListener('change', renderExecutionLog);
 if (activeJob) loadInvestigation(activeJob);
 
 function showNewInvestigation() {}
@@ -596,8 +599,8 @@ function setPhase(phase) {
 }
 function setConnection(state) {
   const element = $('event-connection'); element.dataset.state = state;
-  element.textContent = {connecting:'连接实时事件中', connected:'实时事件已连接', retrying:'连接中断 · 正在补齐进度', finished:'事件接收完成'}[state];
-  element.title = state === 'retrying' ? '点击立即重新连接；后台调查不受影响' : '';
+  element.hidden = state !== 'retrying';
+  element.textContent = state === 'retrying' ? '重连中' : '';
 }
 // 连接标签可手动触发一次即时恢复（自动恢复仍在后台按退避进行）。
 $('event-connection').addEventListener('click', () => {
@@ -605,7 +608,7 @@ $('event-connection').addEventListener('click', () => {
   scheduleRecovery(activeJob, streamGeneration, true);
 });
 function configureWorkflow(job) {
-  $('workflow-note').textContent = job.mode === 'offline' ? '全图模拟执行，不调用业务模型' : '无上游节点并行启动；下游等待所有必需上游完成';
+  pipelineStatus = job.status || 'running';
   for (const meta of job.nodes || []) {
     agentNames[meta.key] = meta.label;
     const agent = ensureAgent(meta.key); agent.mode = job.mode; agent.dependencies = meta.upstream; agent.focus = meta.focus || []; agent.stepDetails = meta.step_details || {};
@@ -625,6 +628,7 @@ function configureWorkflow(job) {
     agent.steps = ordered;
   }
   renderAgents();
+  renderGates();
   renderExecutionLog();
 }
 function renderDownloads(job) {
@@ -667,7 +671,7 @@ function showCompletedPhase(phase) {
     if ($('report-preview').getAttribute('src') !== job.reports.html) $('report-preview').src = job.reports.html;
     showState('报告产出', job.mode === 'offline' ? '当前为模拟数据离线预览，未执行模型业务分析。' : `${Object.keys(job.reports || {}).filter(key=>key!=='html').length}份技能报告已生成，可查看合并报告或下载各技能报告。`, 'succeeded');
   } else {
-    showState('流水线执行完成', '请点击“下一步：红线复核”，查看本次调查的 D1–D7 结果后进入报告。', 'succeeded');
+    $('job-state').hidden = true;
   }
 }
 // 完成提示：只针对本次会话亲眼看到运行、随后成功且尚未提示过的任务弹出一次。
