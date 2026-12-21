@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-const source = fs.readFileSync(path.join(__dirname, '../../main/resources/app.js'), 'utf8');
+const source = require('./load-modules').load();
 const JOB = 'c'.repeat(32), OTHER = 'd'.repeat(32);
 
 class ClassList {
@@ -40,7 +40,7 @@ function snapshot(id, status, mode = 'agentscope') {
   const done = status === 'succeeded';
   return {id, status, mode, started_at: '2026-12-16T10:00:00+08:00',
     ...(done ? {finished_at: '2026-12-16T10:01:00+08:00', reports: {html: '/r/html', industry: '/r/industry'}, pdf_reports: {}} : {}),
-    summary: {company_name: '完成提示企业', report_period: '2025', scenario: '贷前尽调'},
+    summary: {limited_agents:['financial'],agents:{industry:{review_steps:['skill_step:3']}},company_name: '完成提示企业', report_period: '2025', scenario: '贷前尽调'},
     nodes: [{key: 'industry', label: '行业分析', upstream: [], focus: [], step_details: {}}],
     workflow: {industry: [['skill_step:0', '步骤0']]}};
 }
@@ -98,6 +98,7 @@ async function liveCompletionPromptsOnce() {
   assert.equal(h.el('completion-dialog').hidden, false, 'dialog appears when a watched job succeeds');
   assert.equal(h.el('completion-title').textContent, '报告已生成');
   assert.ok(h.el('completion-message').textContent.includes('不代表授信审批'));
+  assert.doesNotMatch(h.el('completion-message').textContent,/报告受限|步骤待复核/);
   const metaText = h.el('completion-meta').children.map(c => c.children.map(x => x.textContent).join(':')).join(' ');
   assert.ok(metaText.includes('完成提示企业') && metaText.includes('1 份'), 'dialog shows real company and report count');
   assert.equal(h.document.body.classList.contains('is-completion-prompted'), true);

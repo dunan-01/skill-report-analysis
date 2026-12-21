@@ -7,3 +7,5 @@ target/
 *.iml
 .idea/
 .vscode/
+
+.workbuddy-ai/

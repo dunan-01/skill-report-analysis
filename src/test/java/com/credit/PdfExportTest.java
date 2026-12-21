@@ -1,6 +1,9 @@
 package com.credit;
+import com.credit.job.Job;
+import com.credit.support.Support;
+import com.credit.report.PdfReports;
 
-import static com.credit.Support.*;
+import static com.credit.support.Support.*;
 import java.nio.file.*;
 import java.net.*;
 import java.net.http.*;
@@ -14,7 +17,7 @@ public class PdfExportTest {
     static void check(boolean ok,String message){checks++;if(!ok)throw new AssertionError(message);}
     public static void main(String[]args)throws Exception {
         Path output=Files.createTempDirectory("credit-pdf-check-");
-        var request=new Request("DEMO001","中文导出验证企业","2025","贷前尽调","pdf-test","offline",map());
+        var request=new Request("DEMO001","中文导出验证企业","2025","贷前尽调","pdf-test","agentscope",map());
         StringBuilder text=new StringBuilder("# 财务报表深度分析\n\n**企业名称**：中文导出验证企业\n\n> ⚠️ 模拟数据，资料不足，待核实。\n\n## 盈利能力\n\n毛利率30.0%，净利润1,234,567.89元，变化-3.50%，ROE不是扣非ROE。\n\n1. 银行流水未提供\n   - 征信报告缺失\n\n| 指标 | 2023 | 2024 | 2025 | 口径说明 |\n| --- | --- | --- | --- | --- |\n");
         for(int i=0;i<110;i++)text.append("| 指标").append(i).append(" | 123.45 | 234.56 | 345.67 | 模拟数据，保持原数值及财务口径。 |\n");
         text.append("\n## 最后一节\n\n尾部完整性标记：报告末尾内容必须保留。\n");
@@ -31,7 +34,7 @@ public class PdfExportTest {
             check(embedded,"Chinese font embedded for offline readers");
         }
         var root=Files.createTempDirectory("credit-pdf-http-");var app=new Main(root,Map.of());
-        var job=new Main.Job(request,root);var artifacts=new LinkedHashMap<String,Path>();
+        var job=new Job(request,root);var artifacts=new LinkedHashMap<String,Path>();
         for(var n:NODES){Path file=job.trail.root.resolve(n.key()+".md");write(file,"# "+n.label()+"\n\n本节唯一标记："+n.key()+"。\n\n模拟数据，风险待核实。\n");artifacts.put(n.key(),file);}
         job.artifacts=artifacts;job.status="succeeded";app.jobs.put(job.id,job);
         var before=InvestigationQaTest.fingerprints(job.trail.root);

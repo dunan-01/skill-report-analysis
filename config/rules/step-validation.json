@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "max_corrections": 1,
+  "max_report_corrections": 3,
+  "summary_target": 350,
+  "summary_history_limit": 750,
+  "summary_max": 4000,
+  "evidence_max": 40,
+  "model_evidence_max": 12,
+  "actions": {
+    "extra_fields": "repair",
+    "redundant_metadata": "repair",
+    "invalid_signals": "repair",
+    "incomplete_gap": "warn",
+    "non_core_failure": "step_limited",
+    "core_failure": "report_limited"
+  }
+}

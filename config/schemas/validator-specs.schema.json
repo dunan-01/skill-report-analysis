@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "报告校验规格",
+  "type": "object",
+  "minProperties": 1,
+  "additionalProperties": {
+    "type": "object",
+    "required": ["REQUIRED_SECTIONS"],
+    "properties": {
+      "REQUIRED_SECTIONS": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": "string", "minLength": 1 }
+      },
+      "FINANCIAL_INDICATORS": {
+        "type": "array",
+        "items": { "type": "string", "minLength": 1 }
+      },
+      "FINANCIAL_METRICS": {
+        "type": "array",
+        "items": { "type": "string", "minLength": 1 }
+      },
+      "RED_LINES": {
+        "type": "array",
+        "items": { "type": "string", "minLength": 1 }
+      },
+      "FORBIDDEN_PHRASES": {
+        "type": "array",
+        "items": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

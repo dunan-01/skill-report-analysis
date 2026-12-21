@@ -1,0 +1,63 @@
+{
+  "base": [
+    {"id": "analysis", "type": "analysis_coverage", "severity": "error", "action": "revise"},
+    {"id": "metrics", "type": "metric_consistency", "severity": "error", "action": "revise"},
+    {"id": "provenance", "type": "provenance", "severity": "error", "action": "revise"},
+    {"id": "presentation", "type": "presentation", "severity": "error", "action": "revise"}
+  ],
+  "standard": [
+    {"id": "title", "type": "prefix", "severity": "error", "action": "revise", "message": "报告须从Markdown标题开始。", "values": ["#"]},
+    {"id": "mock", "type": "any", "severity": "error", "action": "revise", "message": "当前接口为模拟数据，报告须明确注明。", "values": ["模拟", "虚构"], "mock_only": true}
+  ],
+  "financial": [
+    {"id": "layout", "type": "financial", "severity": "error", "action": "revise"},
+    {"id": "fields", "type": "markdown_fields", "message": "缺少字段：", "values": ["企业名称", "股票代码", "分析日期", "分析场景", "报告期间", "数据来源", "数据日期", "分析师"], "severity": "error", "action": "revise"},
+    {"id": "headings", "type": "all", "message": "缺少必备章节：", "values": ["核心结论", "财务健康评级", "红线警示", "免责声明", "分析人", "复核人", "报告日期"], "severity": "error", "action": "revise"}
+  ],
+  "related": [
+    {"id": "headings", "type": "all", "message": "缺少章节：", "values": ["一、报告基本信息", "二、关联方清单", "三、关联交易异常特征", "四、关联风险评估", "五、风险分级与处置建议", "六、一票否决触发情况", "七、数据缺失与降级处理"], "severity": "error", "action": "revise"},
+    {"id": "technical", "type": "forbidden_regex", "message": "报告含技术细节，须改为客户经理业务表述。", "values": ["(?i)related_party_toolbox|company_id|source_system|字段代码|公式"], "severity": "error", "action": "revise"}
+  ],
+  "check_equity": [
+    {"id": "sections", "type": "all", "severity": "error", "action": "record", "message": "缺少必需章节：", "spec": "REQUIRED_SECTIONS"},
+    {"id": "metrics", "type": "all", "severity": "error", "action": "record", "message": "缺少核心指标：", "spec": "FINANCIAL_INDICATORS"},
+    {"id": "forbidden", "type": "forbidden", "severity": "error", "action": "record", "message": "包含禁用词：", "spec": "FORBIDDEN_PHRASES", "scope": "disclaimer"},
+    {"id": "diagram", "type": "any", "severity": "error", "action": "record", "message": "缺少股权关系表", "values": ["| 股东", "|股东", "| 关系", "|关系", "| 核查事项"]},
+    {"id": "red", "type": "any", "severity": "error", "action": "record", "message": "缺少红线核查（R1-R6）", "values": ["红线核查", "R1-R6"]},
+    {"id": "codes", "type": "all", "severity": "warning", "action": "record", "message": "红线覆盖不足：", "spec": "RED_LINES"},
+    {"id": "count", "type": "min_count", "severity": "warning", "action": "record", "message": "数据来源引用较少", "values": ["数据来源"], "min": 3},
+    {"id": "disclaimer", "type": "any", "severity": "error", "action": "record", "message": "缺少免责声明", "values": ["免责声明", "重要声明"]}
+  ],
+  "check_financial": [
+    {"id": "sections", "type": "all", "severity": "error", "action": "record", "message": "缺少必需章节：", "spec": "REQUIRED_SECTIONS"},
+    {"id": "metrics", "type": "all", "severity": "error", "action": "record", "message": "缺少核心指标：", "spec": "FINANCIAL_INDICATORS"},
+    {"id": "forbidden", "type": "forbidden", "severity": "error", "action": "record", "message": "包含禁用词：", "spec": "FORBIDDEN_PHRASES", "scope": "disclaimer"},
+    {"id": "risk", "type": "any", "severity": "warning", "action": "record", "message": "未包含红线核查信息", "values": ["红线", "红色警示"]},
+    {"id": "source", "type": "any", "severity": "warning", "action": "record", "message": "未标注数据来源", "values": ["数据来源"]},
+    {"id": "disclaimer", "type": "any", "severity": "error", "action": "record", "message": "缺少免责声明", "values": ["免责声明", "重要声明"]}
+  ],
+  "check_industry": [
+    {"id": "sections", "type": "all", "severity": "error", "action": "record", "message": "缺少必需章节：", "spec": "REQUIRED_SECTIONS"},
+    {"id": "metrics", "type": "all", "severity": "error", "action": "record", "message": "缺少必需财务指标：", "spec": "FINANCIAL_INDICATORS"},
+    {"id": "forbidden", "type": "forbidden", "severity": "error", "action": "record", "message": "包含禁用词：", "spec": "FORBIDDEN_PHRASES", "scope": "disclaimer"},
+    {"id": "source", "type": "any", "severity": "error", "action": "record", "message": "缺少数据来源标注", "values": ["来源", "Source"]},
+    {"id": "date", "type": "any", "severity": "warning", "action": "record", "message": "建议添加数据日期标注", "values": ["数据日期", "截至"]},
+    {"id": "red", "type": "any", "severity": "error", "action": "record", "message": "缺少合规红线核查", "values": ["红线", "Red Line"]},
+    {"id": "codes", "type": "any", "severity": "warning", "action": "record", "message": "未发现明确的红线编号（I1-I6）", "spec": "RED_LINES"},
+    {"id": "scenario", "type": "any", "severity": "warning", "action": "record", "message": "建议添加情景分析（乐观/中性/悲观）", "values": ["情景分析"]},
+    {"id": "detail", "type": "all", "severity": "warning", "action": "record", "message": "情景分析缺少：", "values": ["乐观", "中性", "悲观"], "when": "情景分析"},
+    {"id": "disclaimer", "type": "any", "severity": "error", "action": "record", "message": "缺少免责声明", "values": ["免责声明", "重要声明", "不构成"]}
+  ],
+  "check_due_diligence": [
+    {"id": "sections", "type": "all", "severity": "error", "action": "record", "message": "缺少必需章节：", "spec": "REQUIRED_SECTIONS"},
+    {"id": "red", "type": "any", "severity": "error", "action": "record", "message": "缺少红线预警标注", "values": ["红线预警"]},
+    {"id": "metrics", "type": "all", "severity": "warning", "action": "record", "message": "缺少财务指标：", "spec": "FINANCIAL_METRICS"},
+    {"id": "sources", "type": "any", "severity": "error", "action": "record", "message": "缺少数据来源标注", "values": ["数据来源"]},
+    {"id": "amount", "type": "any", "severity": "error", "action": "record", "message": "缺少授信建议", "values": ["建议额度"]},
+    {"id": "basis", "type": "any", "severity": "error", "action": "record", "message": "授信建议缺少测算依据", "values": ["测算依据", "测算逻辑"], "when": "建议额度"},
+    {"id": "verify", "type": "any", "severity": "error", "action": "record", "message": "缺少经营真实性验证", "values": ["真实性验证"]},
+    {"id": "cross", "type": "any", "severity": "warning", "action": "record", "message": "建议增加交叉验算内容", "values": ["交叉验算", "交叉验证"], "when": "真实性验证"},
+    {"id": "count", "type": "min_count", "severity": "warning", "action": "record", "message": "数据来源引用较少", "values": ["数据来源"], "min": 5},
+    {"id": "disclaimer", "type": "any", "severity": "error", "action": "record", "message": "缺少免责声明", "values": ["免责声明", "重要声明"]}
+  ]
+}

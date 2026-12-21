@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "code": "D1",
+      "title": "逃废债 / 法院强制执行",
+      "condition": "企业或实控人在征信系统有未结清逃废债、法院强制执行记录",
+      "basis": "征信报告 + 法院被执行人名单",
+      "method": "semantic",
+      "severity": "red",
+      "evidence_steps": [
+        "skill_step:8"
+      ]
+    },
+    {
+      "code": "D2",
+      "title": "淘汰类 / 严格限制类产业",
+      "condition": "企业属于《产业结构调整指导目录》淘汰类或严格限制类",
+      "basis": "发改委现行产业目录",
+      "method": "semantic",
+      "severity": "red",
+      "evidence_steps": [
+        "skill_step:5"
+      ]
+    },
+    {
+      "code": "D3",
+      "title": "经营现金流与有息负债",
+      "condition": "经营现金流连续{years}年为负，且有息负债持续增加",
+      "basis": "现金流量表 + 负债明细",
+      "method": "negative_and_rising",
+      "severity": "red",
+      "years": 3,
+      "negative": "XJ25",
+      "sum": [
+        "ZCFZ39",
+        "ZCFZ61",
+        "ZCFZ62",
+        "ZCFZ62_12"
+      ],
+      "evidence_steps": []
+    },
+    {
+      "code": "D4",
+      "title": "经营真实性重大异常",
+      "condition": "生产经营真实性验证发现重大异常（如税负率严重偏低、流水与合同严重不匹配）",
+      "basis": "步骤6交叉验证结果",
+      "method": "semantic",
+      "severity": "red",
+      "evidence_steps": [
+        "skill_step:6"
+      ]
+    },
+    {
+      "code": "D5",
+      "title": "关联方逾期与互保",
+      "condition": "关联方存在大额未偿还逾期，且与申请企业有互保关系",
+      "basis": "征信报告 + 担保链核查",
+      "method": "semantic",
+      "severity": "red",
+      "evidence_steps": [
+        "skill_step:4",
+        "skill_step:8"
+      ]
+    },
+    {
+      "code": "D6",
+      "title": "存贷双高",
+      "condition": "货币资金余额 > 总负债{threshold_percent}%，同时持有大额短期借款",
+      "basis": "资产负债表核查",
+      "method": "ratio_and_semantic",
+      "severity": "red",
+      "numerator": "ZCFZ01",
+      "denominator": "ZCFZ69",
+      "threshold_percent": 20,
+      "loan": "ZCFZ39",
+      "evidence_steps": [
+        "skill_step:7"
+      ]
+    },
+    {
+      "code": "D7",
+      "title": "实控人高比例股权质押",
+      "condition": "实际控制人近1年内高比例股权质押（> 80%）且无补救措施",
+      "basis": "工商股权质押登记",
+      "method": "semantic",
+      "severity": "red",
+      "evidence_steps": [
+        "skill_step:4"
+      ]
+    }
+  ]
+}

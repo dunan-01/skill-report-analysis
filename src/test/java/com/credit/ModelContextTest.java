@@ -1,6 +1,16 @@
 package com.credit;
+import com.credit.support.Support;
+import com.credit.support.AuditTrail;
+import com.credit.data.DataProvider;
+import com.credit.data.FinancialFacts;
+import com.credit.agent.Agents;
+import com.credit.agent.AgentScopeAgent;
+import com.credit.agent.SkillExecution;
+import com.credit.agent.Toolbox;
+import com.credit.agent.ModelContext;
+import com.credit.pipeline.AgentTeamPipeline;
 
-import static com.credit.Support.*;
+import static com.credit.support.Support.*;
 import io.agentscope.harness.agent.team.LocalTeamClient;
 import io.agentscope.harness.agent.filesystem.remote.store.InMemoryStore;
 import java.util.*;
@@ -58,10 +68,10 @@ public class ModelContextTest {
                 && !json(box.skillStepEvents).contains("-999") && "succeeded".equals(obj(box.skillStepEvents.get(box.skillStepEvents.size()-1)).get("status")),"discard bad facts and continue");
         var partial=new AuditTrail(root.resolve("partial"),req);
         try {
-            new AgentTeamPipeline(List.of(node("industry"),node("risk_evidence"),node("due_diligence")),
+            new AgentTeamPipeline(List.of(node("financial"),node("risk_evidence"),node("risk_extraction")),
                     new LocalTeamClient(new InMemoryStore()),(node,r,up,a,c)->{
-                if(node.key().equals("industry")) throw new SkillExecution.InvalidStep("invalid");
-                if(node.key().equals("due_diligence"))throw new AssertionError("downstream must wait");
+                if(node.key().equals("financial")) throw new SkillExecution.InvalidStep("invalid");
+                if(node.key().equals("risk_extraction"))throw new AssertionError("downstream must wait");
                 Thread.sleep(150);
                 return new Agents.Result("独立结果",box);
             }).run(req,partial,Map.of());

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../../main/resources/app.js'), 'utf8');
+const source = require('./load-modules').load();
 class Element {
   constructor() { this.children=[]; this.dataset={}; this.textContent=''; this.value='selected'; this.hidden=true; this.classList={add(){},remove(){},toggle(){}}; }
   append(...children){this.children.push(...children);}
@@ -68,6 +68,21 @@ async function main(){
   assert.equal(missing.streams.length,0);
   assert.equal(missing.e('live-workspace').hidden,true);
   assert.equal(missing.run('activeJob'),'missing','missing task cannot fall back to another record');
-  console.log('PASS completed/new workbench loading, history boundary, retry and missing-task isolation');
+  // 首页提交路径：进入执行阶段必须隐藏录入引导空状态，轮询运行中也不得重新显示。
+  const intake=harness(url=>Promise.resolve(json(url.endsWith('?history=1')?{events:[],cursor:0}:snapshot('intake','running'))));
+  intake.e('empty-state').hidden=false;
+  const intakeLoad=intake.run("activeJob='intake';loadInvestigation(activeJob)");
+  assert.equal(intake.e('empty-state').hidden,true,'entering execution hides the intake empty state immediately');
+  await intakeLoad;
+  assert.equal(intake.e('empty-state').hidden,true,'running poll never brings the intake empty state back');
+  assert.equal(intake.e('live-workspace').hidden,false,'running task reveals the live workspace after load');
+  // 录入页固定视口：仅作用于未开始的录入阶段，排除流水线/报告/资料库；表单面板自身滚动。
+  const css = fs.readFileSync(path.join(__dirname,'../../main/resources/app.css'),'utf8');
+  const intakeSel = 'body:has(#phase-input.active):not(.is-investigating):not(.is-report-stage):not(.is-library-view)';
+  assert.ok(css.includes(intakeSel + ' { height:100dvh; overflow:hidden; }'),
+    'intake page locks the viewport without affecting pipeline/report/library stages');
+  assert.ok(css.includes(intakeSel + ' .result-panel { height:100%; min-height:0; overflow:auto; }'),
+    'intake form and result panels scroll internally');
+  console.log('PASS completed/new workbench loading, history boundary, retry, missing-task isolation, intake empty-state hide and intake viewport lock');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,5 +1,11 @@
 package com.credit;
-import static com.credit.Support.*;
+import com.credit.support.Support;
+import com.credit.support.AuditTrail;
+import com.credit.data.DataProvider;
+import com.credit.agent.AgentScopeAgent;
+import com.credit.agent.SkillExecution;
+import com.credit.agent.Toolbox;
+import static com.credit.support.Support.*;
 import java.nio.file.*;
 import java.util.*;
 
@@ -38,6 +44,7 @@ public class RequiredToolsTest {
         var failed=new Toolbox(node("risk_evidence"),r,DataProvider.configured(Map.of("DATA_PROVIDER_CONFIG",file.toString())));
         var failedTrail=new AuditTrail(root.resolve("failure"),r);
         AgentScopeAgent.prepareRequiredData(failed,failedTrail);
+        check(failedTrail.events.stream().anyMatch(e -> "interface".equals(e.get("failure_category"))),"provider failure classified separately");
         check(failed.preparedData.isEmpty()&&failed.requiredToolFailures.containsKey("query_financial_data"),"failure retained explicitly without fabricating data");
         SkillExecution.execute(prompt->{
             check(prompt.contains("required_tool_failures")&&prompt.contains("failed"),"actual required failure supplied for model to explain");

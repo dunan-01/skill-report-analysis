@@ -1,5 +1,11 @@
 package com.credit;
-import static com.credit.Support.*;
+import com.credit.support.Support;
+import com.credit.data.DataProvider;
+import com.credit.data.BusinessDataClient;
+import com.credit.data.InterfaceAdapters;
+import com.credit.data.InterfaceContracts;
+import com.credit.agent.AgentScopeAgent;
+import static com.credit.support.Support.*;
 import com.sun.net.httpserver.HttpServer;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -13,7 +19,7 @@ public final class Sheet2ContractsTest {
     static void check(boolean ok,String message){checks++;if(!ok)throw new AssertionError(message);}
     static void fails(Runnable r){try{r.run();throw new AssertionError("expected rejection");}catch(IllegalArgumentException|IllegalStateException expected){checks++;}}
     static Map<String,Object> config(){return obj(parse(resource("data-provider.internal.json")));}
-    static Request request(Map<String,Object> params){return Request.validate(map("company_id","SHEET2-TEST","company_name","接口契约模拟企业","report_period","2025","scenario","贷前尽调","operator","tester","mode","offline","interface_params",params));}
+    static Request request(Map<String,Object> params){return Request.validate(map("company_id","SHEET2-TEST","company_name","接口契约模拟企业","report_period","2025","scenario","贷前尽调","operator","tester","mode","agentscope","interface_params",params));}
     static Map<String,Object> adapt(String name,Map<String,Object> raw,Request r,Map<String,Object> c) {return InterfaceAdapters.adapt(name,raw,r,true,obj(obj(c.get("endpoints")).get(name)));}
     public static void main(String[] args)throws Exception {
         var c=config();var r=request(map("entIdNo","TEST-CERT","appId","APP","projectId","PROJECT","sceneId","02","applyNo","APPLY"));
@@ -143,7 +149,7 @@ public final class Sheet2ContractsTest {
             check(diagnostic.contains("财报日期=2025-12-31") && diagnostic.contains("财报科目数量=4")
                     && diagnostic.contains("有效金额数=3 非零金额数=2") && diagnostic.contains("idxNval")
                     && !diagnostic.contains("12345.67") && diagnostic.contains("请求路径=/financial_info")
-                    && diagnostic.contains("response.data内部字段=[rpList]") && diagnostic.contains("at com.credit.BusinessDataClient"),
+                    && diagnostic.contains("response.data内部字段=[rpList]") && diagnostic.contains("at com.credit.data.BusinessDataClient"),
                     "diagnostic counts, path, keys and safe stack");
             String detail = AgentScopeAgent.modelFailureDetail(new RuntimeException("retries exhausted",
                     new java.util.concurrent.TimeoutException("Model request timeout after PT30M PRIVATE")));

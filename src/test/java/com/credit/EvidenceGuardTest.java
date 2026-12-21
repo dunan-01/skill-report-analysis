@@ -1,8 +1,19 @@
 package com.credit;
+import com.credit.support.Support;
+import com.credit.support.AuditTrail;
+import com.credit.data.DataProvider;
+import com.credit.data.BusinessFacts;
+import com.credit.data.FinancialFacts;
+import com.credit.agent.AgentScopeAgent;
+import com.credit.agent.SkillExecution;
+import com.credit.agent.Toolbox;
+import com.credit.agent.ModelContext;
+import com.credit.agent.Skills;
+import com.credit.agent.SkillContextPlan;
 
 import java.util.*;
 import java.nio.file.Files;
-import static com.credit.Support.*;
+import static com.credit.support.Support.*;
 
 public class EvidenceGuardTest {
     static void check(boolean ok,String name) { if (!ok) throw new AssertionError(name); }
@@ -58,8 +69,25 @@ public class EvidenceGuardTest {
         reject(due,map("missing_sources",List.of("query_litigation/executed_case_count")));
         reject(due,map("evidence_refs",List.of("query_litigation/unknown")));
         SkillExecution.checkFacts(map("evidence_refs",List.of("query_litigation/executed_case_count")),due);
+        var ids=obj(obj(ModelContext.tools(due).get("query_litigation")).get("evidence_ids"));
+        String id=str(ids.get("query_litigation/executed_case_count"));
+        check(!id.isBlank() && ids.size()==1,"only available zero gets ID, no null or empty");
+        var evidenceTrail=new AuditTrail(Files.createTempDirectory("evidence-ids-"),req);
+        SkillExecution.execute(prompt -> new AgentScopeAgent.Response(json(map("status","completed","summary","已核对",
+                "evidence_refs",List.of(prompt.contains("上次结果未通过校验") ? id : "E000000000000"))),null),
+                due.node,"调查",evidenceTrail.root,due,evidenceTrail);
+        check(evidenceTrail.after(0).stream().anyMatch(e->"retrying".equals(e.get("status"))),"invalid evidence ID rejected");
+        check(!due.degraded && due.skillStepEvents.stream().filter(e->!"java_rule".equals(obj(e).get("summary_origin")))
+                .allMatch(e->"0".equals(obj(arr(obj(e).get("business_facts")).get(0)).get("value"))),
+                "zero value resolved from ID despite missing model facts");
+        String annualId=str(obj(obj(ModelContext.tools(box).get("query_financial_data")).get("evidence_ids")).get("2025/SY02"));
+        var annualTrail=new AuditTrail(Files.createTempDirectory("annual-ids-"),req);
+        SkillExecution.execute(prompt -> new AgentScopeAgent.Response(json(map("status","completed","summary","2025年营业收入为12万元",
+                "evidence_refs",List.of(annualId))),null),box.node,"调查",annualTrail.root,box,annualTrail);
+        check(!box.degraded && box.skillStepEvents.stream().allMatch(e->arr(obj(e).get("financial_facts")).size()==1),
+                "annual evidence restored from ID and verified");
         var overflow = map("status","completed","summary","格式异常",
-                "evidence_refs",java.util.Collections.nCopies(25,"query_financial_data"));
+                "evidence_refs",java.util.stream.IntStream.range(0,41).mapToObj(i -> "field/"+i).toList());
         var overflowTrail = new AuditTrail(Files.createTempDirectory("overflow-"),req);
         SkillExecution.execute(prompt -> new AgentScopeAgent.Response(json(overflow),null),
                 box.node,"调查",overflowTrail.root,box,overflowTrail);
@@ -87,6 +115,7 @@ public class EvidenceGuardTest {
         var big = map("priority",map("materials",map("small","keep")),"extra",map("materials",map("big","a".repeat(20000))));
         ModelContext.fit(big,4000);
         check(json(big).length()<=4000 && json(big).contains("keep") && json(big).contains("projection"),"context budget");
+        due.skillStepEvents.clear();
         for(int i=0;i<30;i++) due.skillStepEvents.add(map("summary","a".repeat(400),"id",i));
         check(json(ModelContext.recentSteps(due)).length()<=SkillContextPlan.HISTORY && ModelContext.steps(due).size()==30,"history");
         System.out.println("PASS step plans, semantic fields, evidence repair, growth and context limits");

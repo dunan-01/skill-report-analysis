@@ -1,5 +1,12 @@
 package com.credit;
-import static com.credit.Support.*;
+import com.credit.support.Support;
+import com.credit.support.AuditTrail;
+import com.credit.data.DataProvider;
+import com.credit.agent.AgentScopeAgent;
+import com.credit.agent.SkillExecution;
+import com.credit.agent.Toolbox;
+import com.credit.agent.Skills;
+import static com.credit.support.Support.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -27,7 +34,7 @@ public class StepEvidenceFeedbackTest {
             }
             return new AgentScopeAgent.Response(json(map("status","insufficient_data","summary","仅有企业与年度参数，未提供财报材料，本步资料不足。","evidence_refs",List.of())),null);
         },node("industry"),"调查",trail.root,box,trail);
-        check(count.get()==Skills.steps(node("industry")).size()+1,"only rejected step retried, later steps continue");
+        check(count.get()==Skills.steps(node("industry")).size(),"only rejected step retried, deterministic step skipped, later steps continue");
         check(box.preparedData.isEmpty(),"no fabricated tool result or automatic prefetch");
         check(trail.after(0).stream().anyMatch(e->"limited".equals(e.get("status"))),"insufficient evidence remains an explicit business outcome");
         check(trail.after(0).stream().noneMatch(e->"failed".equals(e.get("status"))),"corrected step no longer fails investigation");

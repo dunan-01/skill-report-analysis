@@ -1,0 +1,307 @@
+package com.credit.guard;
+import com.credit.support.Support;
+import com.credit.data.Indicators;
+import static com.credit.support.Support.arr;
+import static com.credit.support.Support.json;
+import static com.credit.support.Support.map;
+import static com.credit.support.Support.obj;
+import static com.credit.support.Support.parse;
+import static com.credit.support.Support.resource;
+import static com.credit.support.Support.str;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+public final class Validators {
+
+    public final List<String> errors;
+    public final List<String> warnings;
+
+    public static final Map<String, Object> SPECS;
+
+    static {
+        SPECS = obj(parse(resource("validator-specs.json")));
+    }
+
+    public Validators() {
+        errors = new ArrayList<>();
+        warnings = new ArrayList<>();
+    }
+
+    public static Map<String, Object> validate(String type, Object data) {
+        var v = new Validators();
+        var t = type;
+        switch (t) {
+            case "financial", "equity", "industry", "due_diligence":
+                v.text(t, str(data));
+                break;
+            case "related_party":
+                v.related(obj(data));
+                break;
+            case "verification":
+                v.verification(obj(data));
+                break;
+            case "risk_extraction":
+                v.extraction(obj(data));
+                break;
+            case "risk_evidence":
+                v.financialData(obj(data));
+                break;
+            default:
+                throw new IllegalArgumentException("Unsupported validation type: " + t);
+        }
+        return map(
+                "passed", v.errors.isEmpty(),
+                "errors", v.errors,
+                "warnings", v.warnings
+        );
+    }
+
+    public static boolean truth(Object x) {
+        if (x == null) return false;
+        if (x.equals(false)) return false;
+        if (x instanceof Number n && n.doubleValue() == 0.0) return false;
+        if (x instanceof String s && s.isEmpty()) return false;
+        if (x instanceof Collection c && c.isEmpty()) return false;
+        if (x instanceof Map m && m.isEmpty()) return false;
+        return true;
+    }
+
+    public static int count(String text, String keyword) {
+        return (text.length() - text.replace(keyword, "").length()) / keyword.length();
+    }
+
+    public static String firstChars(String s, int n) {
+        return s.substring(0, s.offsetByCodePoints(0, Math.min(s.codePointCount(0, s.length()), n)));
+    }
+
+    public void requireText(String text, List<Object> required, String prefix) {
+        for (var item : required) {
+            if (!text.contains(str(item))) {
+                errors.add(prefix + str(item));
+            }
+        }
+    }
+
+    public void requiredKeys(Map<String, Object> data, List<String> keys, String prefix) {
+        for (var key : keys) {
+            if (!data.containsKey(key)) {
+                errors.add(prefix + key);
+            }
+        }
+    }
+
+    public void text(String type, String content) {
+        var result=ReportRules.evaluate(List.of("check_"+type),type,content,"",false);
+        for (var finding : result.findings()) {
+            if (Set.of("error","block").contains(finding.severity())) errors.add(finding.message());
+            else warnings.add(finding.message());
+        }
+    }
+
+    public void related(Map<String, Object> data) {
+        var name = str(data.get("customer_name")).strip();
+        var code = str(data.get("credit_code")).strip();
+        var scenario = str(data.get("business_scenario")).strip();
+
+        if (name.isEmpty()) errors.add("客户名称为空");
+        if (code.isEmpty()) errors.add("统一社会信用代码为空");
+        if (scenario.isEmpty()) errors.add("排查场景为空");
+
+        if (!code.isEmpty() && !code.matches("[0-9A-HJ-NPQRTUWXY]{2}\\d{6}[0-9A-HJ-NPQRTUWXY]{10}|91110000MA\\d{3}XXXX")) {
+            errors.add("统一社会信用代码格式错误: " + code);
+        }
+
+        if (!scenario.isEmpty() && !List.of("贷前排查", "贷中监控", "贷后预警").contains(scenario)) {
+            errors.add("排查场景无效: " + scenario);
+        }
+
+        double existingBalance = Indicators.num(data.getOrDefault("existing_credit_balance", 0)).doubleValue();
+        double appAmount = Indicators.num(data.getOrDefault("application_amount", 0)).doubleValue();
+
+        if (existingBalance < 0) {
+            errors.add("existing_credit_balance为负数: " + String.valueOf(data.get("existing_credit_balance")));
+        }
+        if (appAmount < 0) {
+            errors.add("application_amount为负数: " + String.valueOf(data.get("application_amount")));
+        }
+        if (existingBalance > 0 && appAmount > existingBalance * 3.0) {
+            warnings.add("申请金额(" + String.valueOf(data.get("application_amount"))
+                    + ")超过现有授信余额(" + String.valueOf(data.get("existing_credit_balance")) + ")的3倍");
+        }
+    }
+
+    public void verification(Map<String, Object> data) {
+        requiredKeys(data, List.of("报告基本信息", "材料分类汇总", "反欺诈检测结果", "异常信号汇总", "建议核实清单", "覆盖度说明", "数据来源与免责说明"), "必填章节缺失:");
+
+        if (data.containsKey("报告基本信息")) {
+            var info = obj(data.get("报告基本信息"));
+            requiredKeys(info, List.of("企业名称", "评估时间", "适用行业", "输入材料清单"), "报告基本信息缺少字段:");
+
+            if (info.containsKey("评估时间")) {
+                try {
+                    var dateStr = str(info.get("评估时间"));
+                    var parts = dateStr.split("-");
+                    if (parts.length != 3 || parts[0].length() != 4) {
+                        throw new IllegalArgumentException();
+                    }
+                    LocalDate.of(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+                } catch (Exception e) {
+                    errors.add("评估时间格式错误，应为YYYY-MM-DD");
+                }
+            }
+        }
+
+        if (data.containsKey("反欺诈检测结果")) {
+            var results = arr(data.get("反欺诈检测结果"));
+            if (results.isEmpty()) {
+                errors.add("反欺诈检测结果为空，应至少包含1个检测点");
+            } else {
+                for (int i = 0; i < results.size(); i++) {
+                    var item = obj(results.get(i));
+                    requiredKeys(item, List.of("验证目标", "数据来源", "比对结果", "推理过程", "检测结论"), "第" + (i + 1) + "条检测缺少字段:");
+                    if (item.containsKey("检测结论")) {
+                        var valid = List.of("未发现异常", "存在异常信号", "待核实");
+                        if (valid.stream().noneMatch(v -> v.equals(str(item.get("检测结论"))))) {
+                            errors.add("第" + (i + 1) + "条检测结论无效");
+                        }
+                    }
+                }
+            }
+        }
+
+        if (data.containsKey("覆盖度说明")) {
+            var cats = List.of("财务造假类", "经营虚假类", "身份与资质类", "抵押物类");
+            var cov = obj(data.get("覆盖度说明"));
+            for (var cat : cats) {
+                if (!cov.containsKey(cat)) {
+                    warnings.add("覆盖度说明缺少" + cat);
+                }
+            }
+        }
+
+        disclaimer(data, false);
+    }
+
+    public void extraction(Map<String, Object> data) {
+        requiredKeys(data, List.of("报告基本信息", "【企业标签画像】", "【风险结构化分析】", "完整性声明", "数据来源与免责说明"), "必填章节缺失:");
+
+        if (data.containsKey("报告基本信息")) {
+            var info = obj(data.get("报告基本信息"));
+            requiredKeys(info, List.of("企业名称", "提取时间", "适用行业", "输入材料清单"), "报告基本信息缺少字段:");
+        }
+
+        if (data.containsKey("【企业标签画像】")) {
+            var tags = obj(data.get("【企业标签画像】"));
+            if (!tags.containsKey("行业分类")) {
+                errors.add("标签画像缺少行业分类");
+            } else {
+                var cat = str(tags.get("行业分类"));
+                if (!cat.contains(">")) {
+                    errors.add("行业分类未按四级格式展示（应包含门类>大类>中类>小类）");
+                } else {
+                    int levels = cat.split(">", -1).length;
+                    if (levels < 4) {
+                        errors.add("行业分类层级不足(" + levels + "级)，需要至少4级");
+                    }
+                }
+            }
+            for (var dim : List.of("基础属性", "经营特征", "风险特征", "外部环境")) {
+                if (!tags.containsKey(dim)) {
+                    warnings.add("标签画像缺少" + dim);
+                }
+            }
+        }
+
+        if (data.containsKey("【风险结构化分析】")) {
+            var risk = obj(data.get("【风险结构化分析】"));
+            if (!risk.containsKey("风险点总数")) {
+                errors.add("风险结构化分析缺少风险点总数声明");
+            }
+
+            var keys = risk.keySet().stream()
+                    .filter(k -> !"风险点总数".equals(k))
+                    .toList();
+            if (keys.isEmpty()) {
+                errors.add("未找到任何风险点分析");
+            } else {
+                for (var key : keys) {
+                    var rp = obj(risk.get(key));
+                    requiredKeys(rp, List.of("风险定义", "企业风险原文描述", "风险分析方向", "数据来源说明", "适用场景", "建议关注事项"), "风险点[" + key + "]缺少字段:");
+                }
+            }
+        }
+
+        disclaimer(data, true);
+
+        var json = json(data);
+        for (var level : List.of("高风险", "中风险", "低风险")) {
+            if (json.contains(level)) {
+                errors.add("提取结果中包含风险等级判定词'" + level + "'");
+            }
+        }
+        for (var vague : List.of("相关", "某些", "适当", "尽量", "原则上")) {
+            if (json.contains(vague)) {
+                warnings.add("定性描述中包含模糊词'" + vague + "'");
+            }
+        }
+    }
+
+    public void disclaimer(Map<String, Object> data, boolean isExtraction) {
+        if (!data.containsKey("数据来源与免责说明")) {
+            errors.add("免责声明章节缺失");
+            return;
+        }
+        var disc = str(data.get("数据来源与免责说明"));
+        boolean missingNotConstitute = !disc.contains("不构成");
+        if (missingNotConstitute) {
+            errors.add("免责声明缺少'不构成'关键词");
+        }
+        if (!isExtraction || !missingNotConstitute) {
+            if (!disc.contains("仅供参考")) {
+                errors.add("免责声明缺少'仅供参考'关键词");
+            }
+        }
+    }
+
+    public static String differenceText(double diff, Map<String, Object> data) {
+        boolean allIntegral = List.of("总资产", "总负债", "所有者权益").stream()
+                .map(data::get)
+                .allMatch(v -> v instanceof Integer || v instanceof Long);
+        return allIntegral ? Long.toString((long) diff) : Double.toString(diff);
+    }
+
+    public void financialData(Map<String, Object> data) {
+        var ta = Indicators.num(data.get("总资产"));
+        var tl = Indicators.num(data.get("总负债"));
+        var equity = Indicators.num(data.get("所有者权益"));
+
+        if (ta != null && tl != null && equity != null) {
+            double diff = Math.abs(ta - (tl + equity));
+            if (diff > ta * 0.01) {
+                errors.add("资产负债表不平衡: 总资产=" + String.valueOf(data.get("总资产"))
+                        + ", 总负债=" + String.valueOf(data.get("总负债"))
+                        + ", 所有者权益=" + String.valueOf(data.get("所有者权益"))
+                        + ", 差值=" + differenceText(diff, data));
+            }
+        }
+
+        int periods = arr(data.get("periods")).size();
+        if (periods < 2) {
+            errors.add("财务数据periods不足(" + periods + ")，至少需要2个期间");
+        }
+
+        var missing = List.of("营业收入", "营业成本", "净利润", "经营现金流", "总资产", "总负债", "应收账款", "存货")
+                .stream()
+                .filter(k -> data.get(k) == null)
+                .toList();
+        if (!missing.isEmpty()) {
+            errors.add("缺少必需财务字段: " + String.join(",", missing));
+        }
+    }
+}

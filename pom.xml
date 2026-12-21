@@ -21,9 +21,9 @@
                 <directory>src/main/resources</directory>
                 <filtering>false</filtering>
             </resource>
-            <!-- 技能文档只在根目录维护，构建时打包到 classpath:skills/。 -->
+            <!-- 技能文档只在 skills/ 维护，构建时打包到 classpath:skills/。 -->
             <resource>
-                <directory>${project.basedir}</directory>
+                <directory>${project.basedir}/skills</directory>
                 <targetPath>skills</targetPath>
                 <filtering>false</filtering>
                 <includes>
@@ -35,7 +35,12 @@
             <resource>
                 <directory>config</directory>
                 <filtering>false</filtering>
-                <includes><include>data-provider.internal.json</include></includes>
+                <includes>
+                    <include>data-provider.internal.json</include>
+                    <include>workflow.json</include>
+                    <include>rules/**/*.json</include>
+                    <include>schemas/**/*.json</include>
+                </includes>
             </resource>
         </resources>
         <plugins>

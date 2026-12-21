@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-const source = fs.readFileSync(path.join(__dirname, '../../main/resources/app.js'), 'utf8');
+const source = require('./load-modules').load();
 const JOB = 'a'.repeat(32), JOB2 = 'b'.repeat(32), JOB3 = 'c'.repeat(32);
 
 class ClassList {
@@ -110,7 +110,7 @@ async function submitRegistersFieldsOnServer() {
   const h = harness({
     fields: [
       ['company_id', 'DEMO001'], ['company_name', '广州某莱汽车销售服务有限公司'],
-      ['report_period', '2025'], ['scenario', '贷前尽调'], ['operator', 'tester'], ['mode', 'offline'],
+      ['report_period', '2025'], ['scenario', '贷前尽调'], ['operator', 'tester'],
       ['project_product', '车翼通'], ['project_amount', '4,000万元'], ['project_term', '12个月'],
       ['project_purpose', '整车采购'], ['project_data_scope', '已授权']
     ]

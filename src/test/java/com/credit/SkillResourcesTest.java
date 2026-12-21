@@ -1,6 +1,8 @@
 package com.credit;
+import com.credit.support.Support;
+import com.credit.agent.Skills;
 
-import static com.credit.Support.*;
+import static com.credit.support.Support.*;
 import java.nio.file.*;
 import java.util.*;
 
@@ -10,9 +12,10 @@ public final class SkillResourcesTest {
     static void check(boolean ok, String message) { checks++; if (!ok) throw new AssertionError(message); }
     public static void main(String[] args) throws Exception {
         check(!Files.exists(Path.of("src/main/resources/skills")), "no duplicate skill source directory");
+        check(!Files.exists(Path.of("src/main/resources/web")), "no duplicate web resource copy");
         Set<String> expected = new TreeSet<>();
         for (var node : NODES) {
-            Path root = Path.of(node.skill());
+            Path root = Path.of("skills").resolve(node.skill());
             check(Files.isRegularFile(root.resolve("SKILL.md")), "canonical skill exists: " + node.skill());
             var files = new ArrayList<Path>();
             files.add(root.resolve("SKILL.md"));
@@ -23,7 +26,7 @@ public final class SkillResourcesTest {
                 }
             }
             for (Path source : files) {
-                String name = "skills/" + source.toString().replace('\\', '/');
+                String name = source.toString().replace('\\', '/');
                 expected.add(name);
                 check(resource(name).equals(Files.readString(source)), "packaged content matches canonical source: " + source);
             }

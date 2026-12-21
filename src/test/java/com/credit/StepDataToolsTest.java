@@ -1,5 +1,11 @@
 package com.credit;
-import static com.credit.Support.*;
+import com.credit.support.Support;
+import com.credit.support.AuditTrail;
+import com.credit.data.DataProvider;
+import com.credit.agent.AgentScopeAgent;
+import com.credit.agent.SkillExecution;
+import com.credit.agent.Toolbox;
+import static com.credit.support.Support.*;
 import java.nio.file.*;
 import java.util.*;
 
@@ -30,7 +36,7 @@ public class StepDataToolsTest {
             if (step.equals("skill_step:3")) AgentScopeAgent.executeTool(box,trail,"query_litigation",map(),step,"agent_tool");
             return new AgentScopeAgent.Response(json(map("status","insufficient_data","summary","依据已有材料分析，其他材料不足","evidence_refs",List.of())),null);
         },node("due_diligence"),"调查",trail.root,box,trail);
-        check(observed.size()==10,"all skill steps execute without all tools being mandatory");
+        check(observed.size()==9,"all skill steps execute without all tools being mandatory; step 0 is deterministic");
         check(provider.endpointLoadCount("element_business")==1 && provider.endpointLoadCount("fahai_litigation")==1,"only requested interfaces loaded");
         check(provider.endpointLoadCount("financial_info")==0 && provider.endpointLoadCount("pboc_fund_flow")==0,"unused interfaces never queried");
         var other=new Toolbox(node("risk_extraction"),r,provider);other.activeStep="skill_step:2";
@@ -50,6 +56,13 @@ public class StepDataToolsTest {
                     node("industry"),"调查",trail.root.resolve("unqueried"),unqueried,trail);
         } catch (IllegalArgumentException expected) { rejected=expected.getMessage().contains("证据引用"); }
         check(unqueried.degraded && unqueried.skillStepEvents.stream().allMatch(v -> arr(obj(v).get("evidence_refs")).isEmpty()),"unqueried evidence discarded without stopping later steps");
+        var finance = new Toolbox(node("financial"), r, provider);
+        var financeTrail = new AuditTrail(Files.createTempDirectory("finance-tools-"), r);
+        var calculated = AgentScopeAgent.executeTool(finance, financeTrail, "calculate_financial_indicators",
+                map("report_period", "2022-2025"), "skill_step:4", "agent_tool");
+        check("success".equals(calculated.get("status"))
+                && financeTrail.after(0).stream().noneMatch(e -> "failed".equals(e.get("status"))),
+                "indicator tool accepts a year range because it returns all calculated periods");
         System.out.println("PASS "+checks+" step data tools assertions");
     }
 }

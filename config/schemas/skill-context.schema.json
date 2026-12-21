@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "技能步骤上下文预算",
+  "type": "object",
+  "required": ["default_budget_chars", "history_budget_chars", "skills"],
+  "additionalProperties": false,
+  "properties": {
+    "default_budget_chars": { "type": "integer", "minimum": 1000 },
+    "history_budget_chars": { "type": "integer", "minimum": 0 },
+    "step_groups": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {"type":"array","minItems":2,"items":{"type":"integer","minimum":0}}
+      }
+    },
+    "deterministic_steps": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {"type": "integer", "minimum": 0}
+      }
+    },
+    "field_groups": {
+      "type":"object",
+      "additionalProperties":{
+        "type":"object","required":["tool","fields"],"additionalProperties":false,
+        "properties":{
+          "tool":{"type":"string","minLength":1},
+          "fields":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","minLength":1}}
+        }
+      }
+    },
+    "skills": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "references": {"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},
+            "field_groups": {"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},
+            "tools": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+            },
+            "years": { "type": "integer", "minimum": 0 },
+            "detail": { "type": "boolean" },
+            "budget_chars": { "type": "integer", "minimum": 1 },
+            "codes": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

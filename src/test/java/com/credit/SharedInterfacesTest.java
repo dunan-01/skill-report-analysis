@@ -1,5 +1,11 @@
 package com.credit;
-import static com.credit.Support.*;
+import com.credit.job.Job;
+import com.credit.support.Support;
+import com.credit.data.DataProvider;
+import com.credit.data.BusinessDataClient;
+import com.credit.agent.ModelContext;
+import com.credit.job.JobStore;
+import static com.credit.support.Support.*;
 import com.sun.net.httpserver.HttpServer;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -12,13 +18,17 @@ public final class SharedInterfacesTest {
     static int checks;
     static void check(boolean ok,String message){checks++;if(!ok)throw new AssertionError(message);}
     static Map<String,Object> config(){return obj(parse(resource("data-provider.internal.json")));}
-    static Request request(){return Request.validate(map("company_id","TEST001","company_name","接口回归模拟企业","report_period","2025","scenario","贷前尽调","operator","tester","mode","offline","interface_params",map("entIdNo","TEST-CERT","appId","TEST-APP","applyNo","TEST-APPLY","sceneId","02","projectId","TEST-PROJECT","entIdType","02","applyType","02","indIdNo","TEST-PERSON","loanCustIdNo","TEST-LOAN","picMapTaskId","TEST-TASK","indName","模拟联系人","purchaser12MonInvoiceAmountTaxSum",0,"last12MonSalesInvoiceAmountTaxSum",0)));}
+    static Request request(){return Request.validate(map("company_id","TEST001","company_name","接口回归模拟企业","report_period","2025","scenario","贷前尽调","operator","tester","mode","agentscope","interface_params",map("entIdNo","TEST-CERT","appId","TEST-APP","applyNo","TEST-APPLY","sceneId","02","projectId","TEST-PROJECT","entIdType","02","applyType","02","indIdNo","TEST-PERSON","loanCustIdNo","TEST-LOAN","picMapTaskId","TEST-TASK","indName","模拟联系人","purchaser12MonInvoiceAmountTaxSum",0,"last12MonSalesInvoiceAmountTaxSum",0)));}
     static void fails(Runnable r){try{r.run();throw new AssertionError("expected failure");}catch(IllegalArgumentException|IllegalStateException expected){checks++;}}
     public static void main(String[] args)throws Exception {
         var c=config();var r=request();var p=DataProvider.configured(Map.of());
         check(obj(c.get("endpoints")).size()==7,"seven interfaces");check(!p.real(),"default mock");
         var results=new LinkedHashMap<String,Map<String,Object>>();
         for(var n:NODES)results.put(n.key(),p.load(n.key(),r));
+        fails(()->p.load("ghost",r));
+        var copy=p.load("financial",r);
+        copy.clear();
+        check(p.load("financial",r).equals(results.get("financial")),"group cache returns isolated copies");
         for(String name:obj(c.get("endpoints")).keySet())check(p.endpointLoadCount(name)==1,"shared endpoint cache: "+name);
         var records=arr(results.get("financial").get("records"));check(records.size()==136,"136 original financial amounts retained");
         for(String name:List.of("industry","risk_evidence","due_diligence"))check(obj(results.get(name).get("materials")).get("financial_records").equals(records),"shared finance "+name);
@@ -41,7 +51,7 @@ public final class SharedInterfacesTest {
         check(arr(obj(related.get("equity_graph")).get("edges")).isEmpty(),"no fabricated shareholding");
         check(arr(related.get("internal_related_legal")).isEmpty(),"numeric list indicator isn't a list");
         check(!obj(results.get("verification").get("materials")).containsKey("structured_transactions"),"verification no extra endpoints");
-        fails(()->BusinessDataClient.requestBody(obj(obj(c.get("endpoints")).get("financial_info")),new Request("ID","企业","2025","调查","操作人","offline",map())));
+        fails(()->BusinessDataClient.requestBody(obj(obj(c.get("endpoints")).get("financial_info")),new Request("ID","企业","2025","调查","操作人","agentscope",map())));
         var req=obj(BusinessDataClient.requestBody(obj(obj(c.get("endpoints")).get("financial_info")),r).get("request"));
         check(req.get("entIdNo").equals("TEST-CERT")&&!req.containsKey("company_id"),"actual certificate field; no internal id fallback");
         check(!req.containsKey("fnrptCodt")&&req.get("fnrptTpcd").equals("4"),"optional omitted and annual default");
@@ -86,7 +96,7 @@ public final class SharedInterfacesTest {
         check(obj(BusinessDataClient.requestBody(endpoint,new Request(r.companyId(),r.companyName(),r.period(),r.scenario(),r.operator(),r.mode(),r.materials(),params)).get("request")).get("rel_ent_names_lv1").equals(List.of("调用方指定企业")),"explicit invoice names preserved");
         check(!r.context().containsKey("interface_params") && !json(r.context()).contains("TEST-PERSON"),"sensitive interface params absent from public context");
         Path storeRoot=Files.createTempDirectory("interface-job-store-");
-        var job=new Main.Job("a".repeat(32),r,storeRoot,now(),"INTERFACE-STORE");job.status="failed";
+        var job=new Job("a".repeat(32),r,storeRoot,now(),"INTERFACE-STORE");job.status="failed";
         var store=new JobStore(storeRoot);store.save(job);
         var restored=store.load();check(restored.size()==1 && restored.get(0).r.interfaceParams().equals(r.interfaceParams()),"interface params survive task save/restore");
         var changed=new LinkedHashMap<>(r.interfaceParams());changed.put("entIdNo","OTHER-CERT");

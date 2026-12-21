@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "报告与步骤展示契约",
+  "type": "object",
+  "required": [
+    "version",
+    "CLIENT_REPORT_RULES",
+    "PRESENTATION_RULES",
+    "CHATTER",
+    "TAG",
+    "PERCENT_INDICATORS",
+    "METRICS",
+    "RAW_FIELDS",
+    "STEP_EXECUTION_RULES"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "CLIENT_REPORT_RULES": { "type": "string", "minLength": 1 },
+    "PRESENTATION_RULES": { "type": "string", "minLength": 1 },
+    "CHATTER": { "type": "string", "minLength": 1 },
+    "TAG": { "type": "string", "minLength": 1 },
+    "STEP_EXECUTION_RULES": { "type": "string", "minLength": 1 },
+    "PERCENT_INDICATORS": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "METRICS": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "RAW_FIELDS": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

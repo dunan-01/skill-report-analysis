@@ -3,15 +3,17 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-const source = fs.readFileSync(path.join(__dirname, '../../main/resources/app.js'), 'utf8');
+const source = require('./load-modules').load();
 // The fake DOM creates missing elements on demand, so verify the shipped markup too.
-for (const root of ['../../main/resources', '../../main/resources/web']) {
-  const html = fs.readFileSync(path.join(__dirname, root, 'index.html'), 'utf8');
-  for (const phase of ['input', 'execution', 'review', 'report', 'library']) {
-    assert.equal(html.split(`id="phase-${phase}"`).length - 1, 1, `${root}: expected one phase-${phase}`);
-  }
-  assert.equal(fs.readFileSync(path.join(__dirname, root, 'app.js'), 'utf8'), source, root);
+const root = '../../main/resources';
+assert.equal(fs.existsSync(path.join(__dirname, root, 'web')), false, 'duplicate web/ resource copy must stay removed');
+const html = fs.readFileSync(path.join(__dirname, root, 'index.html'), 'utf8');
+for (const phase of ['input', 'execution', 'review', 'report']) {
+  assert.equal(html.split(`id="phase-${phase}"`).length - 1, 1, `${root}: expected one phase-${phase}`);
 }
+assert.equal(html.split('id="library-page"').length - 1, 1, `${root}: expected one library-page`);
+assert.equal(html.split('id="library-open"').length - 1, 1, `${root}: expected one library-open entry`);
+assert.equal(fs.readFileSync(path.join(__dirname, root, 'app.js'), 'utf8').includes("from './js/state.js'"), true, 'entry imports shared state module');
 const JOB_A = 'a'.repeat(32), JOB_B = 'b'.repeat(32);
 
 class Element {
@@ -49,7 +51,7 @@ function snapshot(id, status) {
     workflow: {industry: [['skill_step:0', '步骤0：数据确认']]}};
 }
 
-function harness({post, status, history}) {
+function harness({post, status, history, resume}) {
   const elements = new Map(), streams = [], requests = [], timers = new Map();
   let timerSeq = 0;
   const document = {
@@ -77,8 +79,10 @@ function harness({post, status, history}) {
       if (url === '/api/jobs' && options?.method === 'POST') return await post(url, options);
       if (url.endsWith('?history=1')) return await history(url);
       if (/^\/api\/jobs\/[0-9a-f]{32}$/.test(url)) return await status(url);
+      if (resume && /^\/api\/jobs\/[0-9a-f]{32}\/resume$/.test(url) && options?.method === 'POST') return await resume(url, options);
       throw new Error('unexpected request: ' + url);
     },
+    window: {confirm: () => true, location: {href: '', assign(url) { this.href = url; }}},
     Date, console
   };
   vm.createContext(context);
@@ -229,8 +233,55 @@ async function unfinishedJobsStayReviewOnly() {
   console.log('PASS restricted and stopped tasks offer recovery without final delivery');
 }
 
+
+async function limitedAgentsStillDeliverReports() {
+  const job = {...snapshot(JOB_A, 'succeeded'), status: 'limited', can_resume: true, drafts: {industry: '/draft'}};
+  const limitedEvent = {id: 1, agent: 'industry', step: 'agent', status: 'limited', message: '受限稿已交接，须人工复核', duration: 125, time: '2026-12-16T10:00:10+08:00'};
+  let resumed = null;
+  const h = harness({
+    status: async () => json(job),
+    history: async () => json({events: [limitedEvent], cursor: 1}),
+    resume: async (url, options) => { resumed = [url, JSON.parse(options.body)]; return json({id: JOB_B}); }
+  });
+  await h.run(`activeJob='${JOB_A}';loadInvestigation(activeJob)`);
+  await h.flush();
+  assert.equal(h.el('job-recovery').hidden, true, 'limited job with reports is delivered as completed');
+  assert.ok(h.run('completedJob'), 'completed state keeps the report phase reachable');
+  assert.equal(h.el('status-badge').textContent, '执行完成');
+  assert.equal(h.el('execution-complete-actions').hidden, false);
+  const rows = h.el('agent-list').children;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].className, 'agent-row');
+  const [card, rerun] = rows[0].children;
+  assert.equal(rerun.textContent, '重新调查');
+  assert.equal(card.dataset.state, 'succeeded', 'delivered reports use the completed style');
+  assert.equal(card.children[1].textContent, '已完成 · 2分5秒');
+  rerun.dispatch('click', {stopPropagation(){}});
+  await h.flush();
+  assert.equal(resumed[0], `/api/jobs/${JOB_A}/resume`);
+  assert.deepEqual(resumed[1], {agent: 'industry'});
+  assert.equal(h.context.window.location.href, '/workbench/' + JOB_B);
+  console.log('PASS completed delivery label, reports stay reachable, per-agent rerun creates resume job');
+}
+
+async function singleAgentSelection() {
+  const job = {...snapshot(JOB_B,'running'),single_agent:'related_party'};
+  job.nodes.push({key:'related_party',label:'关联交易识别',upstream:['financial']});
+  const events = [{...event(1,'agent','succeeded'),reused:true}, event(2,'agent','running','related_party')];
+  const h = harness({status:async()=>json(job),history:async()=>json({events,cursor:2})});
+  await h.run(`activeJob='${JOB_B}';loadInvestigation(activeJob)`);
+  assert.equal(h.el('agent-detail-title').textContent,'关联交易识别');
+  assert.equal(h.el('agent-list').children[0].children[1].textContent,'已沿用');
+  h.el('agent-list').children[0].onclick();
+  await h.run('poll()');
+  assert.equal(h.el('agent-detail-title').textContent,'行业分析');
+  console.log('PASS single rerun focuses target once and labels inherited reports');
+}
+
 async function main() {
+  await singleAgentSelection();
   await unfinishedJobsStayReviewOnly();
+  await limitedAgentsStillDeliverReports();
   await submitEntersExecutionImmediately();
   await reconnectFillsGapThenResubscribes();
   await terminalStateConvergesBothChannels();

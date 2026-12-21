@@ -1,6 +1,12 @@
 package com.credit;
+import com.credit.support.Support;
+import com.credit.data.DataProvider;
+import com.credit.data.Indicators;
+import com.credit.agent.SkillExecution;
+import com.credit.agent.Skills;
+import com.credit.report.Reports;
 
-import static com.credit.Support.*;
+import static com.credit.support.Support.*;
 import java.nio.file.*;
 import java.util.*;
 
@@ -10,9 +16,9 @@ public final class FinancialDisclaimerTest {
     static void check(boolean ok,String message){checks++;if(!ok)throw new AssertionError(message);}
     static boolean technical(String report){return Reports.validateFinancial(report).stream().anyMatch(e->e.contains("技术细节"));}
     public static void main(String[] args)throws Exception {
-        var r=new Request("DEMO001","免责声明验证企业","2025","贷前尽调","tester","offline",map());
+        var r=new Request("DEMO001","免责声明验证企业","2025","贷前尽调","tester","agentscope",map());
         var rows=arr(DataProvider.get("financial",r).get("records"));
-        String base=Reports.offlineFinancial(r,Indicators.calculate(rows));
+        String base=ReportFixtures.financial(r,Indicators.calculate(rows));
         check(Reports.validateFinancial(base).isEmpty(),"valid full template remains accepted");
         for(String disclosure:List.of(
                 "全部为模拟数据，未查询实时权威数据库。2025年数据未审计。",
@@ -34,8 +40,11 @@ public final class FinancialDisclaimerTest {
         check(!Reports.validateFinancial(base.replace("### 2.1 核心盈利指标","### 2.1 任意改名")).isEmpty(),"chapter contract not relaxed");
         String skill=Skills.text(node("financial"));
         check(!skill.contains("shared/disclaimer-template.md"),"dead shared disclaimer reference removed");
-        check(skill.contains("assets/financial-report-template.md` 中的“免责声明”"),"Skill points at actual report template");
-        check(Reports.template().contains("不构成投资建议或授信审批决定")&&Reports.template().contains("审计状态以报告披露为准"),"loaded template contains actual source and audit limitations");
+        check(skill.contains("免责声明由系统"),"Skill points at actual report template");
+        var box=new com.credit.agent.Toolbox(node("financial"),r,DataProvider.configured(Map.of()));
+        String generated=new com.credit.report.ReportSources(box).render(base);
+        check(generated.contains("不构成投资建议或授信审批决定") && generated.contains("审计状态以报告披露为准"),"generated audit limitations");
+        check(Reports.validateFinancial(generated).isEmpty(),"generated disclosure respects financial layout");
         check(SkillExecution.writerSystem("financial").contains("未查询实时权威数据库"),"writer receives explicit legitimate disclosure instruction");
         Path dir=Path.of("runs/ae4183262cc94d45996142a087d5ed31/diagnostics/financial");
         if(Files.isDirectory(dir)) {

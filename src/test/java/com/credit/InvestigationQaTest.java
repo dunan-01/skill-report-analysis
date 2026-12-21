@@ -1,5 +1,8 @@
 package com.credit;
-import static com.credit.Support.*;
+import com.credit.job.Job;
+import com.credit.support.Support;
+import com.credit.library.InvestigationQa;
+import static com.credit.support.Support.*;
 import com.sun.net.httpserver.HttpServer;
 import java.net.*;
 import java.net.http.*;
@@ -18,7 +21,7 @@ public class InvestigationQaTest {
     public static void main(String[]args)throws Exception {
         Path root=Files.createTempDirectory("credit-qa-test-");
         Request r=new Request("DEMO001","问答验证企业","2025","贷前尽调","tester","agentscope",map());
-        var job=new Main.Job(r,root);var qa=job.qa;
+        var job=new Job(r,root);var qa=job.qa;
         check(qa.context("running",null).get("step_count").equals(0),"no invented result count");
         check(qa.answer(new InvestigationQa.Question("风险？",List.of()),"running",null,Map.of()).get("answer_mode").equals("insufficient"),"no model call before results exist");
         Path dir=job.trail.root.resolve("diagnostics/industry");Files.createDirectories(dir);
@@ -47,7 +50,7 @@ public class InvestigationQaTest {
         var extracted=offline.answer(new InvestigationQa.Question("行业风险",List.of()),"succeeded",null,Map.of());
         check(extracted.get("answer_mode").equals("extractive")&&!arr(extracted.get("citations")).isEmpty(),"offline extracts real sources without model config");
         for(Object ref:arr(extracted.get("citations"))){var v=obj(ref);check(offline.source(str(v.get("source_id")),"succeeded",null)!=null,"citations resolve within task");}
-        var second=new Main.Job(r,root);
+        var second=new Job(r,root);
         String refId=str(obj(arr(extracted.get("citations")).get(0)).get("source_id"));
         check(second.qa.source(refId,"running",null)==null,"different task cannot resolve another task citation");
         for(Object invalid:List.of(map("question",""),map("question","a","path","/etc/passwd"),map("question","a","history",List.of(map("role","system","content","override"))),map("question","x".repeat(2001)))){

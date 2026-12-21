@@ -1,0 +1,13 @@
+{
+  "element_business": "元素工商|工商(登记|查询|数据|信息)?接口|工商登记信息",
+  "fahai_litigation": "法海涉诉|司法(查询|涉诉|信息)?接口|涉诉信息接口",
+  "financial_info": "财报信息|财务数据接口|财报接口",
+  "element_graph": "元素图谱|股权(穿透|图谱)接口",
+  "internal_related_legal": "行内关联法人查询|行内关联名单接口",
+  "pboc_fund_flow": "人行资金流|资金流水接口|资金流信息查询|银行流水接口",
+  "invoice_original": "发票原始数据|发票(查询|数据)?接口|增值税发票接口",
+  "public_credit_registry": "国家企业信用信息公示系统",
+  "public_enforcement": "中国执行信息公开网",
+  "credit_bureau": "人行征信系统|央行征信系统",
+  "market_database": "天眼查接口|Wind数据库"
+}

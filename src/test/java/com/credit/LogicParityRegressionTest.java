@@ -1,5 +1,14 @@
 package com.credit;
-import static com.credit.Support.*;
+import com.credit.support.Support;
+import com.credit.support.AuditTrail;
+import com.credit.data.Indicators;
+import com.credit.agent.Agents;
+import com.credit.agent.AgentScopeAgent;
+import com.credit.agent.SkillExecution;
+import com.credit.agent.Toolbox;
+import com.credit.agent.Skills;
+import com.credit.report.Reports;
+import static com.credit.support.Support.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -28,8 +37,8 @@ public class LogicParityRegressionTest {
         check(snapshot.get("delivery_years").equals(List.of("2022","2023","2024")),"latest three available years at or before target");
         check(arr(snapshot.get("records")).stream().noneMatch(v->str(obj(v).get("report_period")).equals("2025")),"future raw rows excluded");
         check(!obj(snapshot.get("calculated")).containsKey("2025")&&snapshot.get("source_data")==null,"future rows cannot reenter through source snapshot");
-        String preview=Reports.offlineFinancial(r,box.calculated);check(preview.contains("2022年")&&preview.contains("2023年")&&preview.contains("2024年")&&!preview.contains("2025年"),"offline report three-year selection");
-        check(Reports.validateFinancial(preview).isEmpty(),"offline report meets the original complete delivery contract");
+        String preview=ReportFixtures.financial(r,box.calculated);check(preview.contains("2022年")&&preview.contains("2023年")&&preview.contains("2024年")&&!preview.contains("2025年"),"sample report three-year selection");
+        check(Reports.validateFinancial(preview).isEmpty(),"sample report meets the original complete delivery contract");
         String roe=str(obj(obj(obj(box.calculated.get("2024")).get("指标")).get("净资产收益率（ROE）")).get("note"));check(roe.contains("不是扣非ROE"),"ROE caveat");
         for(Node n:NODES){if(Set.of("financial","related_party").contains(n.key()))continue;
             var genericBox=new Toolbox(n,r);
@@ -40,13 +49,16 @@ public class LogicParityRegressionTest {
         }
         Path root=Files.createTempDirectory("credit-step-parity-");
         var generic=new Toolbox(node("industry"),r);var trail=new AuditTrail(root.resolve("retry"),r);AtomicInteger calls=new AtomicInteger();
-        AgentScopeAgent.prepareData(generic,trail);
+        AgentScopeAgent.prepareRequiredData(generic,trail);
         SkillExecution.execute(prompt->{int count=calls.incrementAndGet();return new AgentScopeAgent.Response(count==1?"没有JSON":"",count==1?null:map("status","insufficient_data","summary","资料不足","evidence_refs",List.of("用户材料")));},node("industry"),"task",root.resolve("retry"),generic,trail);
-        check(calls.get()==Skills.steps(node("industry")).size()+1,"exactly one format retry, completed steps are not rerun");
-        check(generic.skillStepEvents.size()==Skills.steps(node("industry")).size()&&generic.skillStepEvents.stream().allMatch(v->obj(v).get("status").equals("limited")),"limited is a valid business outcome");
+        check(calls.get()==Skills.steps(node("industry")).size(),"exactly one format retry, completed steps and deterministic step are not rerun");
+        check(generic.skillStepEvents.size()==Skills.steps(node("industry")).size()&&generic.skillStepEvents.stream().allMatch(v->
+                "java_rule".equals(obj(v).get("summary_origin")) ? "succeeded".equals(obj(v).get("status")) : "limited".equals(obj(v).get("status"))),"limited is a valid business outcome and step 0 is deterministic");
         AtomicInteger failedCalls=new AtomicInteger();boolean failed=false;
         try{SkillExecution.execute(prompt->{failedCalls.incrementAndGet();return new AgentScopeAgent.Response("无效",null);},node("industry"),"task",root.resolve("fail"),generic,new AuditTrail(root.resolve("fail"),r));}catch(IllegalArgumentException expected){failed=true;}
-        check(!failed && generic.degraded && failedCalls.get()==2*Skills.steps(node("industry")).size() && generic.skillStepEvents.stream().allMatch(e -> "system_limited".equals(obj(e).get("summary_origin"))),"two format failures discard conclusions and continue remaining steps");
+        check(!failed && generic.degraded && failedCalls.get()==2*(Skills.steps(node("industry")).size()-1)
+                && generic.skillStepEvents.stream().allMatch(e -> "java_rule".equals(obj(e).get("summary_origin"))
+                    ? "succeeded".equals(obj(e).get("status")) : "system_limited".equals(obj(e).get("summary_origin"))),"two format failures discard conclusions and continue remaining steps");
         var cancelledTrail=new AuditTrail(root.resolve("cancel"),r);boolean cancelled=false;
         try{SkillExecution.execute(prompt->{throw new InterruptedException();},node("industry"),"task",root.resolve("cancel"),generic,cancelledTrail);}catch(InterruptedException expected){cancelled=true;}
         check(cancelled&&cancelledTrail.after(0).stream().anyMatch(e->e.get("status").equals("cancelled"))&&cancelledTrail.after(0).stream().noneMatch(e->e.get("status").equals("failed")),"cancellation is not a parse failure");

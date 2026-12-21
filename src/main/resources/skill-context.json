@@ -1,17 +1,118 @@
 {
   "default_budget_chars": 28000,
   "history_budget_chars": 6000,
+  "step_groups": {
+    "industry": [[1, 2], [3, 4, 5]],
+    "risk_evidence": [[2, 3, 4]],
+    "verification": [[1, 2]],
+    "equity": [[6, 7]],
+    "risk_extraction": [[2, 3], [5, 6]],
+    "enterprise_warning": [[5, 6]]
+  },
+  "deterministic_steps": {
+    "industry": [0],
+    "verification": [0],
+    "due_diligence": [0],
+    "equity": [0],
+    "financial": [0]
+  },
+  "field_groups": {
+    "identity": {"tool": "query_business_info", "fields": ["employerName", "credit_code", "bizRegNo", "entstatus", "entstatus_normal", "frname", "esdate", "esMonths", "dom", "industry", "reg_org_province", "trade_license_range", "staff_count", "mtBizCapitalCode", "bizRegDtExpiry"]},
+    "ownership": {"tool": "query_business_info", "fields": ["all_sh_names", "sh_ent_names", "inv_org_names", "ctrl_sh_ent_name", "top1_sh_name", "sh_10per_names", "inv_org_10per_names", "inv_org_50per_names", "funded_ratio", "ent_related_person_list", "alt_shareholding_times", "altrepr_times", "rec_24months_share_alt_count", "rec_24months_legal_alt_count"]},
+    "changes": {"tool": "query_business_info", "fields": ["last_1yr_altitem_times", "last_1yr_name_addr_alt_times", "altaddr_times", "last_6mths_altitem_times", "last_24mths_altitem_times", "rec_12months_alters", "rec_24months_pub_date_count"]},
+    "risk": {"tool": "query_business_info", "fields": ["movable_collateral_count", "exception_count", "exceptions_hit_flag", "entcasebaseinfos_exist_flag", "ent_punishbreaks_hit_flag", "ent_punisheds_hit_flag", "last_24mths_ent_punishbreaks_hit_flag", "last_24mths_ent_punisheds_hit_flag", "rec_24months_penalty_flag", "rec_24mon_stock_pawn_counts", "rec_24mon_shares_frost_counts", "rec_12months_penalty_count"]},
+    "invoice_risk": {"tool": "query_invoice_data", "fields": ["last12Mon0InvoiceMonthNum", "last360DayVoidInvoiceRate", "last360DayRedInvoiceAmountTaxRate", "last90DayVoidAndRedSalesInvoiceRate", "last12MonthTop1SaleRate", "lastSalesInvoiceAmountReduceRate", "maxNoInvoiceDay", "last12MonSalesInvoiceAmountTaxSum"]},
+    "flow_risk": {"tool": "query_fund_flow", "fields": ["auth_acc_num", "cur_month", "last_3mths_in_amt", "last_6mths_in_amt", "last_12mths_in_amt", "last_12mths_out_amt", "last_12mths_has_con_2mths_noin", "last_12mths_has_con_2mths_noout", "last_12mths_in_tb_rate", "last_12mths_out_tb_rate", "last_12mths_same_in_rate", "last_12mths_same_out_rate"]},
+    "cases": {"tool": "query_litigation", "fields": ["last_24mths_ent_CPWS_ct", "last_24mths_ent_KTGG_ct", "last_24mths_ent_FYGG_ct", "last_24mths_ent_AJLC_ct", "last_24mths_ent_SIFACDK_ct", "last_24mths_ent_ZXGG_ct", "last_36mths_ent_SHIXIN_ct", "last_60mths_ZXGG_case_unclosed_ct", "last_24mths_ent_exec_money_num", "executed_case_count", "judgement_count", "last_12mths_ent_SIFACDK_ct", "ent_SHIXIN_flag"]}
+  },
   "skills": {
+    "credit-industry-analysis": {
+      "数据确认与验证": {"tools": ["query_financial_data"], "references": ["industry-analysis-guide.md#五"], "codes": ["SY02", "SY07", "SY30", "ZCFZ38", "XJ25"]},
+      "明确分析范围与框架选择": {"tools": ["query_financial_data"], "references": ["industry-analysis-guide.md#一"], "codes": ["SY02", "SY07", "SY30", "ZCFZ38", "XJ25"]},
+      "行业概况与定量刻画": {"tools": ["query_financial_data"], "references": ["industry-analysis-guide.md#一", "industry-analysis-guide.md#五"], "codes": ["SY02", "SY07", "SY30", "ZCFZ38", "XJ25"]},
+      "产业链深度拆解": {"tools": ["query_financial_data"], "references": ["industry-analysis-guide.md#二"], "codes": ["SY02", "SY07", "SY30", "ZCFZ38", "XJ25"]},
+      "竞争格局深度分析": {"tools": ["query_financial_data"], "references": ["industry-analysis-guide.md#三"], "codes": ["SY02", "SY07", "SY30", "ZCFZ38", "XJ25"]},
+      "宏观环境分析": {"tools": ["query_financial_data"], "references": ["industry-analysis-guide.md#一", "industry-analysis-guide.md#四"], "codes": ["SY02", "SY07", "SY30", "ZCFZ38", "XJ25"]},
+      "供需分析与景气判断": {"tools": ["query_financial_data"], "references": ["industry-analysis-guide.md#一", "industry-analysis-guide.md#六"], "codes": ["SY02", "SY07", "SY30", "ZCFZ38", "XJ25"]},
+      "驱动因素与风险矩阵": {"tools": ["query_financial_data"], "references": ["industry-analysis-guide.md#四", "industry-analysis-guide.md#六"], "codes": ["SY02", "SY07", "SY30", "ZCFZ38", "XJ25"]},
+      "发展趋势预判与红线核查": {"tools": ["query_financial_data"], "references": ["industry-analysis-guide.md#四", "industry-analysis-guide.md#六"], "codes": ["SY02", "SY07", "SY30", "ZCFZ38", "XJ25"]},
+      "输出最终报告": {"tools": ["query_financial_data"], "references": ["industry-analysis-guide.md#四"], "codes": ["SY02", "SY07", "SY30", "ZCFZ38", "XJ25"]}
+    },
     "credit-risk-cot": {
-      "财务后果敏感性测算": {"tools":["query_financial_data"], "years":3, "detail":true, "budget_chars":40000},
-      "综合判断与授信建议": {"tools":["query_financial_data"], "years":3, "codes":["SY02","SY07","SY30","SY31","XJ25","ZCFZ38","ZCFZ69"]}
+      "信号识别": {"tools": ["query_financial_data"], "years": 3, "codes": ["SY02","SY07","SY16","SY17","SY17_1","SY18","SY28","SY30","SY31","ZCFZ06","ZCFZ13","ZCFZ15","ZCFZ38","ZCFZ69","ZCFZ79","XJ25","CF34","CF35","CF36"], "references": ["cot-signal-library.md"]},
+      "行业趋势验证": {"tools": ["query_financial_data"], "references": ["industry-benchmarks.md"]},
+      "政策驱动力分析": {"tools": ["query_financial_data"], "references": ["policy-regulatory-framework.md"]},
+      "技术替代可能性评估": {"tools": ["query_financial_data"], "references": ["industry-benchmarks.md"]},
+      "财务后果敏感性测算": {"tools": ["query_financial_data"], "years": 3, "detail": true, "budget_chars": 40000, "references": ["financial-stress-test-params.md"]},
+      "综合判断与授信建议": {"tools": ["query_financial_data"], "years": 3, "codes": ["SY02", "SY07", "SY30", "SY31", "XJ25", "ZCFZ38", "ZCFZ69"], "references": ["cot-signal-library.md", "policy-regulatory-framework.md"]}
+    },
+    "vlm-verifier": {
+      "数据确认与验证": {"tools": ["query_business_info", "query_litigation"], "references": ["data-sources-priority.md"], "field_groups": ["identity", "changes"]},
+      "材料分类与信息提取": {"tools": ["query_business_info"], "references": ["data-sources-priority.md", "cross-validation-matrix.md"], "field_groups": ["identity"]},
+      "行业规则匹配": {"tools": ["query_business_info"], "references": ["fraud-patterns.md"], "field_groups": ["identity"]},
+      "检测点构建": {"tools": ["query_business_info", "query_litigation"], "references": ["cross-validation-matrix.md", "fraud-patterns.md"], "field_groups": ["identity", "changes", "risk"]},
+      "迭代推理验证": {"tools": ["query_business_info", "query_litigation"], "references": ["cross-validation-matrix.md", "confidence-rules.md"], "field_groups": ["identity", "ownership", "changes", "risk"]},
+      "报告聚合": {"tools": ["query_business_info", "query_litigation"], "references": ["confidence-rules.md"], "field_groups": ["identity", "risk"]},
+      "先读后写验证": {"tools": ["query_business_info", "query_litigation"], "references": ["data-sources-priority.md", "confidence-rules.md"], "field_groups": ["identity", "risk"]}
     },
     "credit-due-diligence": {
-      "企业基本情况分析": {"tools":["query_business_info"]},
-      "关联关系与集团架构梳理": {"tools":["query_equity_graph","query_internal_related_flags"]},
-      "生产经营与业务真实性验证": {"tools":["query_invoice_data","query_fund_flow"]},
-      "财务状况分析": {"tools":["query_financial_data"], "years":3, "detail":true, "budget_chars":40000},
-      "主体资信与融资状况核查": {"tools":["query_litigation","query_fund_flow"]}
+      "数据确认与验证": {"tools": ["query_business_info", "query_financial_data"], "references": [], "field_groups": ["identity"]},
+      "档案与文件清单枚举": {"tools": ["query_business_info"], "references": [], "field_groups": ["identity"]},
+      "企业基本情况分析": {"tools": ["query_business_info"], "references": [], "field_groups": ["identity", "changes"]},
+      "公司治理与管理团队评估": {"tools": ["query_business_info", "query_equity_graph"], "references": [], "field_groups": ["identity", "ownership", "changes"]},
+      "关联关系与集团架构梳理": {"tools": ["query_equity_graph", "query_internal_related_flags", "query_business_info"], "references": [], "field_groups": ["identity", "ownership"]},
+      "行业与市场环境分析": {"tools": ["query_business_info", "query_financial_data"], "references": ["industry-analysis-guide.md"], "field_groups": ["identity"]},
+      "生产经营与业务真实性验证": {"tools": ["query_invoice_data", "query_fund_flow", "query_business_info"], "references": [], "field_groups": ["identity"]},
+      "财务状况分析": {"tools": ["query_financial_data"], "years": 3, "detail": true, "budget_chars": 40000, "references": ["risk-rating-policy.md"]},
+      "主体资信与融资状况核查": {"tools": ["query_litigation", "query_fund_flow", "query_internal_related_flags"], "references": ["risk-rating-policy.md"], "field_groups": ["flow_risk"]},
+      "风险评估与授信建议生成": {"tools": ["query_financial_data", "query_equity_graph", "query_litigation", "query_internal_related_flags", "query_business_info"], "references": ["risk-rating-policy.md"], "field_groups": ["identity", "risk"]}
+    },
+    "equity-penetration-analysis": {
+      "数据确认与验证": {"tools": ["query_business_info", "query_equity_graph"], "references": ["equity-penetration-guide.md#四"], "field_groups": ["identity", "ownership"]},
+      "信息收集与数据源确认": {"tools": ["query_business_info", "query_equity_graph"], "references": ["equity-penetration-guide.md#一"], "field_groups": ["identity", "ownership", "changes"]},
+      "股权架构逐层穿透": {"tools": ["query_equity_graph", "query_business_info"], "references": ["equity-penetration-guide.md#一", "equity-penetration-guide.md#二"], "field_groups": ["identity", "ownership"]},
+      "绘制股权穿透图": {"tools": ["query_equity_graph", "query_business_info"], "references": ["equity-penetration-guide.md#一"], "field_groups": ["ownership"]},
+      "实际控制人认定(核心环节)": {"tools": ["query_equity_graph", "query_business_info"], "references": ["equity-penetration-guide.md#二", "equity-penetration-guide.md#三"], "field_groups": ["identity", "ownership", "changes"]},
+      "关联方全面识别": {"tools": ["query_equity_graph", "query_business_info"], "references": ["equity-penetration-guide.md#二", "equity-penetration-guide.md#六"], "field_groups": ["identity", "ownership"]},
+      "关联交易深度分析": {"tools": ["query_equity_graph", "query_business_info"], "references": ["equity-penetration-guide.md#六"], "field_groups": ["identity", "ownership", "risk"]},
+      "同业竞争分析": {"tools": ["query_business_info", "query_equity_graph"], "references": ["equity-penetration-guide.md#六"], "field_groups": ["identity", "ownership"]},
+      "红线核查与综合风险评估": {"tools": ["query_equity_graph", "query_business_info"], "references": ["equity-penetration-guide.md#四", "equity-penetration-guide.md#五", "equity-penetration-guide.md#六"], "field_groups": ["identity", "ownership", "changes", "risk"]},
+      "报告输出": {"tools": ["query_equity_graph", "query_business_info"], "references": ["equity-penetration-guide.md#六"], "field_groups": ["identity", "ownership", "risk"]}
+    },
+    "financial-report-analysis": {
+      "数据确认与验证": {"tools": ["get_data_quality_summary", "query_financial_data"], "references": [], "budget_chars": 42000},
+      "数据收集与质量评估": {"tools": ["get_data_quality_summary", "query_financial_data"], "references": ["financial-indicators-calculation.md#七"], "budget_chars": 42000},
+      "盈利能力深度分析": {"tools": ["query_financial_data", "calculate_financial_indicators", "get_data_quality_summary"], "references": ["financial-indicators-calculation.md#一", "financial-indicators-calculation.md#二", "financial-indicators-calculation.md#七"], "budget_chars": 42000},
+      "资产负债表深度分析": {"tools": ["query_financial_data", "calculate_financial_indicators", "get_data_quality_summary"], "references": ["financial-indicators-calculation.md#三", "financial-indicators-calculation.md#四", "financial-indicators-calculation.md#六"], "budget_chars": 42000},
+      "现金流深度分析": {"tools": ["query_financial_data", "calculate_financial_indicators", "get_data_quality_summary"], "references": ["cashflow-pattern-guide.md", "financial-indicators-calculation.md#二", "financial-indicators-calculation.md#六"], "budget_chars": 42000},
+      "杜邦分析与驱动力拆解": {"tools": ["calculate_financial_indicators", "query_financial_data", "get_data_quality_summary"], "references": ["financial-indicators-calculation.md#五"], "budget_chars": 42000},
+      "财务预警与粉饰识别": {"tools": ["query_financial_data", "calculate_financial_indicators", "get_data_quality_summary"], "references": ["fraud-detection-guide.md"], "budget_chars": 42000},
+      "估值参考(如需要)": {"tools": ["calculate_financial_indicators", "query_financial_data", "get_data_quality_summary"], "references": ["financial-indicators-calculation.md#一", "financial-indicators-calculation.md#五"], "budget_chars": 42000},
+      "三表勾稽关系验证": {"tools": ["query_financial_data", "get_data_quality_summary", "calculate_financial_indicators"], "references": ["cashflow-pattern-guide.md", "financial-indicators-calculation.md#七"], "budget_chars": 42000},
+      "生成财务分析报告": {"tools": ["calculate_financial_indicators", "query_financial_data", "get_data_quality_summary"], "references": [], "budget_chars": 42000}
+    },
+    "credit-related-party-detection": {
+      "关联方识别": {"tools": ["get_customer_basic_info", "get_equity_penetration", "get_related_party_list", "get_data_source_status"], "references": ["related-party-identification-standards.md"]},
+      "关联交易异常特征识别": {"tools": ["get_transaction_flows", "get_related_party_list", "get_equity_penetration", "get_data_source_status"], "references": ["transaction-verification-guide.md"]},
+      "关联风险评估": {"tools": ["get_related_party_list", "get_equity_penetration", "get_transaction_flows", "get_customer_basic_info", "get_data_source_status"], "references": ["related-party-identification-standards.md", "transaction-verification-guide.md"]},
+      "报告输出与处置建议": {"tools": ["get_related_party_list", "get_transaction_flows", "get_equity_penetration", "get_data_source_status"], "references": []}
+    },
+    "credit-risk-extraction": {
+      "数据确认（先读后写）": {"tools": ["query_business_info"], "references": ["data-sources-priority.md"], "field_groups": ["identity"]},
+      "信息提取与风险点计数": {"tools": ["query_business_info"], "references": ["scenario-rules.md"], "field_groups": ["identity", "risk"]},
+      "行业分类精准定位": {"tools": ["query_business_info"], "references": ["tag-system.md"], "field_groups": ["identity"]},
+      "企业标签画像填充": {"tools": ["query_business_info"], "references": ["tag-system.md"], "field_groups": ["identity", "ownership", "risk"]},
+      "风险点结构化转化": {"tools": ["query_business_info"], "references": ["scenario-rules.md", "tag-system.md"], "field_groups": ["identity", "risk"]},
+      "完整性自查": {"tools": ["query_business_info"], "references": ["data-sources-priority.md", "scenario-rules.md"], "field_groups": ["identity", "risk"]},
+      "格式整合输出": {"tools": ["query_business_info"], "references": ["tag-system.md"], "field_groups": ["identity"]}
+    },
+    "enterprise-risk-warning": {
+      "企业信息识别与定位": {"tools": ["query_business_info"], "references": ["data-sources.md"], "field_groups": ["identity"]},
+      "多维度风险数据采集": {"tools": ["query_litigation", "query_business_info", "query_invoice_data", "query_fund_flow"], "references": ["data-sources.md"], "field_groups": ["changes", "risk", "flow_risk", "invoice_risk"]},
+      "事件分类与编码": {"tools": ["query_litigation", "query_business_info"], "references": ["risk-criteria.md"], "field_groups": ["risk", "changes"]},
+      "风险等级评估": {"tools": ["query_litigation", "query_financial_data", "query_internal_related_flags"], "references": ["risk-criteria.md"], "codes": ["SY02", "SY30", "ZCFZ38", "ZCFZ69", "XJ25"]},
+      "关联风险分析": {"tools": ["query_equity_graph", "query_internal_related_flags", "query_business_info"], "references": ["risk-criteria.md"], "field_groups": ["ownership"]},
+      "风险趋势研判": {"tools": ["query_litigation", "query_business_info", "query_fund_flow"], "references": ["risk-criteria.md"], "field_groups": ["changes", "risk", "flow_risk", "cases"]}
     }
   }
 }

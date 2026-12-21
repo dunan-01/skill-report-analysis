@@ -1,6 +1,17 @@
 package com.credit;
+import com.credit.job.Job;
+import com.credit.support.Support;
+import com.credit.support.AuditTrail;
+import com.credit.support.ModelRuntime;
+import com.credit.agent.Agents;
+import com.credit.agent.AgentScopeAgent;
+import com.credit.agent.Toolbox;
+import com.credit.agent.Checkpoint;
+import com.credit.agent.Skills;
+import com.credit.pipeline.Analysis;
+import com.credit.job.JobStore;
 
-import static com.credit.Support.*;
+import static com.credit.support.Support.*;
 import java.net.*;
 import java.net.http.*;
 import java.nio.file.*;
@@ -17,7 +28,7 @@ public class RecoveryTest {
     public static void main(String[] args) throws Exception {
         var req = new Request("DEMO001","断点验证企业","2025","贷前尽调","tester","agentscope",map());
         var root = Files.createTempDirectory("recovery-");
-        var first = new Main.Job(req,root);
+        var first = new Job(req,root);
         var box = new Toolbox(node("industry"),req);
         AgentScopeAgent.prepareRequiredData(box,first.trail);
         var cp = new Checkpoint(first.trail,box,Map.of(),Map.of());
@@ -49,7 +60,7 @@ public class RecoveryTest {
         first.artifacts=Analysis.partial(first.trail,first.started);
         first.status=first.trail.outcome;
         new JobStore(root).save(first);
-        var app = new Main(root,Map.of());
+        var app = new Main(root,Map.of("JOB_CONCURRENCY","1"));
         var server=CreditIntegrationTest.server(app);
         String base="http://127.0.0.1:"+server.getAddress().getPort();
         var gate=new CountDownLatch(1);
@@ -60,7 +71,7 @@ public class RecoveryTest {
             check("partial".equals(snapshot.get("status")) && !snapshot.containsKey("reports")
                     && obj(snapshot.get("drafts")).size()==1,"partial persisted without formal delivery");
             check(CreditIntegrationTest.get(base,"/api/jobs/"+first.id+"/reports/industry").body().contains("仅供人工复核"),"draft labeled");
-            check(action(url+"/resume",map("agent","financial","step","skill_step:1")).statusCode()==400,"shared session");
+            check(action(url+"/resume",map("agent","financial","step","skill_step:1")).statusCode()==400,"prefetch recovery remains report-level");
             var job=action(url+"/resume",map("agent","industry","step",steps.get(1).id()));
             String id=str(obj(parse(job.body())).get("id"));
             check(job.statusCode()==202 && !id.equals(first.id) && first.id.equals(app.jobs.get(id).parentId),"child job");

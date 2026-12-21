@@ -272,9 +272,10 @@ button:focus-visible, .skill-report:focus-visible { outline:2px solid #36856a; o
   .investigation-meta dt { margin-bottom:2px; font-size:11px; }
   .investigation-meta dd { font-size:13px; }
   .investigation-layout .report > article { padding:14px 24px 0; }
-  .skill-tabs { display:flex; flex-wrap:wrap; gap:6px; padding-bottom:12px; margin-bottom:18px; }
-  .skill-tabs button { flex:0 1 auto; min-height:32px; max-width:100%; padding:5px 10px; gap:6px; font-size:13px; line-height:1.5; border-radius:5px; }
-  .tab-number { font-size:10px; }
+  .skill-tabs { display:flex; flex-wrap:nowrap; gap:4px; padding-bottom:8px; margin-bottom:12px; overflow-x:auto; scrollbar-width:none; }
+  .skill-tabs::-webkit-scrollbar { height:0; }
+  .skill-tabs button { flex:0 0 auto; min-height:28px; max-width:100%; padding:4px 7px; gap:4px; font-size:11.5px; line-height:1.4; white-space:nowrap; border-radius:5px; }
+  .tab-number { font-size:9.5px; }
   .tab-arrow { display:none; }
 }
 @media screen and (max-width:640px) {
@@ -324,4 +325,44 @@ button:focus-visible, .skill-report:focus-visible { outline:2px solid #36856a; o
 @media screen and (max-width:640px) {
   .prose h2 { font-size:15px; }
   .prose table { font-size:10.5px; }
+}
+
+/* 嵌入工作台“报告产出”iframe 时：整页贴合视口不滚动，标签单行固定在上，
+   当前报告撑满剩余高度——普通报告在正文区内部滚动，尽调主引擎编辑器撑满高度、
+   中间正文列独立滚动、右侧建议栏完整展示。仅嵌入模式（html.embedded）且桌面宽度生效。 */
+@media screen and (min-width:901px) {
+  html.embedded, html.embedded body { height:100%; overflow:hidden; }
+  html.embedded body { margin:0; }
+  html.embedded .investigation-layout { height:100%; max-width:none; margin:0; padding:0; gap:0; }
+  html.embedded .report { height:100%; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; background:transparent; overflow:hidden; }
+  html.embedded .report > article { height:100%; display:flex; flex-direction:column; padding:8px 16px 10px; overflow:hidden; }
+  /* 工作台外层已有技能标签；iframe 内不再重复显示，避免两行入口。独立打开报告页仍保留原标签。 */
+  html.embedded .skill-tabs { display:none!important; }
+  html.embedded .skill-report { flex:1 1 auto; min-height:0; }
+  html.embedded .skill-report:not([hidden]) { overflow:auto; }
+  html.embedded .skill-report[hidden] { display:none!important; }
+  html.embedded .skill-report:has(> div > template) { display:flex; flex-direction:column; overflow:hidden; }
+  html.embedded .skill-report:has(> div > template) > div:has(> template) { flex:1 1 auto; min-height:0; margin:0; }
+  html.embedded .skill-report > .original-due-report,
+  html.embedded .report-footer { display:none; }
+}
+
+/* 单份报告的目录与正文各占一列，嵌入时正文独立滚动。 */
+@media screen and (min-width:901px) {
+  html.embedded .report-layout:not(.investigation-layout) {
+    height:100dvh; margin:0 auto; padding:12px 24px;
+    grid-template-columns:206px minmax(0,1fr); align-items:stretch;
+  }
+  html.embedded .report-layout.without-toc:not(.investigation-layout) {
+    grid-template-columns:minmax(0,1fr);
+  }
+  html.embedded .report-layout:not(.investigation-layout) > .sidebar {
+    position:static; min-height:0; max-height:100%; overflow:auto;
+  }
+  html.embedded .report-layout:not(.investigation-layout) > .report {
+    min-height:0; overflow:auto; padding:22px 32px; background:var(--paper);
+  }
+  html.embedded .report-layout:not(.investigation-layout) > .report > article {
+    display:block; height:auto; padding:0; overflow:visible;
+  }
 }

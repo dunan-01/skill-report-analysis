@@ -1,5 +1,7 @@
 package com.credit;
-import static com.credit.Support.*;
+import com.credit.support.Support;
+import com.credit.report.RedlineReview;
+import static com.credit.support.Support.*;
 import java.util.*;
 
 public class RedlineReviewTest {

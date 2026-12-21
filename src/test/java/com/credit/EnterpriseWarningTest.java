@@ -1,5 +1,15 @@
 package com.credit;
-import static com.credit.Support.*;
+import com.credit.job.Job;
+import com.credit.support.Support;
+import com.credit.support.AuditTrail;
+import com.credit.data.DataProvider;
+import com.credit.agent.AgentScopeAgent;
+import com.credit.agent.Toolbox;
+import com.credit.agent.Skills;
+import com.credit.pipeline.Analysis;
+import com.credit.report.Reports;
+import com.credit.job.JobStore;
+import static com.credit.support.Support.*;
 import java.nio.file.*;
 import java.util.*;
 
@@ -21,15 +31,18 @@ public class EnterpriseWarningTest {
                 && template.contains("### [舆情风险]") && template.contains("## 数据来源")
                 && template.contains("## 免责声明") && !template.contains("# 企业风险预警清单"),"full detailed version selected exclusively");
         check(Skills.steps(node("enterprise_warning")).size()==6,"six original phases parsed");
-        check(node("enterprise_warning").upstream().equals(List.of("related_party","risk_extraction","verification","risk_evidence")),"warning waits for all branches through dependencies");
-        var offline=new Request(r.companyId(),r.companyName(),r.period(),r.scenario(),r.operator(),"offline",map());
-        var job=new Main.Job(offline,root);job.artifacts=Analysis.run(offline,job.trail,Map.of());job.status="succeeded";
+        check(node("enterprise_warning").upstream().equals(List.of("related_party","risk_extraction","verification","risk_evidence","due_diligence")),"warning waits for all branches through dependencies");
+        var job=new Job(r,root);
+        try (var model=new ModelStub(r)) {
+            job.artifacts=Analysis.run(r,job.trail,model.env());
+        }
+        job.status="succeeded";
         check(Files.readString(job.artifacts.get("html")).contains("企业风险预警分析"),"new report tab rendered");
         check(job.artifacts.containsKey("enterprise_warning"),"new markdown artifact generated");
         var old=new LinkedHashMap<>(job.artifacts);old.remove("enterprise_warning");
         var oldBodies=new LinkedHashMap<String,String>();
         for(var n:NODES)if(old.containsKey(n.key()))oldBodies.put(n.key(),Files.readString(old.get(n.key())));
-        String oldHtml=Reports.render(oldBodies,offline);write(old.get("html"),oldHtml);job.artifacts=old;
+        String oldHtml=Reports.render(oldBodies,r);write(old.get("html"),oldHtml);job.artifacts=old;
         var store=new JobStore(root);store.save(job);
         check(store.load().get(0).status.equals("succeeded"),"old eight-skill job remains succeeded on restart");
         var app=new Main(root,Map.of());

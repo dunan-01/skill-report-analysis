@@ -1,5 +1,8 @@
 package com.credit;
-import static com.credit.Support.*;
+import com.credit.job.Job;
+import com.credit.support.Support;
+import com.credit.library.LibraryStore;
+import static com.credit.support.Support.*;
 import java.nio.file.*;
 import java.util.*;
 
@@ -27,7 +30,7 @@ public class LibraryStoreTest {
         check(arr(store.snapshot().get("projects")).isEmpty(), "pending fields are not shown before success");
 
         // 构造已成功的任务（服务端权威元数据）。
-        var jobA = new Main.Job(idA, request, root.resolve("tasks"), Support.now(), "");
+        var jobA = new Job(idA, request, root.resolve("tasks"), Support.now(), "");
         jobA.status = "succeeded"; jobA.finished = "2026-12-17T10:01:00+08:00";
         jobA.artifacts = Map.of("html", root.resolve("a.html"), "industry", root.resolve("a-industry.md"), "financial", root.resolve("a-financial.md"));
         store.archiveJob(jobA);
@@ -48,7 +51,7 @@ public class LibraryStoreTest {
         check(("/workbench/" + idA).equals(run.get("workbenchUrl")), "workbench link points to original job");
 
         // 同客户同产品再次产出：归入同一项目并增加一次运行。
-        var jobB = new Main.Job(idB, request, root.resolve("tasks"), Support.now(), "");
+        var jobB = new Job(idB, request, root.resolve("tasks"), Support.now(), "");
         jobB.status = "succeeded"; jobB.finished = "2026-12-17T11:01:00+08:00";
         jobB.artifacts = Map.of("html", root.resolve("b.html"), "industry", root.resolve("b-industry.md"));
         store.recordFields(idB, LibraryStore.parseFields(map("product", "车翼通")));
@@ -59,7 +62,7 @@ public class LibraryStoreTest {
         check(((Number) merged.get("total_runs")).intValue() == 2, "total runs aggregated");
 
         // 不同产品：独立项目。
-        var jobC = new Main.Job(idC, request, root.resolve("tasks"), Support.now(), "");
+        var jobC = new Job(idC, request, root.resolve("tasks"), Support.now(), "");
         jobC.status = "succeeded"; jobC.finished = "2026-12-17T12:01:00+08:00";
         jobC.artifacts = Map.of("html", root.resolve("c.html"), "industry", root.resolve("c-industry.md"));
         store.recordFields(idC, LibraryStore.parseFields(map("product", "其他产品")));
@@ -72,7 +75,7 @@ public class LibraryStoreTest {
         check(((Number) reloaded.snapshot().get("total_reports")).intValue() == 4, "report totals survive restart");
 
         // 未成功或无效编号不产生归档。
-        var failed = new Main.Job("d".repeat(32), request, root.resolve("tasks"), Support.now(), "");
+        var failed = new Job("d".repeat(32), request, root.resolve("tasks"), Support.now(), "");
         failed.status = "failed";
         store.archiveJob(failed);
         boolean rejectedId = false;

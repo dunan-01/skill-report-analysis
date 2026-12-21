@@ -2,8 +2,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname,'../../main/resources/web/app.js'),'utf8');
-const helpers = source.split('// BEGIN_PROGRESS_MODEL')[1].split('// END_PROGRESS_MODEL')[0];
+const modules = require('./load-modules');
+const source = modules.load();
+const helpers = modules.progressModel();
 const context = {stateNames:{succeeded:'已完成'}};
 vm.createContext(context);
 vm.runInContext(helpers+'\nglobalThis.progress = LiveProgress;', context);
@@ -25,6 +26,13 @@ apply('skill_step:1','succeeded',33);apply('report','succeeded',37);apply('valid
 apply('tool:query_skill_data','failed',43);
 assert.equal(p.ordered(agent)[2][0],'tool:query_skill_data','late updates never move the original query behind validation');
 assert.equal(p.ordered(agent)[2][1].status,'failed','ordering cannot turn failure into success');
+const failedTool = p.merge({steps:new Map()}, {step:'tool:query_skill_data',status:'failed',id:50,time:'2026-12-06T10:00:00+08:00'});
+const recoveredTool = p.merge({steps:new Map([['tool:query_skill_data',failedTool]])}, {step:'tool:query_skill_data',status:'succeeded',id:51,time:'2026-12-06T10:00:05+08:00'});
+assert.equal(recoveredTool.failed_attempts,1,'a failed tool attempt remains visible after the model retries successfully');
+const rejectedTool = p.merge({steps:new Map()}, {...failedTool,failure_category:'parameter_validation'});
+const afterCorrection = p.merge({steps:new Map([[rejectedTool.step,rejectedTool]])}, {step:rejectedTool.step,status:'succeeded'});
+assert.equal(afterCorrection.parameter_rejections,1);
+assert.equal(afterCorrection.failed_attempts,0,'validation does not count as an interface failure');
 agent.plan=plan.filter(([key])=>!key.startsWith('tool:'));
 assert.equal(p.ordered(agent)[2][0],'tool:query_skill_data','real tools remain visible when an older plan omitted them');
 agent.status='failed';agent.message='调查失败';assert.equal(p.current(agent),'调查失败');
@@ -226,11 +234,48 @@ assert.equal(dom.getElementById('gate-count').textContent,'等待全部智能体
 vm.runInContext("applyEvent({id:24,agent:'industry',step:'agent',status:'succeeded'})",page);
 assert.equal(dom.getElementById('gate-count').textContent,'2 / 10');
 assert.ok(allText(timeline.children[0]).includes('核对来源'));
-assert.ok(allText(timeline.children[1]).includes('降级'));
+assert.ok(allText(timeline.children[1]).includes('资料不足'));
 assert.ok(allText(timeline.children[9]).includes('授信额度测算与调查结论'));
 assert.ok(allText(operations.children[0]).includes('尽调主引擎'));
 dom.getElementById('agent-list').children[1].onclick();
 assert.equal(dom.getElementById('agent-detail-title').textContent,'尽调主引擎');
 assert.ok(allText(dom.getElementById('agent-steps')).includes('材料不足'));
 assert.equal(vm.runInContext('agentStatus({status:"succeeded", duration:125})',page),'已完成 · 2分5秒');
+page.reviewEvents=[
+  auditEvent(25,'due_diligence','skill_step:3','limited',{action:'公司治理',summary_origin:'system_limited',validation_level:'report_limited',summary:'系统降级',blocking_errors:['内部错误'],missing_sources:['校验未通过']}),
+  auditEvent(26,'due_diligence','agent','limited',{action:'受限稿已交接，须人工复核'})
+];
+vm.runInContext("for(const e of reviewEvents) applyEvent({...e,...e.audit,message:e.audit.action})",page);
+for (const section of ['agent-list','agent-steps','agent-summary','workflow-gates','execution-log']) {
+  assert.doesNotMatch(allText(dom.getElementById(section)),/受限稿|报告受限|系统降级|内部错误|校验未通过|待复核/);
+}
+assert.equal(page.reviewEvents[1].audit.action,'受限稿已交接，须人工复核');
+assert.equal(vm.runInContext('agentStatus({status:"limited",reused:true})',page),'已沿用');
+assert.equal(vm.runInContext('agentStatus({status:"limited", duration:125})',page),'已完成 · 2分5秒','completed delivery label');
+assert.equal(vm.runInContext('agentStatus({status:"succeeded",steps:new Map([["s",{validation_level:"step_limited"}]]),duration:125})',page),'已完成 · 2分5秒');
 console.log('PASS compact pipeline, ten gates, global milestones and unchanged center details');
+
+// Exercise the real workflow with the main engine declared before two of its dependencies.
+{
+  const nodes = JSON.parse(fs.readFileSync(path.join(__dirname,'../../../config/workflow.json'),'utf8')).nodes.filter(n=>n.enabled!==false);
+  const roots = ['industry','risk_evidence','verification','equity','financial'];
+  const order = [...roots,'due_diligence','related_party','risk_extraction','enterprise_warning'];
+  const labels = keys => keys.map(key=>nodes.find(n=>n.key===key).label);
+  const cards = ()=>dom.getElementById('agent-list').children;
+  const displayed = ()=>cards().map(card=>card.title);
+  const originalOrder = nodes.map(n=>n.key);
+  page.pipelineJob={nodes,mode:'agentscope',status:'running'};
+  vm.runInContext('agents.clear(); eventCursor=0; configureWorkflow(pipelineJob)',page);
+  assert.deepEqual(displayed(), labels(order));
+  cards()[5].onclick();
+  for(const [index,key] of [...roots,'risk_extraction'].entries()){
+    page.ev={id:index+1,agent:key,step:'agent',status:'running',time:new Date().toISOString()};
+    vm.runInContext('applyEvent(ev)',page);
+  }
+  vm.runInContext('configureWorkflow(pipelineJob)',page);
+  assert.deepEqual(displayed(),labels([...roots,'risk_extraction','due_diligence','related_party','enterprise_warning']));
+  assert.equal(cards()[6]['aria-pressed'],'true');
+  assert.equal(dom.getElementById('agent-detail-title').textContent,'尽调主引擎');
+  assert.deepEqual(page.pipelineJob.nodes.map(n=>n.key),originalOrder);
+  console.log('PASS dependency layers, ready agents before waiting, selected details survive refresh');
+}

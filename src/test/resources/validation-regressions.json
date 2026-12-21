@@ -1,0 +1,107 @@
+{
+  "description": "2026-12 真实调查中 17 条 validation.json 失败样例；ValidationRegressionTest 逐条固化，防止规则被悄悄放宽。",
+  "samples": [
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "due_diligence",
+      "step": "skill_step_2",
+      "error": "status 仅允许 completed、insufficient_data、not_applicable、not_executed"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "due_diligence",
+      "step": "skill_step_3",
+      "error": "query_business_info/all_sh_names 与本次接口标量值不一致，请按原值校验"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "due_diligence",
+      "step": "skill_step_4",
+      "error": "query_equity_graph/rel_ent_names 与本次接口标量值不一致，请按原值校验"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "due_diligence",
+      "step": "skill_step_9",
+      "error": "query_business_info/ZCFZ01 实际状态为 missing，请核对证据"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "enterprise_warning",
+      "step": "skill_step_3",
+      "error": "query_internal_related_flags/enterprise_in_internal_related_list 实际状态为 missing，请核对证据"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "enterprise_warning",
+      "step": "skill_step_5",
+      "error": "query_equity_graph/shareHoldLt20List 与本次接口标量值不一致，请按原值校验"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "equity",
+      "step": "skill_step_1",
+      "error": "query_business_info/all_sh_names 与本次接口标量值不一致，请按原值校验"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "equity",
+      "step": "skill_step_2",
+      "error": "query_business_info/all_sh_names 与本次接口标量值不一致，请按原值校验"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "equity",
+      "step": "skill_step_4",
+      "error": "query_equity_graph/weighted_shareholders 实际状态为 missing，请核对证据"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "equity",
+      "step": "skill_step_6",
+      "error": "query_business_info/inv_org_names 实际状态为 empty，请核对证据"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "equity",
+      "step": "skill_step_7",
+      "error": "query_business_info/all_sh_names 与本次接口标量值不一致，请按原值校验"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "equity",
+      "step": "skill_step_8",
+      "error": "query_business_info/ctrl_sh_ent_name 实际状态为 null，请核对证据"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "equity",
+      "step": "skill_step_9",
+      "error": "query_equity_graph/nodes 实际状态为 missing，请核对证据"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "financial",
+      "step": "skill_step_0",
+      "error": "business_facts仅接受非财报工具的原始字段，tool/field/value须为字符串，field只能使用接口字段代码，value最多200字。财务金额请用financial_facts，财务指标引用query_financial_data即可"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "risk_extraction",
+      "step": "skill_step_6",
+      "error": "query_business_info/all_sh_names 与本次接口标量值不一致，请按原值校验"
+    },
+    {
+      "run": "da9c67cc0ba442908e92b9919a714c3e",
+      "agent": "verification",
+      "step": "skill_step_0",
+      "error": "query_business_info/customer_info 实际状态为 missing，请核对证据"
+    },
+    {
+      "run": "db5497e49aa9438ba33f4858b8eaf783",
+      "agent": "industry",
+      "step": "skill_step_8",
+      "error": "2022/DSCR 金额与可用年度科目不一致，请重新查证或移除该结论"
+    }
+  ]
+}

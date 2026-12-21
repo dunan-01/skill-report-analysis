@@ -23,6 +23,8 @@ main { max-width:1840px; padding:0 28px 20px; margin:auto; }
 .workflow-phase > span { display:flex; align-items:center; gap:9px; padding:8px 14px; border:1px solid transparent; border-radius:24px; white-space:nowrap; }
 .workflow-phase b { display:grid; place-items:center; width:22px; height:22px; border:1px solid #ced6e4; border-radius:50%; font-size:12px; font-weight:500; }
 .workflow-phase > span.active { color:var(--ink); border-color:#a9b8ff; background:#edf0ff; }
+#phase-report { cursor:pointer; }
+#phase-report:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .workflow-phase > span.active b { border-color:var(--accent); background:var(--accent); color:#fff; }
 .workflow-phase:has(#phase-execution.active) #phase-input b,.workflow-phase:has(#phase-report.active) #phase-input b,.workflow-phase:has(#phase-report.active) #phase-execution b { color:var(--green); border-color:#8ccdb9; background:#effaf6; }
 .library-entry { display:flex; align-items:center; gap:9px; padding:8px 14px; border:1px solid var(--blue-line); border-radius:24px; background:var(--blue-bg); color:var(--blue-ink); font-size:13px; font-weight:600; white-space:nowrap; cursor:pointer; }
@@ -56,11 +58,6 @@ form>small { display:block; margin-top:6px; }
 .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
 fieldset { border:0; margin:22px 0; padding:0; }
 legend { font-size:13px; font-weight:500; margin-bottom:8px; }
-.choice { display:flex; align-items:center; gap:10px; margin:8px 0; padding:11px 12px; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
-.choice:has(input:checked) { border-color:#aebcff; background:#f6f8ff; }
-.choice input { accent-color:var(--accent); margin:0; }
-.choice strong { display:block; font-size:13px; font-weight:500; }
-.choice small { display:block; margin-top:2px; }
 .primary { display:flex; align-items:center; justify-content:space-between; width:100%; border:1px solid var(--accent); border-radius:8px; background:var(--accent); color:#fff; padding:12px 16px; font-size:14px; font-weight:600; }
 .primary:hover { background:#2845d1; }
 .primary:disabled { opacity:.55; cursor:wait; }
@@ -92,6 +89,8 @@ footer { display:flex; justify-content:space-between; gap:12px; padding:22px 0 0
 body.is-investigating .intro { display:none; }
 body.is-investigating .workspace { grid-template-columns:minmax(0,1fr); }
 body.is-investigating .form-panel { display:none; }
+/* 进入执行阶段后隐藏录入引导空状态；首页提交路径没有 task-workbench 类，必须靠这里覆盖。 */
+body.is-investigating #empty-state { display:none; }
 body.is-investigating .result-panel { padding:0; border:0; border-radius:0; box-shadow:none; background:transparent; }
 body.is-investigating .result-panel>.section-heading { display:none; }
 body.is-investigating #job-state { display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; padding:10px 14px; text-align:left; background:#fff; }
@@ -143,6 +142,7 @@ body.is-investigating:has(#phase-execution.active) .app-header { margin-bottom:1
 .step-summary { padding:9px 11px; margin:9px 0 6px; border-left:2px solid #dce5f5; border-radius:0 5px 5px 0; background:#f8faff; color:#5b7090; font-size:12px; line-height:1.85; }
 .agent-steps .data-prerequisite-warning { padding:12px 14px; margin-bottom:14px; border:1px solid #efd0ca; border-radius:7px; background:#fff7f5; color:#bd5046; font-size:12px; }
 .agent-steps .data-prerequisite-warning:before,.agent-steps .data-prerequisite-warning:after { display:none; }
+.agent-steps .step-retry-note { color:#b26a24; }
 /* The due diligence timeline and audit feed scroll independently. */
 .authorization { flex:none; display:flex; align-items:center; gap:9px; margin:10px 10px 0; padding:9px 10px; border:1px solid #bde5d7; border-radius:9px; background:#f6fbf9; color:#52698b; font-size:13px; }
 .authorization small { display:block; color:#657b98; font-size:11px; }
@@ -272,17 +272,28 @@ body:has(#phase-review.active) .app-header { min-height:64px; margin-bottom:12px
 body.task-workbench .intro,body.task-workbench .form-panel,body.task-workbench #empty-state{display:none}
 body.task-workbench .workspace{grid-template-columns:minmax(0,1fr)}
 /* Report stage begins with the report itself; all actions follow it. */
+body.is-report-stage .workspace{grid-template-columns:minmax(0,1fr)}
+body.is-report-stage .result-panel{min-width:0}
 body.is-report-stage #job-state{display:none!important}
 body.is-report-stage .app-header{margin-bottom:12px}
 body.is-report-stage #report-stage-back{margin:12px 0 6px;padding:10px 0 0}
 body.is-report-stage .report-actions{margin:6px 0;gap:10px 16px}
+/* 报告标签按可用宽度换行，未生成状态独占正文区域。 */
+.report-tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.report-tabs[hidden],.report-empty[hidden]{display:none}
+.report-tab{display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border:1px solid #d3dcec;border-radius:14px;background:#fff;color:#3f5d9e;font-size:11.5px;line-height:1.2;white-space:nowrap}
+button.report-tab{cursor:pointer}
+button.report-tab:hover{border-color:#9db3f2;background:#f3f6ff}
+.report-tab.active{border-color:var(--accent);background:#edf0ff;color:var(--ink)}
+.report-tab.pending{color:#9aa4b6;background:#f6f8fb;border-style:dashed;cursor:default}
+.report-empty{margin:8px 0;color:var(--muted);font-size:12px}
 /* 任务元数据和历史事件就绪之前，不展示虚假的默认节点或零进度。 */
 .investigation-loading{min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:36px 20px}
 .investigation-loading[hidden]{display:none}
 .investigation-loading h3{margin:0;font-size:18px;color:var(--ink)}
 .investigation-loading p{margin:0;color:var(--muted);font-size:14px}
 .loading-spinner{width:26px;height:26px;border:3px solid #e1e6fa;border-top-color:var(--accent);border-radius:50%;animation:investigation-loading-spin .9s linear infinite}
-body[data-loading-investigation=true] .form-panel,body[data-loading-investigation=true] .intro,body[data-loading-investigation=true] .result-panel>.section-heading,body[data-loading-investigation=true] #empty-state,body[data-loading-investigation=true] #job-state,body[data-loading-investigation=true] #live-workspace,body[data-loading-investigation=true] #execution-complete-actions,body[data-loading-investigation=true] #redline-review,body[data-loading-investigation=true] #report-stage-back,body[data-loading-investigation=true] #report-actions,body[data-loading-investigation=true] #all-downloads,body[data-loading-investigation=true] #report-preview{display:none!important}
+body[data-loading-investigation=true] .form-panel,body[data-loading-investigation=true] .intro,body[data-loading-investigation=true] .result-panel>.section-heading,body[data-loading-investigation=true] #empty-state,body[data-loading-investigation=true] #job-state,body[data-loading-investigation=true] #live-workspace,body[data-loading-investigation=true] #execution-complete-actions,body[data-loading-investigation=true] #redline-review,body[data-loading-investigation=true] #report-stage-back,body[data-loading-investigation=true] #report-tabs,body[data-loading-investigation=true] #report-empty,body[data-loading-investigation=true] #report-actions,body[data-loading-investigation=true] #all-downloads,body[data-loading-investigation=true] #report-preview{display:none!important}
 body[data-loading-investigation=true] .workspace{grid-template-columns:minmax(0,1fr)}
 body[data-loading-investigation=true] #investigation-loading{display:flex!important}
 @keyframes investigation-loading-spin{to{transform:rotate(360deg)}}
@@ -433,3 +444,53 @@ small { font-size:10.5px; line-height:1.6; }
 /* --- 全局问答按钮 --- */
 .qa-launcher { min-height:38px; padding:8px 15px; font-size:13px; }
 .qa-launcher span { width:8px; height:8px; }
+
+/* --- 智能体重新调查入口：调查完成后每个智能体可单独重新调查 --- */
+.agent-row { display:flex; align-items:center; gap:4px; margin:0 0 2px; }
+.agent-row .agent-card { flex:1 1 auto; min-width:0; margin:0; }
+.rerun-agent { flex:0 0 auto; height:22px; padding:0 5px; border:1px solid #d3dcec; border-radius:4px; background:#fff; color:#3f5d9e; font-size:10px; line-height:1; white-space:nowrap; cursor:pointer; }
+.rerun-agent:hover { border-color:#9db3f2; background:#f3f6ff; }
+.rerun-agent:disabled { opacity:.55; cursor:default; }
+
+/* --- 报告产出阶段：整页贴合视口、不出现外层滚动条；操作条压缩为顶部一行，
+       报告 iframe 撑满剩余高度（iframe 内中间正文列独立滚动、右侧建议栏完整展示） --- */
+@media (min-width:940px) {
+  body.is-report-stage { height:100dvh; overflow:hidden; }
+  body.is-report-stage main { max-width:none; height:100dvh; margin:0; padding:0 18px 8px; display:flex; flex-direction:column; }
+  body.is-report-stage .app-header { flex:none; margin:0 -18px 6px; padding:7px 18px; min-height:52px; }
+  body.is-report-stage .workspace { flex:1 1 auto; min-height:0; display:flex; align-items:stretch; }
+  body.is-report-stage .result-panel { flex:1 1 auto; min-height:0; width:100%; display:grid; grid-template-columns:auto minmax(0,auto) minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr); min-width:0; align-items:center; gap:4px 12px; }
+  body.is-report-stage #report-stage-back { grid-column:1; grid-row:1; margin:0; padding:0; border:0; display:flex; gap:8px; }
+  body.is-report-stage #report-stage-back .secondary { min-height:30px; padding:5px 10px; font-size:11.5px; }
+  body.is-report-stage #report-tabs { grid-column:1 / -1; grid-row:2; margin:0; min-width:0; max-width:100%; flex-wrap:wrap; gap:6px; max-height:25dvh; overflow:auto; }
+  body.is-report-stage #report-tabs .report-tab { flex:0 0 auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:left; }
+  body.is-report-stage #report-empty { grid-column:1 / -1; grid-row:3; margin:0; align-self:stretch; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; border:1px dashed var(--line); border-radius:8px; background:#fff; }
+  body.is-report-stage #report-actions { grid-column:2; grid-row:1; margin:0; flex-wrap:nowrap; gap:10px; }
+  body.is-report-stage #report-actions .secondary { padding:5px 10px; font-size:11.5px; }
+  body.is-report-stage #all-downloads { grid-column:3; grid-row:1; margin:0; flex-wrap:nowrap; justify-content:flex-end; gap:4px 10px; overflow-x:auto; white-space:nowrap; scrollbar-width:none; }
+  body.is-report-stage #all-downloads::-webkit-scrollbar { height:0; }
+  body.is-report-stage #report-preview { grid-column:1 / -1; grid-row:3; align-self:stretch; width:100%; height:100%; min-height:0; border:0; border-radius:8px; background:#fff; }
+  body.is-report-stage footer { display:none; }
+  body.is-report-stage .qa-launcher { left:24px; right:auto; }
+}
+@media (max-width:939px) {
+  body.is-report-stage .app-header { margin-inline:0; }
+  body.is-report-stage .report-tab { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+}
+/* --- 首页调查录入阶段：整页贴合视口、不出现外层滚动条；表单与结果区各自在面板内部滚动，
+       “开始调查”按钮随表单滚动即可到达。仅作用于尚未开始调查的录入页，不影响流水线/复核/报告阶段。 --- */
+@media (min-width:940px) {
+  body:has(#phase-input.active):not(.is-investigating):not(.is-report-stage):not(.is-library-view) { height:100dvh; overflow:hidden; }
+  body:has(#phase-input.active):not(.is-investigating):not(.is-report-stage):not(.is-library-view) main { max-width:none; height:100dvh; margin:0; padding:0 28px 8px; display:flex; flex-direction:column; }
+  body:has(#phase-input.active):not(.is-investigating):not(.is-report-stage):not(.is-library-view) .app-header { flex:none; margin:0 -28px 6px; }
+  body:has(#phase-input.active):not(.is-investigating):not(.is-report-stage):not(.is-library-view) .intro { flex:none; padding:6px 0 8px; }
+  body:has(#phase-input.active):not(.is-investigating):not(.is-report-stage):not(.is-library-view) .intro h1 { margin:4px 0 2px; }
+  body:has(#phase-input.active):not(.is-investigating):not(.is-report-stage):not(.is-library-view) .workspace { flex:1 1 auto; min-height:0; align-items:stretch; }
+  body:has(#phase-input.active):not(.is-investigating):not(.is-report-stage):not(.is-library-view) .form-panel,
+  body:has(#phase-input.active):not(.is-investigating):not(.is-report-stage):not(.is-library-view) .result-panel { height:100%; min-height:0; overflow:auto; }
+  body:has(#phase-input.active):not(.is-investigating):not(.is-report-stage):not(.is-library-view) footer { display:none; }
+}
+
+.agent-card[data-state=limited], .agent-card[data-state=review] { border-color:#efc786; background:#fffaf0; }
+.agent-card[data-state=limited]:before, .agent-card[data-state=review]:before { background:#d97706; }
+.agent-card[data-state=limited]>span, .agent-card[data-state=review]>span { color:#984904; }

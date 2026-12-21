@@ -1,4 +1,5 @@
 package com.credit;
+import com.credit.library.QaMarkdown;
 
 public class QaMarkdownTest {
     static int checks;

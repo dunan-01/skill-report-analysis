@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "EvidenceGuard 校验规则",
+  "type": "object",
+  "required": ["version", "aliases", "patterns", "units"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "aliases": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "pattern": "^[A-Z0-9_]+$" }
+    },
+    "patterns": {
+      "type": "object",
+      "required": ["year", "absent", "date", "missing", "prefix", "money", "other", "field", "negation"],
+      "additionalProperties": false,
+      "properties": {
+        "year": { "type": "string", "minLength": 1 },
+        "absent": { "type": "string", "minLength": 1 },
+        "date": { "type": "string", "minLength": 1 },
+        "missing": { "type": "string", "minLength": 1 },
+        "prefix": { "type": "string", "minLength": 1 },
+        "money": { "type": "string", "minLength": 1 },
+        "other": { "type": "string", "minLength": 1 },
+        "field": { "type": "string", "minLength": 1 },
+        "negation": { "type": "string", "minLength": 1 }
+      }
+    },
+    "units": {
+      "type": "object",
+      "required": ["亿元", "万元", "元"],
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    }
+  }
+}
