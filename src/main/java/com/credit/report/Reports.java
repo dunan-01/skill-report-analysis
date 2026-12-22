@@ -437,6 +437,255 @@ public final class Reports {
         return text.stripTrailing()+"\n\n"+footer;
     }
 
+    // ===== 企业风险预警报告：把自拟章节/标题/表格拉回模板1详细版 =====
+    private static final List<String> WARNING_CHAPTERS=List.of(
+            "## 企业基本信息","## 风险预警汇总","## 风险事件明细","## 关联风险分析",
+            "## 风险趋势分析","## 数据缺口清单");
+
+    /** 取模板1详细版正文（去掉系统追加的来源与免责声明）。 */
+    public static String warningTemplate() {
+        return Skills.enterpriseWarningTemplate();
+    }
+
+    /**
+     * 企业预警报告格式兜底：只保留模板章节骨架，模板外二级章节降为三级并入风险趋势分析；
+     * 自拟的“已识别风险/潜在风险/资料缺口”标题归一为模板小节；事件标题补序号；表格表头对齐模板。
+     */
+    /** 只按二级标题切分，保留章节内全部三级/四级正文。 */
+    private static List<Section> chapterSections(String text) {
+        var pattern=Pattern.compile("(?m)^##\\s+(.+)$");
+        var m=pattern.matcher(text);
+        var starts=new ArrayList<Integer>();var titles=new ArrayList<String>();
+        while(m.find()){starts.add(m.start());titles.add("## "+m.group(1).strip());}
+        var out=new ArrayList<Section>();
+        for(int i=0;i<starts.size();i++){
+            int end=i+1<starts.size()?starts.get(i+1):text.length();
+            int lineEnd=text.indexOf('\n',starts.get(i));
+            out.add(new Section(titles.get(i),text.substring(lineEnd+1,end)));
+        }
+        return out;
+    }
+
+    public static String normalizeEnterpriseWarning(String text) {
+        String s=normalize(text);
+        var parsed=chapterSections(s);
+        if (parsed.isEmpty()) return s;
+
+        // 模板外二级章节并入“风险趋势分析”，内容不丢，只降级标题层级。
+        var chapters=new LinkedHashMap<String, StringBuilder>();
+        for (String c:WARNING_CHAPTERS) chapters.put(c,new StringBuilder());
+        var extra=new StringBuilder();
+        String title=s.lines().findFirst().orElse("# 企业风险预警报告").strip();
+        if (!title.startsWith("# ")) title="# 企业风险预警报告";
+        // 抬头区（首个二级章节之前）的正文。
+        var head=new StringBuilder();
+        int firstChapter=s.indexOf("\n## ");
+        if (firstChapter>0) head.append(s,0,firstChapter);
+        for (var sec:parsed) {
+            String t=sec.title().strip();
+            if (WARNING_CHAPTERS.contains(t)) {
+                chapters.get(t).append(sec.body().strip()).append("\n\n");
+            } else if (!t.startsWith("## 数据来源") && !t.startsWith("## 免责声明")
+                    && !t.startsWith("## 调查限制")) {
+                // 模板外二级章节降为三级并入趋势分析；其内部三级标题顺延为四级，保持层级清晰。
+                String bodyText=sec.body().strip().replaceAll("(?m)^###\\s","#### ");
+                extra.append("### ").append(t.replaceFirst("^##\\s*", "")).append("\n\n")
+                        .append(bodyText).append("\n\n");
+            }
+        }
+        if (!extra.toString().isBlank()) chapters.get("## 风险趋势分析").append(extra);
+
+        // 正文各章归一：自拟标题、事件序号、表格表头。
+        String basic=normalizeWarningBasic(chapters.get("## 企业基本信息").toString());
+        String summary=normalizeWarningTable(chapters.get("## 风险预警汇总").toString(),
+                List.of("等级","数量","主要风险类型"));
+        String events=normalizeWarningEvents(chapters.get("## 风险事件明细").toString());
+        String relation=normalizeWarningRelation(chapters.get("## 关联风险分析").toString());
+        String trend=normalizeWarningTrend(chapters.get("## 风险趋势分析").toString());
+        String gaps=normalizeWarningTable(chapters.get("## 数据缺口清单").toString(),
+                List.of("信息项","重要性","状态","获取方式"));
+
+        var out=new StringBuilder();
+        out.append(title).append('\n');
+        if (!head.toString().isBlank()) out.append(head.toString().replaceFirst("^#\\s+[^\\n]*\\n?", "").strip()).append("\n\n");
+        for (String c:WARNING_CHAPTERS) {
+            String body=switch(c){
+                case "## 企业基本信息" -> basic;
+                case "## 风险预警汇总" -> summary;
+                case "## 风险事件明细" -> events;
+                case "## 关联风险分析" -> relation;
+                case "## 风险趋势分析" -> trend;
+                case "## 数据缺口清单" -> gaps;
+                default -> "";
+            };
+            String clean=body.strip().replaceAll("(?m)^---\\s*$","").replaceAll("\n{3,}","\n\n").strip();
+            out.append(c).append("\n\n").append(clean).append("\n\n---\n\n");
+        }
+        return out.toString().replaceAll("(?:\\n---\\n\\s*){2,}","\n---\n\n")
+                .replaceAll("\n{3,}","\n\n").stripTrailing()+"\n";
+    }
+
+    /** 企业基本信息：模板是列表，把 |字段|内容| 表格还原成 - **字段**：内容。 */
+    private static String normalizeWarningBasic(String body) {
+        var lines=body.lines().toList();
+        var out=new ArrayList<String>();
+        for (String line:lines) {
+            if (line.strip().startsWith("|")) {
+                var cells=cells(line);
+                if (cells.size()==2 && !cells.get(0).matches("[:\\- ]+")
+                        && !cells.get(0).equals("字段") && !cells.get(0).equals("项目")) {
+                    out.add("- **"+stripMd(cells.get(0))+"**："+stripMd(cells.get(1)));
+                }
+                continue;
+            }
+            out.add(line);
+        }
+        return String.join("\n",out).strip();
+    }
+
+    /** 按模板表头重建表格：丢弃模型自拟表头与隔离占位，数据行按列对齐，缺列补“未提供”。 */
+    private static String normalizeWarningTable(String body,List<String> header) {
+        var dataRows=new ArrayList<List<String>>();
+        var notes=new ArrayList<String>();
+        for (String line:body.lines().toList()) {
+            String t=line.strip();
+            if (t.startsWith("|")) {
+                var cells=cells(line);
+                if (cells.stream().allMatch(c->c.matches("[:\\- ]*"))) continue; // 分隔行
+                if (isHeaderRow(cells,header)) continue;                          // 模型自拟表头
+                var row=new ArrayList<>(cells);
+                while(row.size()<header.size()) row.add("未提供");
+                if (row.size()>header.size()) row=new ArrayList<>(row.subList(0,header.size()));
+                // 去掉隔离占位单元格，避免污染表格内容。
+                for (int i=0;i<row.size();i++)
+                    if (row.get(i).contains("尚待核实") || row.get(i).contains("暂不采用")) row.set(i,"未提供");
+                dataRows.add(row);
+            } else if (!t.isEmpty() && !t.startsWith("#") && !t.startsWith(">")
+                    && !t.startsWith("---") && t.length()>=4) {
+                notes.add(t);
+            }
+        }
+        if (dataRows.isEmpty()) {
+            // 无有效表格行时，用正文首句填一行，保证表头与内容对得上。
+            String first=notes.isEmpty()?"本次未取得可列示信息":notes.get(0);
+            var row=new ArrayList<String>();
+            row.add(first.replace("|","｜"));
+            for (int i=1;i<header.size();i++) row.add("未提供");
+            dataRows.add(row);
+            notes.clear();
+        }
+        var out=new ArrayList<String>();
+        out.add("| "+String.join(" | ",header)+" |");
+        out.add("| "+String.join(" | ",header.stream().map(h->"---").toList())+" |");
+        for (var row:dataRows) out.add("| "+String.join(" | ",row)+" |");
+        for (String n:notes) out.add("");
+        out.addAll(notes);
+        return String.join("\n",out).strip();
+    }
+
+    /** 自拟表头：首列等于模板表头之一，且多数单元格是表头文字。 */
+    private static boolean isHeaderRow(List<String> cells,List<String> header) {
+        if (cells.isEmpty()) return true;
+        int hit=0;
+        for (String c:cells) if (header.contains(stripMd(c))) hit++;
+        return hit>=Math.min(2,header.size());
+    }
+
+    private static String stripMd(String s){return s.replace("**","").strip();}
+
+    /** 风险事件明细：事件标题统一编号，自拟风险标题并入五类风险小节。 */
+    private static String normalizeWarningEvents(String body) {
+        var out=new ArrayList<String>();
+        int n=0;
+        for (String line:body.lines().toList()) {
+            // 五类风险小标题出现时，事件编号从 1 重新开始。
+            if (line.matches("^###\\s+\\[[^\\]]+\\].*")) { out.add(line); n=0; continue; }
+            if (line.matches("^#{3,4}\\s+事件[：:].*")) {
+                n++;
+                String t=line.replaceFirst("^#{3,4}\\s+事件[：:]\\s*","").strip();
+                out.add("#### 事件 "+n+"："+t);
+            } else if (line.matches("^#{3,4}\\s+(已识别风险|潜在风险|资料缺口)[：:].*")) {
+                out.add(line.replaceFirst("^#{3,4}\\s+","#### "));
+            } else out.add(line);
+        }
+        return String.join("\n",out).strip();
+    }
+
+    /** 关联风险分析：自拟小节归入模板的三类关联风险。 */
+    private static String normalizeWarningRelation(String body) {
+        var out=new ArrayList<String>();
+        String current="";
+        for (String line:body.lines().toList()) {
+            if (line.strip().startsWith("|")) {
+                // 自拟关联大表转成当前三类关联风险下的列表，避免与模板表头冲突。
+                var cells=cells(line);
+                if (current.isEmpty() && cells.size()>=2 && !cells.get(0).matches("[:\\- ]+")
+                        && !cells.get(0).equals("关联类型")) {
+                    out.add("### 关联企业风险"); current="### 关联企业风险";
+                }
+                if (cells.size()>=2 && !cells.get(0).matches("[:\\- ]+") && !cells.get(0).equals("关联类型")) {
+                    out.add("- **"+stripMd(cells.get(0))+"**："+stripMd(cells.get(1))
+                            +(cells.size()>2?"（"+stripMd(cells.get(2))+"）":""));
+                }
+                continue;
+            }
+            var h=Pattern.compile("^#{3,4}\\s+(.*)$").matcher(line.strip());
+            if (h.matches()) {
+                String t=h.group(1).replace("**","").strip();
+                String next;
+                if (t.contains("担保")) next="### 担保关系风险";
+                else if (t.contains("黑名单")) next="### 黑名单关联";
+                else next="### 关联企业风险";
+                // 同一小节只输出一次标题，避免重复。
+                if (!next.equals(current)) { out.add(next); current=next; }
+            } else out.add(line);
+        }
+        if (current.isEmpty()) out.add(0,"### 关联企业风险");
+        return String.join("\n",out).replaceAll("\n{3,}","\n\n").strip();
+    }
+
+    /** 风险趋势分析：恢复模板四条要点标题，自拟风险标题降为正文小节。 */
+    private static String normalizeWarningTrend(String body) {
+        var out=new ArrayList<String>();
+        for (String line:body.lines().toList()) {
+            if (line.matches("^#{3,4}\\s+(已识别风险|潜在风险|资料缺口)[：:].*"))
+                out.add(line.replaceFirst("^#{3,4}\\s+","#### "));
+            else out.add(line);
+        }
+        if (!String.join("\n",out).contains("趋势判断"))
+            out.add("- **趋势判断**：依据上述事实综合研判，须复核。");
+        return String.join("\n",out).replaceAll("\n{3,}","\n\n").strip();
+    }
+
+    /** 企业预警报告格式校验：章节骨架与表格表头必须符合模板1。 */
+    public static List<String> enterpriseWarningLayoutErrors(String text) {
+        var errors=new ArrayList<String>();
+        String body=ReportSources.body(text);
+        var reportSections=sections(body).stream().map(s->s.title().strip()).toList();
+        for (String c:WARNING_CHAPTERS)
+            if (!reportSections.contains(c)) errors.add("缺少模板章节："+c);
+        for (String t:reportSections)
+            if (t.startsWith("## ") && !WARNING_CHAPTERS.contains(t)
+                    && !t.startsWith("## 数据来源") && !t.startsWith("## 免责声明")
+                    && !t.startsWith("## 调查限制"))
+                errors.add("存在模板外二级章节："+t);
+        for (var sec:sections(body)) {
+            if (sec.title().equals("## 风险预警汇总")) {
+                var tb=tables(sec.body());
+                if (!tb.isEmpty() && !tb.get(0).isEmpty()
+                        && !tb.get(0).get(0).equals(List.of("等级","数量","主要风险类型")))
+                    errors.add("风险预警汇总表头须为 等级/数量/主要风险类型");
+            }
+            if (sec.title().equals("## 数据缺口清单")) {
+                var tb=tables(sec.body());
+                if (!tb.isEmpty() && !tb.get(0).isEmpty()
+                        && !tb.get(0).get(0).equals(List.of("信息项","重要性","状态","获取方式")))
+                    errors.add("数据缺口清单表头须为 信息项/重要性/状态/获取方式");
+            }
+        }
+        return errors;
+    }
+
     private static void appendFinancialNotes(List<String> output, List<String> notes) {
         if (notes.isEmpty()) return;
         // A blank line is required: GFM otherwise parses prose as additional table rows.

@@ -680,6 +680,8 @@ AgentScope 先检查工具参数结构。SDK 提前拒绝的类型错误、额�
 
 `enterprise_warning` 在五个直接上游完成后执行。七个接口工具均为必要工具，同参查询复用缓存。报告采用[风险预警详细模板](skills/enterprise-risk-warning/references/templates.md)，按证据区分重警、中警、触警与待核实。现有接口未提供独立舆情、税务或官网检索，也不自动穿透查询其他企业。参见[数据来源说明](skills/enterprise-risk-warning/references/data-sources.md)。
 
+企业预警报告有独立的 Java 格式兜底：`Reports.normalizeEnterpriseWarning()` 严格按模板1详细版重排全文，只保留模板六个二级章节；模板外章节（如经营真实性交叉验证、财务健康初步评估）降为三级并入风险趋势分析，正文不丢；企业基本信息表还原为列表，自拟的“已识别风险/潜在风险/资料缺口”不再占用二级章节，关联风险自拟大表转为模板三类关联风险下的列表；“风险预警汇总”和“数据缺口清单”表头固定为模板表头，数据行按列对齐、缺列补“未提供”，事件标题按五类风险分别从“事件 1”编号。生成提示词也同步取消与企业预警模板冲突的三段式自拟标题要求。`warning` 校验组记录章节与表头偏差（只记录不修订）。回归用例见 [EnterpriseWarningFormatTest](src/test/java/com/credit/EnterpriseWarningFormatTest.java)。
+
 ## 输出与排查
 
 ```text

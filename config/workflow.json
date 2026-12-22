@@ -132,7 +132,7 @@
     {
       "key": "enterprise_warning",
       "core_steps": ["skill_step:1", "skill_step:2", "skill_step:3", "skill_step:4", "skill_step:5"],
-      "strategy": {"analysis_mode": "direct_report", "profile": "warning", "validation": ["base", "standard"]},
+      "strategy": {"analysis_mode": "direct_report", "profile": "warning", "validation": ["base", "standard", "warning"]},
       "skill": "enterprise-risk-warning",
       "label": "企业风险预警分析",
       "required_tool": "get_enterprise_warning_data",

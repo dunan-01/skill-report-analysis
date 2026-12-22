@@ -20,6 +20,7 @@ PYTEST
 mixed="-Dcredit.workflow=$classes/mixed.json"
 java -cp "$classes:lib/*" com.credit.FailureFinalizationTest
 java -cp "$classes:lib/*" com.credit.EnterpriseWarningTest
+java -cp "$classes:lib/*" com.credit.EnterpriseWarningFormatTest
 java -cp "$classes:lib/*" com.credit.QueryAuditTest
 java -cp "$classes:lib/*" com.credit.RequiredToolsTest
 java "$mixed" -cp "$classes:lib/*" com.credit.ModelContextTest

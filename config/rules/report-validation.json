@@ -14,6 +14,11 @@
     {"id": "fields", "type": "markdown_fields", "message": "缺少字段：", "values": ["企业名称", "股票代码", "分析日期", "分析场景", "报告期间", "数据来源", "数据日期", "分析师"], "severity": "error", "action": "revise"},
     {"id": "headings", "type": "all", "message": "缺少必备章节：", "values": ["核心结论", "财务健康评级", "红线警示", "免责声明", "分析人", "复核人", "报告日期"], "severity": "error", "action": "revise"}
   ],
+  "warning": [
+    {"id": "sections", "type": "all", "severity": "error", "action": "record", "message": "缺少模板章节：", "values": ["企业基本信息", "风险预警汇总", "风险事件明细", "关联风险分析", "风险趋势分析", "数据缺口清单"]},
+    {"id": "summary_header", "type": "any", "severity": "error", "action": "record", "message": "风险预警汇总表头须为 等级/数量/主要风险类型", "values": ["| 等级 | 数量 | 主要风险类型 |"]},
+    {"id": "gap_header", "type": "any", "severity": "error", "action": "record", "message": "数据缺口清单表头须为 信息项/重要性/状态/获取方式", "values": ["| 信息项 | 重要性 | 状态 | 获取方式 |"]}
+  ],
   "related": [
     {"id": "headings", "type": "all", "message": "缺少章节：", "values": ["一、报告基本信息", "二、关联方清单", "三、关联交易异常特征", "四、关联风险评估", "五、风险分级与处置建议", "六、一票否决触发情况", "七、数据缺失与降级处理"], "severity": "error", "action": "revise"},
     {"id": "technical", "type": "forbidden_regex", "message": "报告含技术细节，须改为客户经理业务表述。", "values": ["(?i)related_party_toolbox|company_id|source_system|字段代码|公式"], "severity": "error", "action": "revise"}

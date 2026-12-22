@@ -50,9 +50,11 @@ public record ExecutionStrategy(Profile profile, List<String> validation, boolea
 
     public boolean financial(){return profile==Profile.FINANCIAL;}
     public boolean related(){return profile==Profile.RELATED;}
+    public boolean warning(){return profile==Profile.WARNING;}
     public String normalize(String raw,Toolbox box) {
         String text=DirectReport.present(raw);
         if (financial()) return FinancialTables.fill(box,Reports.cleanExplanations(Reports.normalizeFinancial(text)));
+        if (warning()) return Reports.normalizeEnterpriseWarning(text);
         String draft=Reports.normalize(Reports.accountingText(text));
         return riskReview && box.hasFinancialData()?FinancialTables.reconcileCashFlow(box,draft):draft;
     }
