@@ -11,6 +11,8 @@ CP=$(echo "$LIB"/*.jar | tr ' ' ':')
 
 # Keep javac output isolated from IDE auto-compilation into target/classes.
 mkdir -p "$TARGET"
+# 清理上次被中断构建残留的临时编译目录（正常退出由 trap 删除，异常中断不会执行）。
+find "$TARGET" -maxdepth 1 -type d -name '.javac-classes.*' -exec rm -rf {} +
 CLASSES=$(mktemp -d "$TARGET/.javac-classes.XXXXXX")
 BUILD_JAR="$CLASSES.jar"
 trap 'rm -rf "$CLASSES"; rm -f "$BUILD_JAR"' EXIT
