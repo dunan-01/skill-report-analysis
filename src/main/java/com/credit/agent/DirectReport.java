@@ -109,13 +109,22 @@ final class DirectReport {
     }
 
     record Repair(String body,String section,int start,int stop) {
+        /** 合并局部修订稿；模型返回完整报告时直接采用，不再因“必须只返回一节”的约定拒绝。 */
         String merge(String raw) {
             String text=raw.replace("\r\n","\n").strip();
+            if (text.isBlank()) return null;
+            if (completeReport(text,section)) return text;
             int end=section.indexOf('\n');
             if (!text.startsWith(section.substring(0,end)+"\n")
-                    || text.substring(end).lines().anyMatch(l->l.matches("^#{1,"+Math.max(2,section.indexOf(' '))+"}\\h+.*"))
+                    || text.substring(end).lines().anyMatch(l->l.matches("^#{2,6}\\h+.*"))
                     || text.substring(end).lines().noneMatch(l->!l.startsWith("#") && l.strip().length()>=8)) return null;
             return body.substring(0,start)+text+"\n\n"+body.substring(stop);
+        }
+        /** 完整报告：以主标题开头且含多个二级章节，不作为单节修订处理。 */
+        static boolean completeReport(String text,String section) {
+            if (!text.startsWith("# ")) return false;
+            long headings=text.lines().filter(l->l.matches("^##\\h+.*")).count();
+            return headings>=2 && text.lines().anyMatch(l->!l.startsWith("#") && l.strip().length()>=8);
         }
     }
 

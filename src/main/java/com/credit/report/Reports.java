@@ -167,8 +167,9 @@ public final class Reports {
 
     // 仅处理文字口径，涉及数值、比较符或未知算式仍交给原校验。
     public static String accountingText(String draft) {
-        return draft.replaceAll("资产\\h*[=＝]\\h*负债\\h*[+＋]\\h*所有者权益","资产与负债及所有者权益合计相等")
-                .replace("利润总额-所得税=净利润","利润总额扣除所得税后为净利润");
+        return draft.replaceAll("资产\\h*[=＝]\\h*负债\\h*[+＋]\\h*(?:所有者权益|权益)","资产与负债及所有者权益合计相等")
+                .replace("利润总额-所得税=净利润","利润总额扣除所得税后为净利润")
+                .replace("利润总额-所得税＝净利润","利润总额扣除所得税后为净利润");
     }
 
     public static String cleanExplanations(String text) {
@@ -204,7 +205,9 @@ public final class Reports {
                 Map.entry("偿债备付率(DSCR)", "偿债备付率"), Map.entry("偿债备付率（DSCR）", "偿债备付率"),
                 Map.entry("有息负债/EBITDA", "有息负债/息税折旧摊销前利润"),
                 Map.entry("净利率（归母口径）", "净利率"), Map.entry("净利率(归母口径)", "净利率"),
+                Map.entry("净利率（归母）", "净利率"), Map.entry("净利率(归母)", "净利率"),
                 Map.entry("净资产收益率（归母口径）", "净资产收益率"), Map.entry("净资产收益率(归母口径)", "净资产收益率"),
+                Map.entry("净资产收益率（归母）", "净资产收益率"), Map.entry("净资产收益率(归母)", "净资产收益率"),
                 Map.entry("净现比（归母口径）", "净现比"), Map.entry("净现比(归母口径)", "净现比"),
                 Map.entry("偿债备付率（近似估算）", "偿债备付率"), Map.entry("偿债备付率(近似估算)", "偿债备付率"),
                 Map.entry("短期债务占比（有息负债中）", "短期债务占比"), Map.entry("短期债务占比(有息负债中)", "短期债务占比"));
@@ -249,7 +252,7 @@ public final class Reports {
                             boolean recognized = switch (qualified.group(1)) {
                                 case "有息负债率" -> note.matches("中口径(?:说明见后)?");
                                 case "自由现金流" -> note.matches("近似(?:估算)?");
-                                default -> note.matches("归母口径(?:，非扣非)?");
+                                default -> note.matches("归母(?:口径)?(?:，非扣非)?");
                             };
                             if (recognized) canonical = qualified.group(1);
                         }
@@ -286,8 +289,152 @@ public final class Reports {
             result = result.replace(pair.getKey(), pair.getValue());
         }
         result = result.replaceAll("(?m)(?<=[\\u4e00-\\u9fffA-Z）)])\\s*=\\s*([+-]?\\d[\\d,]*(?:\\.\\d+)?(?:%|％|倍|天|次|万元|亿元|元)?)(?![ \\t]*[/+*×÷=−-])(?=$|[\\s，。；、,;）])", "为$1");
+        // 格式兜底：把残留的独立等号/除号/乘号改写为业务表述，避免模型因技术符号反复修订。
+        // 比较符 >= <= != 原样保留，校验本身也不检查它们。
+        result = result.replace("＝", "=")
+                .replaceAll("(?<![<>!＞＜≠])=(?!=|＝)", "为")
+                .replace("÷", "除以")
+                .replaceAll("×(?=[\\dA-Za-z\\u4e00-\\u9fff(（])", "乘以")
+                .replace("\\\\frac", "分数");
+        result = financialLayoutFallback(result);
         result = result.replaceAll("\n{3,}", "\n\n");
         return result.stripTrailing()+"\n";
+    }
+
+    /** 纯格式兜底：模型自加标题、科目代码、文末字段在 Java 侧归一，避免为排版反复修订。 */
+    private static String financialLayoutFallback(String text) {
+        // 先按原始标题收敛 1.3，再降级模板外标题；否则降级后的标题会吞掉后续章节正文。
+        String s = normalizeQualityNotes(text);
+        var valid = sections(template()).stream().map(Section::title)
+                .map(t -> t.replaceFirst("^#+\\s*", "")).collect(Collectors.toSet());
+        var out = new ArrayList<String>();
+        for (String line : s.split("\n", -1)) {
+            var h = Pattern.compile("^#{2,6}\\s+(.+?)\\s*#*$").matcher(line.strip());
+            if (h.matches() && line.strip().startsWith("###")) {
+                String title = h.group(1).replace("**", "").strip();
+                if (!valid.contains(title)) {
+                    // 保留标题文字与全部正文，只把模板外的三级标题降为加粗段落。
+                    out.add("**" + title + "**");
+                    continue;
+                }
+            }
+            out.add(line);
+        }
+        s = String.join("\n", out);
+        // 等式先归一为业务表述，再处理残留符号，避免通用等号替换抢先改写勾稽关系。
+        s = accountingText(s);
+        // 科目代码与执行状态不属于客户经理阅读版，改为业务表述。
+        s = s.replaceAll("[（(](?:SY|ZCFZ|XJ|ANNEX|CF|INDEX)\\d+[\\w]*[）)]", "")
+                .replaceAll("(?:SY|ZCFZ|XJ|ANNEX|CF|INDEX)\\d+[\\w]*", "相关科目")
+                .replaceAll("(?i)状态为(?:unavailable|available)", "未能取得")
+                .replaceAll("(?i)\\bunavailable\\b", "未能取得")
+                .replaceAll("(?i)\\bavailable\\b", "已取得")
+                // 杜邦表末列只是呈现名称，归一为模板口径，避免模型为表头反复修订。
+                .replace("| 变动趋势 |", "| 贡献度 |");
+        s = fillCashFlowRow(s);
+        s = flattenExtraTables(s);
+        return ensureFooterFields(s);
+    }
+
+    /** 模板未设表格的章节若被模型加了表格，转成列表保留全部内容，避免反复修订表格数量。 */
+    private static String flattenExtraTables(String text) {
+        var tpl = sections(template()).stream().collect(Collectors.toMap(Section::title, Section::body, (a, b) -> a));
+        var result = new StringBuilder();
+        var lines = text.split("\n", -1);
+        String current = "";
+        int i = 0;
+        while (i < lines.length) {
+            String line = lines[i];
+            var h = Pattern.compile("^#{2,6}\\s+(.+?)\\s*$").matcher(line.strip());
+            if (h.matches()) current = line.strip();
+            boolean expectTable = tpl.containsKey(current) && !tables(tpl.get(current)).isEmpty();
+            if (line.strip().startsWith("|") && !expectTable) {
+                var table = new ArrayList<List<String>>();
+                while (i < lines.length && lines[i].strip().startsWith("|")) {
+                    table.add(cells(lines[i]));
+                    i++;
+                }
+                for (int r = 1; r < table.size(); r++) {
+                    var row = table.get(r);
+                    if (row.stream().allMatch(c -> c.matches("[\\s:|\\-]*"))) continue;
+                    var parts = new ArrayList<String>();
+                    for (int c = 0; c < row.size(); c++) {
+                        String cell = row.get(c).strip();
+                        if (cell.isEmpty() || cell.equals("—")) continue;
+                        parts.add(c == 0 ? cell : (c == 1 ? "：" : "；") + cell);
+                    }
+                    if (!parts.isEmpty()) result.append("- ").append(String.join("", parts)).append("\n");
+                }
+                result.append("\n");
+                continue;
+            }
+            result.append(line).append("\n");
+            i++;
+        }
+        return result.toString().stripTrailing() + "\n";
+    }
+
+    /** 1.3 收敛为模板要求的四条简述，子列表并入数据完整性，总长不超过 220 字。 */
+    private static String normalizeQualityNotes(String text) {
+        String heading = "### 1.3 数据来源与质量评估";
+        int start = text.indexOf(heading);
+        if (start < 0) return text;
+        int end = text.indexOf("\n### ", start + heading.length());
+        int nextChapter = text.indexOf("\n## ", start + heading.length());
+        if (end < 0 || (nextChapter >= 0 && nextChapter < end)) end = nextChapter;
+        if (end < 0) end = text.length();
+        String section = text.substring(start, end);
+        var fields = List.of("审计意见类型", "会计政策变更", "合并报表范围变化", "数据完整性");
+        var values = new LinkedHashMap<String, String>();
+        var gaps = new ArrayList<String>();
+        for (String line : section.split("\n")) {
+            var m = Pattern.compile("^\\s*-\\s*\\**(审计意见类型|会计政策变更|合并报表范围变化|数据完整性)\\**[：:]\\s*(.*)$").matcher(line);
+            if (m.matches()) values.put(m.group(1), m.group(2).strip().replace("**", ""));
+            else if (line.matches("^\\s{2,}-\\s+.*")) gaps.add(line.strip().replaceFirst("^-\\s*", "").replace("**", ""));
+        }
+        if (values.isEmpty()) return text;
+        if (!gaps.isEmpty() && values.containsKey("数据完整性")) {
+            String merged = gaps.stream().map(g -> g.replaceAll("[；;。]+$", ""))
+                    .filter(g -> !g.isEmpty()).collect(Collectors.joining("；"));
+            if (!merged.isEmpty())
+                values.put("数据完整性", values.get("数据完整性") + "；" + merged);
+        }
+        var lines = new ArrayList<String>();
+        for (String field : fields) lines.add("- " + field + "：" + values.getOrDefault(field, "未提供"));
+        int total = lines.stream().mapToInt(String::length).sum();
+        if (total > 220) {
+            int prefix = fields.stream().mapToInt(f -> ("- " + f + "：").length()).sum();
+            int limit = Math.max(12, (220 - prefix) / fields.size());
+            for (int i = 0; i < lines.size(); i++) {
+                int at = lines.get(i).indexOf("：") + 1;
+                if (lines.get(i).length() - at > limit)
+                    lines.set(i, lines.get(i).substring(0, at + limit - 1) + "…");
+            }
+        }
+        return text.substring(0, start) + heading + "\n" + String.join("\n", lines) + text.substring(end);
+    }
+
+    /** 现金流组合表保留模板的典型解读行；资料不足时明确写待核实，不删行。 */
+    private static String fillCashFlowRow(String text) {
+        if (!text.contains("### 5.1 三大现金流概览与信号") || text.contains("典型解读")) return text;
+        var m = Pattern.compile("(?m)^(\\|\\s*\\*\\*现金流组合\\*\\*[^\\n]*)$").matcher(text);
+        if (!m.find()) return text;
+        return m.replaceFirst(Matcher.quoteReplacement(
+                m.group(1) + "\n| 典型解读 | 现有资料不足以判断，待核实 |"));
+    }
+
+    /** 文末分析人/复核人/报告日期缺失时由系统补齐，内容判断不作改动。 */
+    private static String ensureFooterFields(String text) {
+        var missing = new ArrayList<String>();
+        if (!Pattern.compile("(?m)^\\*\\*分析人\\*\\*[：:]").matcher(text).find()) missing.add("**分析人**：系统分析");
+        if (!Pattern.compile("(?m)^\\*\\*复核人\\*\\*[：:]").matcher(text).find()) missing.add("**复核人**：待人工复核");
+        if (!Pattern.compile("(?m)^\\*\\*报告日期\\*\\*[：:]").matcher(text).find())
+            missing.add("**报告日期**："+java.time.LocalDate.now());
+        if (missing.isEmpty()) return text;
+        String footer=String.join("  \n",missing)+"\n";
+        var tail=Pattern.compile("(?m)^#{1,2}\\s+(?:数据来源|资料来源|信息来源|来源说明|免责声明|数据声明)[：:]?\\s*$").matcher(text);
+        if (tail.find()) return text.substring(0,tail.start())+footer+"\n"+text.substring(tail.start());
+        return text.stripTrailing()+"\n\n"+footer;
     }
 
     private static void appendFinancialNotes(List<String> output, List<String> notes) {
@@ -323,13 +470,16 @@ public final class Reports {
 
     public static List<String> financialLayoutErrors(String text) {
         var errors = new ArrayList<String>();
-        var templateSections = sections(template());
-        var reportSections = sections(text);
+        // 数据来源与免责声明由系统追加，不属于模型稿件，不能据此判定章节不符。
+        String body = ReportSources.body(text);
+        // 模板尾部的空节同样由 render 填充，两侧一并剔除后再比较。
+        var templateSections = sections(ReportSources.body(template()));
+        var reportSections = sections(body);
         if (!templateSections.stream().map(Section::title).toList()
                 .equals(reportSections.stream().map(Section::title).toList())) {
             errors.add("章节或子章节不符合模板：须逐字保留全部编号标题、顺序，不得增删或合并。");
         }
-        if (Pattern.compile("(?m)^# .+").matcher(text).results().count() != 1) {
+        if (Pattern.compile("(?m)^# .+").matcher(body).results().count() != 1) {
             errors.add("须有且仅有一个报告主标题。");
         }
         var sectionMap = new LinkedHashMap<String, String>();
@@ -399,23 +549,23 @@ public final class Reports {
         }
         // 数据来源与核验限制属于业务披露，不能仅因“权威数据库”等普通表述拒收报告。
         // 仍禁止数据库实现细节、内部科目代码、工具名、公式及执行状态。
-        var technical = Pattern.compile("(?i)MySQL|financial_statement_values|MOCK_CREDIT_SYSTEM_API|source_record|company_id|query_financial_data|calculate_financial_indicators|get_data_quality_summary|\\b(?:SY\\d+[\\w]*|ZCFZ\\d+[\\w]*|XJ\\d+|ANNEX\\d+|CF\\d+|INDEX\\d+|available|unavailable|SQL|JSON|API)\\b|数据库(?:表(?:名|结构|字段)?|字段|连接(?:串|配置|信息)?|查询(?:语句|脚本|日志|过程)|读写|执行状态)|字段代码|公式|计算过程|```").matcher(text);
+        var technical = Pattern.compile("(?i)MySQL|financial_statement_values|MOCK_CREDIT_SYSTEM_API|source_record|company_id|query_financial_data|calculate_financial_indicators|get_data_quality_summary|\\b(?:SY\\d+[\\w]*|ZCFZ\\d+[\\w]*|XJ\\d+|ANNEX\\d+|CF\\d+|INDEX\\d+|available|unavailable|SQL|JSON|API)\\b|数据库(?:表(?:名|结构|字段)?|字段|连接(?:串|配置|信息)?|查询(?:语句|脚本|日志|过程)|读写|执行状态)|字段代码|公式|计算过程|```").matcher(body);
         if (technical.find()) {
             errors.add("报告含公式/字段代码/数据库或执行状态等技术细节，须改为客户经理业务表述。命中：“" + technical.group() + "”。");
         }
-        if (Support.has("(?<![<>!])=(?!=)|÷|\\\\frac|×\\s*[\\dA-Za-z\\u4e00-\\u9fff(（]", text)) {
+        if (Support.has("(?<![<>!])=(?!=)|÷|\\\\frac|×\\s*[\\dA-Za-z\\u4e00-\\u9fff(（]", body)) {
             errors.add("报告含等式或算式，仅保留计算结果和业务解释。");
         }
         var placeholderPattern = Pattern.compile("\\[[^\\]\\n]+\\]");
         var placeholderMatcher = placeholderPattern.matcher(template());
         boolean hasPlaceholder = false;
         while (placeholderMatcher.find()) {
-            if (text.contains(placeholderMatcher.group())) {
+            if (body.contains(placeholderMatcher.group())) {
                 hasPlaceholder = true;
                 break;
             }
         }
-        if (hasPlaceholder || text.contains("202X年") || text.contains("YYYY-MM-DD")) {
+        if (hasPlaceholder || body.contains("202X年") || body.contains("YYYY-MM-DD")) {
             errors.add("报告含未填写的模板占位符；资料未知时须填写未提供或待核实。");
         }
         return errors;

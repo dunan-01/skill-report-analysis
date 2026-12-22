@@ -150,6 +150,8 @@ public final class Agents {
         ReportRules.Decision lastDecision=null;
         var revisions = new Revisions();
         DirectReport.Repair repair=null;
+        // D：累积每轮正文候选，修订失败时择优交付，避免有正文却退化成受限稿。
+        var drafts=new ArrayList<TextDrafts.Candidate>();
         boolean contentCorrectionSent = false;
         boolean sourceCorrectionSent = false;
         boolean metricCorrectionSent = false;
@@ -165,21 +167,27 @@ public final class Agents {
                 raw = writer.reply(prompt);
             } catch (java.io.IOException e) {
                 if (lastDraft!=null && (writerTimeout(e) || strategy.direct()))
-                    return recover(writerTimeout(e)?"报告修订超时":"报告修订失败",toolbox,trail,diagRoot,attempt,sources,lastDraft,lastDecision);
+                    return recover(writerTimeout(e)?"报告修订超时":"报告修订失败",toolbox,trail,diagRoot,attempt,sources,lastDraft,lastDecision,drafts);
                 return fallbackReport(e, node, toolbox, trail, diagRoot, attempt);
             }
             String response=raw;
             if (repair!=null) {
+                // 宽容合并：模型返回完整报告时直接采用为全文草稿，只有无可用正文才回退。
                 raw=repair.merge(response);
                 if (raw==null) {
                     Support.write(diagRoot.resolve("rejected_revision_"+attempt+".md"),response);
-                    return recover("局部修订未返回完整章节",toolbox,trail,diagRoot,attempt,sources,lastDraft,lastDecision);
+                    if (TextDrafts.usable(response)) {
+                        trail.emit(key,"validation","retrying","修订稿为完整报告，改按全文校验","attempt",attempt);
+                        raw=response;
+                    } else {
+                        return recover("局部修订未返回完整章节",toolbox,trail,diagRoot,attempt,sources,lastDraft,lastDecision,drafts);
+                    }
                 }
             }
             if (lastDraft!=null && ReportSources.body(raw).lines().map(String::strip)
                     .noneMatch(line->!line.isBlank() && !line.startsWith("#") && !line.matches("[| :*-]+"))) {
                 Support.write(diagRoot.resolve("rejected_revision_"+attempt+".md"),raw);
-                return recover("修订缺少正文，沿用上一版核验",toolbox,trail,diagRoot,attempt,sources,lastDraft,lastDecision);
+                return recover("修订缺少正文，沿用上一版核验",toolbox,trail,diagRoot,attempt,sources,lastDraft,lastDecision,drafts);
             }
             if (raw.isBlank()) throw new java.io.IOException("模型返回空报告");
 
@@ -192,6 +200,7 @@ public final class Agents {
             lastDraft=normalized;
             lastDecision=decision;
             var errors = decision.revisions();
+            drafts.add(new TextDrafts.Candidate(normalized,errors.size()));
 
             var validationRecord = map(                                // 组装校验记录
                     "attempt", attempt,
@@ -223,22 +232,22 @@ public final class Agents {
             }
 
             if (decision.findings().stream().anyMatch(f->f.id().equals("base.analysis") && f.action().equals("revise"))) {
-                if (contentCorrectionSent) return recover("原稿分析不足",toolbox,trail,diagRoot,attempt,sources,normalized,decision);
+                if (contentCorrectionSent) return recover("原稿分析不足",toolbox,trail,diagRoot,attempt,sources,normalized,decision,drafts);
                 contentCorrectionSent=true;
             }
             if (decision.findings().stream().anyMatch(f->f.id().equals("base.provenance") && f.action().equals("revise"))) {
-                if (sourceCorrectionSent) return recover("报告数据来源未通过核验",toolbox,trail,diagRoot,attempt,sources,normalized,decision);
+                if (sourceCorrectionSent) return recover("报告数据来源未通过核验",toolbox,trail,diagRoot,attempt,sources,normalized,decision,drafts);
                 sourceCorrectionSent = true;
             }
             if (decision.findings().stream().anyMatch(f->f.id().equals("base.metrics") && f.action().equals("revise"))) {
-                if (metricCorrectionSent) return recover("财务指标口径或计算未通过核验",toolbox,trail,diagRoot,attempt,sources,normalized,decision);
+                if (metricCorrectionSent) return recover("财务指标口径或计算未通过核验",toolbox,trail,diagRoot,attempt,sources,normalized,decision,drafts);
                 metricCorrectionSent = true;
             }
             if (attempt>StepPolicy.REPORT_CORRECTIONS)
-                return recover("报告已达到修订次数上限",toolbox,trail,diagRoot,attempt,sources,normalized,decision);
+                return recover("报告已达到修订次数上限",toolbox,trail,diagRoot,attempt,sources,normalized,decision,drafts);
             if (revisions.stalled(normalized,errors)) {
                 trail.emit(key,"validation","limited","相同稿件与校验错误连续重复，停止无效修订","attempt",attempt);
-                return recover("报告修订停滞",toolbox,trail,diagRoot,attempt,sources,normalized,decision);
+                return recover("报告修订停滞",toolbox,trail,diagRoot,attempt,sources,normalized,decision,drafts);
             }
             long delay = Math.min(attempt, 10);
             trail.emit(key, "validation", "retrying", "报告需要修正，" + delay + " 秒后重试",
@@ -268,16 +277,34 @@ public final class Agents {
     }
 
     private static Result recover(String reason,Toolbox box,AuditTrail trail,java.nio.file.Path dir,long attempt,
-                                  ReportSources sources,String draft,ReportRules.Decision decision) {
+                                  ReportSources sources,String draft,ReportRules.Decision decision,
+                                  List<TextDrafts.Candidate> drafts) {
         var copy=ReportSalvage.recover(box,sources,draft,decision);
-        if (copy.isEmpty()) return limitedReport(reason,box.node,box,trail,dir,attempt);
-        var review=copy.get();
-        String report=ReportLimitations.finish(review.markdown(),box,review.isolated().isEmpty()?"已补充核查依据，综合判断待复核":"部分段落存在证据或指标冲突，相关内容暂不采用");
+        if (copy.isPresent()) {
+            var review=copy.get();
+            String report=ReportLimitations.finish(review.markdown(),box,
+                    review.isolated().isEmpty()?"已补充核查依据，综合判断待复核":"部分段落存在证据或指标冲突，相关内容暂不采用");
+            Support.write(dir.resolve("fallback.md"),report);
+            Support.write(dir.resolve("isolated.json"),json(review.isolated()));
+            trail.emit(box.node.key(),"report","limited",reason+"，已保留通过校验的正文并隔离冲突段落",
+                    "isolated_count",review.isolated().size(),"attempt",attempt);
+            trail.emit(box.node.key(),"validation","limited","已重新校验，受限稿须人工复核");
+            return new Result(report,box,true);
+        }
+        // D：无隔离稿时，只要有一份可用正文，就按最优稿交付完整报告，问题转为待核实清单。
+        var best=TextDrafts.best(drafts);
+        if (best!=null) return bestEffort(reason,box,trail,dir,attempt,best.markdown());
+        return limitedReport(reason,box.node,box,trail,dir,attempt);
+    }
+
+    /** 交付历次稿件中最完整的一版，保留正文，只把未解决项汇总为待核实清单。 */
+    private static Result bestEffort(String reason,Toolbox box,AuditTrail trail,java.nio.file.Path dir,long attempt,String draft) {
+        var sources=new ReportSources(box);
+        String note="部分判断尚需人工确认：报告已完成，但交付校验仍有未解决项，请对照原始资料复核后再使用相关结论。";
+        String report=ReportLimitations.finish(sources.render(ReportSources.body(draft)),box,note);
         Support.write(dir.resolve("fallback.md"),report);
-        Support.write(dir.resolve("isolated.json"),json(review.isolated()));
-        trail.emit(box.node.key(),"report","limited",reason+"，已保留通过校验的正文并隔离冲突段落",
-                "isolated_count",review.isolated().size(),"attempt",attempt);
-        trail.emit(box.node.key(),"validation","limited","已重新校验，受限稿须人工复核");
+        trail.emit(box.node.key(),"report","succeeded",reason+"，已交付正文并附待核实清单","attempt",attempt);
+        trail.emit(box.node.key(),"validation","limited","交付校验仍有待核实项，已保留完整正文");
         return new Result(report,box,true);
     }
 

@@ -40,6 +40,8 @@ java -cp "$classes:lib/*" com.credit.SkillResourcesTest
 java -cp "$classes:lib/*" com.credit.ReportTemplateFormatTest
 java -cp "$classes:lib/*" com.credit.ReportSourcesTest
 java "$mixed" -cp "$classes:lib/*" com.credit.ReportRecoveryTest
+java -cp "$classes:lib/*" com.credit.agent.ReportDraftRecoveryTest
+java -cp "$classes:lib/*" com.credit.agent.ReportFormatFallbackTest
 java -cp "$classes:lib/*" com.credit.agent.AnalysisQualityTest
 java -cp "$classes:lib/*" com.credit.agent.AnalysisPhasesTest
 java -cp "$classes:lib/*" com.credit.agent.ModelAuditTest
