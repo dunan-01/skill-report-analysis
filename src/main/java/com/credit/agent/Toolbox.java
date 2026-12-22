@@ -30,6 +30,7 @@ public final class Toolbox {
     public final List<Object> validations = new ArrayList<>();
     public final List<Object> skillStepEvents = new ArrayList<>();
     public final Set<String> successfulTools = new java.util.LinkedHashSet<>();
+    public Map<String,Object> redlineReview=Map.of();
     public Map<String,Object> upstreamInputs = Map.of();
     public final Map<String, Object> preparedData = map();
     public final Set<String> requiredToolsAttempted = new java.util.LinkedHashSet<>();
@@ -322,11 +323,7 @@ public final class Toolbox {
         return map(
                 "status", "success",
                 "period_quality", periodQuality,
-                "limitations", provider.real() ? payload.getOrDefault("limitations", List.of(
-                        "缺失字段不推测填充，数据完整性及审计状态以接口实际返回为准。",
-                        "SY31为归母净利润，不是扣非归母净利润；缺失时回退SY30并标注口径。",
-                        "ROIC未扣除受限货币资金；DSCR以XJ32资本开支总额近似维持性资本开支，ANNEX07期间口径需确认。",
-                        "应收/存货周转天数按365天制；流动比率和速动比率以倍数输出。")) : qualityJson.get("limitations"),
+                "limitations", payload.getOrDefault("limitations",qualityJson.get("limitations")),
                 "source_systems", rows.stream()
                         .map(r -> str(obj(r).get("source_system")))
                         .distinct()

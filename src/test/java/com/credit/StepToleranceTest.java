@@ -33,21 +33,24 @@ public class StepToleranceTest {
             check(arr(e.get("evidence_refs")).equals(List.of(ref)) && arr(e.get("evidence_ids")).equals(List.of(id)),"verified ID only");
             check(arr(e.get("risk_signals")).isEmpty() && arr(e.get("adjustments")).size()==7 && arr(e.get("adjustments")).contains("evidence_refs_deduplicated"),"isolate signals and audit");
         }
-        var retryTrail = new AuditTrail(Files.createTempDirectory("strict-"),request);
-        SkillExecution.execute(prompt -> {
-            boolean retry = prompt.contains("上次结果未通过校验");
-            var response = map("status","completed","summary","核对清单","evidence_refs",List.of(id),"risk_signals",List.of("待复核"));
-            if (!retry) switch (box.activeStep) {
-                case "skill_step:1" -> response.put("evidence_refs",List.of("E000000000000（清单）"));
-                case "skill_step:2" -> response.put("evidence_refs",List.of("get_transaction_flows/transactions（"+id+"）"));
-                case "skill_step:3" -> response.put("step","skill_step:2");
-                case "skill_step:4" -> response.put("summary","字".repeat(4001));
-            }
-            if (retry && box.activeStep.endsWith("4")) check(prompt.contains("实际4001字"),"specific retry feedback");
-            return new AgentScopeAgent.Response(json(response),null);
-        },box.node,"调查",retryTrail.root,box,retryTrail);
-        check(retryTrail.events.stream().filter(e -> "retrying".equals(e.get("status"))).count()==4,"hard mismatches rejected");
-        check(box.skillStepEvents.stream().allMatch(e -> arr(obj(e).get("risk_signals")).equals(List.of("待复核"))),"eligible signals preserved");
+        for (int run=0;run<2;run++) {
+            final int offset=run*2;
+            var retryTrail = new AuditTrail(Files.createTempDirectory("strict-"),request);
+            SkillExecution.execute(prompt -> {
+                boolean retry = prompt.contains("上次结果未通过校验");
+                var response = map("status","completed","summary","核对清单","evidence_refs",List.of(id),"risk_signals",List.of("待复核"));
+                if (!retry) switch ("skill_step:"+(offset+Integer.parseInt(box.activeStep.split(":")[1]))) {
+                    case "skill_step:1" -> response.put("evidence_refs",List.of("E000000000000（清单）"));
+                    case "skill_step:2" -> response.put("evidence_refs",List.of("get_transaction_flows/transactions（"+id+"）"));
+                    case "skill_step:3" -> response.put("step","skill_step:2");
+                    case "skill_step:4" -> response.put("summary","字".repeat(4001));
+                }
+                if (retry && offset==2 && box.activeStep.endsWith("2")) check(prompt.contains("实际4001字"),"specific retry feedback");
+                return new AgentScopeAgent.Response(json(response),null);
+            },box.node,"调查",retryTrail.root,box,retryTrail);
+            check(retryTrail.events.stream().filter(e -> "retrying".equals(e.get("status"))).count()==2,"hard mismatches rejected");
+            check(box.skillStepEvents.stream().allMatch(e -> arr(obj(e).get("risk_signals")).equals(List.of("待复核"))),"eligible signals preserved");
+        }
         var finance = new Toolbox(node("risk_evidence"),request);
         finance.preparedData.put("query_financial_data",map("materials",map("financial_records",
                 List.of(EvidenceGuardTest.row("2025",120000,"1")))));

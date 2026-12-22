@@ -129,6 +129,50 @@ public final class RedlineReview {
                 "counts", map("triggered", triggered, "pending", pending, "clear", clear), "items", items);
     }
 
+    /** 将已复核的状态写回摘要与明细，不将模型原判当作规则结果。 */
+    public static String render(String report,Map<String,Object> review) {
+        var table=new StringBuilder("### 红线核查表\n\n| 编号 | 核查事项 | 结果 | 依据及限制 |\n|---|---|---|---|\n");
+        var groups=new LinkedHashMap<String,List<String>>();
+        for (var raw:arr(review.get("items"))) {
+            var item=obj(raw);
+            String code=str(item.get("code")),label=str(item.get("status_label"));
+            groups.computeIfAbsent(label,k->new ArrayList<>()).add(code);
+            table.append("| ").append(code).append(" | ").append(item.get("title")).append(" | ").append(label)
+                    .append(" | ").append(str(item.get("reason")).replace("|","／")).append(" |\n");
+        }
+        String summary=String.join("，",groups.entrySet().stream().map(e->e.getKey()+e.getValue().size()+"项").toList())+"，详见红线核查表。";
+        var lines=new ArrayList<String>();
+        boolean inserted=false;
+        var source=report.lines().toList();
+        for (int i=0;i<source.size();i++) {
+            String line=source.get(i),plain=line.replace("**","").strip();
+            if (plain.startsWith("|") && i+1<source.size() && source.get(i+1).strip().matches("\\|[ :|\\-]+")) {
+                int end=i+2;
+                while (end<source.size() && source.get(end).strip().startsWith("|")) end++;
+                if (has("结果|判定|结论|触发|状态",plain) && source.subList(i+2,end).stream()
+                        .anyMatch(row->row.matches("\\h*\\|\\h*\\**D\\d+\\b.*"))) {
+                    i=end-1;
+                    continue;
+                }
+            }
+            if (plain.matches("#{1,6}\\h*红线核查表.*")) continue;
+            if (plain.matches(">?\\h*红线预警[：:].*")) {
+                lines.add("> **红线预警**："+summary);
+                continue;
+            }
+            if (has("D\\d+|红线",plain) && has("触发|命中|排除红线",plain)) {
+                line=line.replaceAll("[^。；|]*(?:D\\d+|红线)[^。；|]*(?=[。；|]|$)","红线判断见红线核查表");
+            }
+            if (!inserted && plain.matches("## (调查信息|数据来源|免责声明).*")) {
+                lines.add(table.toString());
+                inserted=true;
+            }
+            lines.add(line);
+        }
+        if (!inserted) lines.add("\n"+table);
+        return String.join("\n",lines);
+    }
+
     public static String classify(String text) {
         if (has("待核实|待核查|无法|不能|未提供|未取得|未接入|缺失|不足|不完整|尚未|待补充|未确认|待确认|可能|疑似|未发现|未见|一旦|如果|如触发", text)) return "pending";
         boolean negative = has("未触发|不触发|未命中|不构成|无触发|不满足", text) || text.strip().equals("否");

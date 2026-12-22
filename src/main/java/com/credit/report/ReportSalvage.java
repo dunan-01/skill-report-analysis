@@ -9,7 +9,7 @@ import static com.credit.support.Support.*;
 public final class ReportSalvage {
     private ReportSalvage() {}
     public record Copy(String markdown,List<Map<String,Object>> isolated) {}
-    private static final Set<String> LOCAL=Set.of("base.provenance","base.metrics");
+    private static final Set<String> LOCAL=Set.of("base.provenance","base.metrics","base.analysis");
 
     public static Optional<Copy> recover(Toolbox box,ReportSources sources,String draft,ReportRules.Decision decision) {
         if (draft==null || decision==null || decision.has("block") || decision.revisions().isEmpty()
@@ -21,6 +21,7 @@ public final class ReportSalvage {
         boolean hasContent=false;
         String heading="";
         int index=0;
+        boolean sparse=decision.findings().stream().anyMatch(f->f.id().equals("base.analysis") && f.action().equals("revise"));
         boolean scenarioConflict=decision.revisions().stream().anyMatch(s->s.contains("情景") || s.contains("阈值"));
         // Keep tables and contiguous lists intact. They must not lose their column labels or assumptions.
         for (String block:ReportSources.body(draft).split("\\R\\h*\\R+|\\R(?=#{1,6}\\h)")) {
@@ -41,9 +42,21 @@ public final class ReportSalvage {
                 if (!title && !block.matches("[-* ]+")) hasContent=true;
             }
         }
-        if (!hasContent || isolated.isEmpty()) return Optional.empty();
+        if (sparse) {
+            if (!draft.contains("## 已取得资料与分析")) kept.add(sources.independentAnalysis());
+            var observations=new LinkedHashSet<String>();
+            for (Object item:box.skillStepEvents) {
+                var step=obj(item);
+                if (!"model_reported".equals(step.get("summary_origin")) || arr(step.get("evidence_refs")).isEmpty()) continue;
+                var summary=str(sources.limitedStep(step,new LinkedHashSet<>()).get("summary")).strip();
+                if (!summary.isBlank() && !draft.contains(summary)) observations.add(summary);
+            }
+            if (!observations.isEmpty()) kept.add("## 分阶段核查依据\n\n"+String.join("\n\n",observations));
+        }
+        if (!hasContent || (!sparse && isolated.isEmpty())) return Optional.empty();
         String body=String.join("\n\n",kept);
         String note="\n\n> 核查说明：已隔离 "+isolated.size()+" 处待复核内容。其余内容仅供核查，不能据此排除风险或作出授信决定。";
+        if (isolated.isEmpty()) note="\n\n> 本稿已补充可核查依据，综合判断须人工复核。";
         int firstBreak=body.indexOf('\n');
         if (!body.startsWith("# ") || firstBreak<0) return Optional.empty();
         String report=sources.render(body.substring(0,firstBreak)+note+body.substring(firstBreak));

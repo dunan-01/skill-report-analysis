@@ -1,8 +1,6 @@
 package com.credit;
 import com.credit.support.Support;
-import com.credit.support.AuditTrail;
 import com.credit.agent.AgentScopeAgent;
-import com.credit.library.LibraryStore;
 import com.credit.job.Job;
 import com.credit.job.JobStore;
 import com.credit.job.JobService;
@@ -11,7 +9,6 @@ import com.credit.web.RouteTable;
 import com.credit.web.WebRoutes;
 import com.credit.web.WebContext;
 import com.credit.web.HttpResponses;
-import com.credit.web.SseApi;
 import com.credit.web.ReportViews;
 
 import com.sun.net.httpserver.HttpExchange;
@@ -35,12 +32,9 @@ public final class Main {
     /** 后台调查执行器。兼容门面，实际由 JobService 持有。 */
     final ExecutorService runner;
     final JobStore jobStore;
-    final LibraryStore libraryStore;
-    final String publicBaseUrl;
     final int jobConcurrency;
     final int jobTimeoutSeconds;
     final Path root;
-    final Map<String, String> env;
 
     private final JobService service;
     private final RouteTable routes;
@@ -50,21 +44,16 @@ public final class Main {
         this.jobs = service.jobs;
         this.runner = service.runner;
         this.jobStore = service.jobStore;
-        this.libraryStore = service.libraryStore;
-        this.publicBaseUrl = service.publicBaseUrl;
         this.jobConcurrency = service.concurrency;
         this.jobTimeoutSeconds = service.jobTimeoutSeconds;
         this.root = service.root;
-        this.env = service.env;
         this.routes = WebRoutes.build(new WebContext(service));
     }
 
     static final Set<String> TERMINAL = JobService.TERMINAL;
 
-    record Submission(Job job, boolean reused) {}
-
-    synchronized Submission resume(Job source, String agent, String step) {
-        return from(service.resume(source, agent, step));
+    synchronized JobService.Submission resume(Job source, String agent, String step) {
+        return service.resume(source, agent, step);
     }
 
     synchronized void cancel(Job job) {
@@ -72,40 +61,19 @@ public final class Main {
     }
 
     synchronized Job create(Support.Request r) {
-        return from(service.submit(r, "")).job();
+        return service.submit(r, "").job();
     }
 
-    synchronized Submission submit(Support.Request r, String requestId) {
-        return from(service.submit(r, requestId));
-    }
-
-    private static Submission from(JobService.Submission submission) {
-        return new Submission(submission.job(), submission.reused());
+    synchronized JobService.Submission submit(Support.Request r, String requestId) {
+        return service.submit(r, requestId);
     }
 
     static String validatePublicBaseUrl(String value) {
         return JobService.validatePublicBaseUrl(value);
     }
 
-    String baseUrl(HttpExchange exchange) {
-        return service.baseUrl(exchange);
-    }
-
-    Map<String, Object> submissionResponse(HttpExchange exchange, Submission submission) {
-        return service.submissionResponse(exchange,
-                new JobService.Submission(submission.job(), submission.reused()));
-    }
-
     Map<String, Object> snapshot(Job j) {
         return service.snapshot(j);
-    }
-
-    static void send(HttpExchange exchange, int code, String body, String contentType) throws IOException {
-        HttpResponses.send(exchange, code, body, contentType);
-    }
-
-    static void jsonResponse(HttpExchange exchange, int code, Object data) throws IOException {
-        HttpResponses.json(exchange, code, data);
     }
 
     /** 按显式路由表分发；未注册路径返回 404，未知方法返回 405。 */
@@ -133,10 +101,6 @@ public final class Main {
 
     static String currentReportView(Job job, String archived) throws IOException {
         return ReportViews.currentReportView(job, archived);
-    }
-
-    void stream(HttpExchange exchange, Job j) throws IOException {
-        SseApi.stream(new WebContext(service), exchange, Map.of("jobId", j.id));
     }
 
     void shutdown() {
@@ -172,10 +136,4 @@ public final class Main {
         System.out.println("Server running on http://"
                 + (host.contains(":") ? "[" + host + "]" : host) + ":" + server.getAddress().getPort());
     }
-
-    private static Map<String, Object> map(Object... entries) {
-        return Support.map(entries);
-    }
-
-
 }

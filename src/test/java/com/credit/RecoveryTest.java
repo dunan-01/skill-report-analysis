@@ -53,7 +53,7 @@ public class RecoveryTest {
         var usage = obj(obj(runtime.snapshot()).get("industry"));
         check(usage.get("usage_unavailable").equals(1) && usage.get("duration_ms").equals(40)
                 && usage.get("input_tokens").equals(10) && usage.get("output_tokens").equals(5),"reported tokens only");
-        var revisions = new Agents.Revisions();
+        var revisions = new com.credit.guard.Revisions();
         for (int i=0;i<10;i++) check(!revisions.stalled("progress"+i,List.of("a")),"no fixed attempt limit");
         for (int i=0;i<4;i++) check(revisions.stalled("stuck",List.of("a"))==(i==3),"stall detector");
         first.trail.partial=Map.of("industry",new Agents.Result("独立报告",box));

@@ -173,7 +173,15 @@ export function renderAgents() {
     if (agent.reused) item.append(node('small', '沿用原调查记录'));
     else if (event.time) item.append(node('small', '最近更新：' + new Date(event.time).toLocaleTimeString('zh-CN', {timeZone:'Asia/Shanghai',hour12:false})));
     if (!internal && event.summary) item.append(node('p', event.summary, 'step-summary'));
-    if (event.evidence_refs?.length) item.append(node('small', '证据引用：' + event.evidence_refs.join('、')));
+    if (event.evidence_refs?.length) {
+      const refs = node('small', '证据引用：' + event.evidence_refs.join('、'));
+      if (agent.phaseChecks?.[step]) {
+        const detail = node('details', '');
+        detail.append(node('summary', '查看阶段证据（' + event.evidence_refs.length + '）'));
+        detail.append(refs);
+        item.append(detail);
+      } else item.append(refs);
+    }
     const gaps = [...(event.missing_sources || []), ...(event.unavailable_refs || []).map(ref => ref.reference)].filter(Boolean);
     if (!internal && gaps.length) item.append(node('small', '缺失或未取得的来源：' + [...new Set(gaps)].join('、')));
     if (event.summary_origin === 'model_reported') item.append(node('small', '模型步骤结果摘要，需结合证据复核'));
@@ -207,14 +215,25 @@ export function renderGates() {
   const list = $('workflow-gates');
   const labels = {waiting:'待执行', running:'执行中', retrying:'修正中', succeeded:'已完成', limited:'资料不足', skipped:'已跳过', failed:'失败', cancelled:'已取消'};
   let finished = 0;
+  // 以本次主引擎事件的覆盖关系为准，续跑缺少覆盖信息时使用后端计划。
+  const byCheck = new Map();
+  if (ready && main) {
+    for (const [key, event] of main.steps) {
+      if (!key.startsWith('skill_step:')) continue;
+      const checks = event.covered_checks || event.audit?.covered_checks || main.phaseChecks?.[key] || [];
+      for (const id of checks) byCheck.set(id, event);
+    }
+  }
   const items = gates.map(([title, description], index) => {
-    const event = ready ? main?.steps.get('skill_step:' + index) : null;
+    const key = 'skill_step:' + index;
+    const direct = main?.steps.get(key);
+    const event = ready ? direct || byCheck.get(key) : null;
     const internal = event?.status === 'limited' && systemStep(event);
     const status = internal ? 'succeeded' : event?.status || 'waiting';
     if (['succeeded','limited','skipped','failed','cancelled'].includes(status)) finished++;
     const item = node('li');
     item.dataset.state = status;
-    const summary = internal ? description : event?.summary || event?.audit?.summary || description;
+    const summary = internal || !direct ? description : event?.summary || event?.audit?.summary || description;
     const detail = node('p', summary);
     detail.title = summary;
     item.append(node('span', index, 'gate-index'), node('strong', title), node('span', ready ? labels[status] || status : '待汇总', 'gate-status'), detail);
@@ -222,7 +241,7 @@ export function renderGates() {
   });
   list.replaceChildren(...items);
   $('gate-count').textContent = ready
-    ? (main?.mode === 'offline' ? '模拟 · ' : '') + finished + ' / 10'
+    ? (main?.mode === 'offline' ? '模拟 · ' : '') + finished + ' / ' + gates.length
     : ['failed','partial','cancelled'].includes(store.pipelineStatus) ? '流水线未完成' : '等待全部智能体完成';
 }
 
@@ -327,7 +346,7 @@ export function configureWorkflow(job) {
   store.rerunAvailable = ['succeeded','limited'].includes(job.status) && !!job.can_resume && job.mode === 'agentscope';
   for (const meta of job.nodes || []) {
     store.agentNames[meta.key] = meta.label;
-    const agent = ensureAgent(meta.key); agent.mode = job.mode; agent.dependencies = meta.upstream; agent.focus = meta.focus || []; agent.stepDetails = meta.step_details || {};
+    const agent = ensureAgent(meta.key); agent.mode = job.mode; agent.dependencies = meta.upstream; agent.focus = meta.focus || []; agent.stepDetails = meta.step_details || {}; agent.phaseChecks = meta.phase_checks || {};
   }
   if (job.nodes?.length) {
     const nodes = pipelineOrder(job.nodes);

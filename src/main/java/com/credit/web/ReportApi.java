@@ -18,20 +18,15 @@ public final class ReportApi {
     private ReportApi() {}
 
     public static void report(WebContext ctx, HttpExchange exchange, Map<String, String> params) throws IOException {
-        var job = ctx.service.find(params.get("jobId"));
-        if (job == null) { HttpResponses.notFound(exchange); return; }
-        String name = params.get("key");
-        var path = reportPath(job, name);
-        if (path == null) { HttpResponses.notFound(exchange); return; }
-        var content = Files.readString(path);
-        if (!name.equals("html")) content=ReportLimitations.historical(content);
-        if ("partial".equals(job.status)) content = "【未正式交付，仅供人工复核】\n\n" + content;
-        if (name.equals("html")) content = Reports.compactInvestigationView(ReportViews.currentReportView(job, content));
-        HttpResponses.send(exchange, 200, content, "html".equals(name) ? "text/html" : "text/plain");
+        sendReport(ctx,exchange,params,false);
     }
 
     /** 单技能报告的 HTML 视图，供报告阶段在 iframe 中直接阅读。 */
     public static void reportView(WebContext ctx, HttpExchange exchange, Map<String, String> params) throws IOException {
+        sendReport(ctx,exchange,params,true);
+    }
+
+    private static void sendReport(WebContext ctx,HttpExchange exchange,Map<String,String> params,boolean preview) throws IOException {
         var job = ctx.service.find(params.get("jobId"));
         if (job == null) { HttpResponses.notFound(exchange); return; }
         String name = params.get("key");
@@ -40,10 +35,9 @@ public final class ReportApi {
         var content = Files.readString(path);
         if (!name.equals("html")) content=ReportLimitations.historical(content);
         if ("partial".equals(job.status)) content = "【未正式交付，仅供人工复核】\n\n" + content;
-        var html = name.equals("html")
-                ? Reports.compactInvestigationView(ReportViews.currentReportView(job, content))
-                : Reports.renderSingleSkill(name, content, job.r);
-        HttpResponses.send(exchange, 200, html, "text/html");
+        if (name.equals("html")) content=Reports.compactInvestigationView(ReportViews.currentReportView(job,content));
+        else if (preview) content=Reports.renderSingleSkill(name,content,job.r);
+        HttpResponses.send(exchange,200,content,preview || name.equals("html")?"text/html":"text/plain");
     }
 
     /** 运行中只放行已完成的单技能报告；合并 HTML 仍只在正式交付后可用。 */

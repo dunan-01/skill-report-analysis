@@ -4,37 +4,19 @@ import com.credit.support.AuditTrail;
 import java.util.*;
 import static com.credit.support.Support.*;
 
-/** One isolated session per request. Adjacent checks may share an envelope, never a verdict. */
+/** One isolated session per phase or correction. */
 final class StepSessions implements SkillExecution.StepReply {
     private final AgentScopeAgent analyst;
     private final AgentScopeAgent.Settings settings;
     private final Toolbox box;
     private final AuditTrail trail;
     private final String system;
-    private final Map<String,List<Skills.Step>> groups;
-    private final Map<String,AgentScopeAgent.Response> pending = new HashMap<>();
-    private final Set<String> attempted = new HashSet<>();
-
     StepSessions(AgentScopeAgent analyst, AgentScopeAgent.Settings settings, Toolbox box, AuditTrail trail, String system) {
         this.analyst=analyst;
         this.settings=settings;
         this.box=box;
         this.trail=trail;
         this.system=system;
-        var context = obj(parse(resource("skill-context.json")));
-        groups = Skills.groups(box.node,obj(context.get("step_groups")));
-    }
-
-    AgentScopeAgent.Response take(String id) { return pending.remove(id); }
-
-    List<String> groupFor(String id) {
-        if (!attempted.contains(id) && groups.containsKey(id)) return groups.get(id).stream().map(Skills.Step::id).toList();
-        return List.of();
-    }
-
-    void reject() {
-        // Later checks in the same response may depend on a rejected conclusion.
-        pending.clear();
     }
 
     // A tool call can add fields after the schema has been sent. In that case
@@ -60,36 +42,7 @@ final class StepSessions implements SkillExecution.StepReply {
     }
 
     public AgentScopeAgent.Response call(String prompt) throws Exception {
-        String id=box.activeStep;
         var session=analyst.stepAgent(settings,box,trail,system+SkillContextPlan.forStep(box).referenceText(box.node.skill()));
-        var group=groups.get(id);
-        if (group==null || !attempted.add(id)) return session.invoke(prompt,schema(SkillExecution.SCHEMA));
-        var properties=map();
-        var tasks=new StringBuilder();
-        for (var step : group) {
-            properties.put(step.id(),schema(SkillExecution.SCHEMA));
-            if (!step.id().equals(id)) tasks.append("\n").append(step.label()).append("\n").append(step.instructions());
-        }
-        var schema=map("type","object","additionalProperties",false,"properties",properties,"required",List.copyOf(properties.keySet()));
-        var reply=session.invoke(prompt+tasks+"\n【合并检查】按顺序完成以上检查。仅返回一个对象，键依次为 "
-                +json(properties.keySet())+"，每个值各自符合步骤JSON要求。分别填写证据、缺口与状态，前提不成立时注明未执行。",schema);
-        try {
-            var groupResult=decodeGroup(reply,properties.keySet());
-            for (String key : properties.keySet()) {
-                var value=obj(groupResult.value().get(key));
-                pending.put(key,new AgentScopeAgent.Response(key.equals(id) ? reply.raw() : json(value),value,groupResult.method()));
-            }
-            return pending.remove(id);
-        } catch (IllegalArgumentException invalid) {
-            return new AgentScopeAgent.Response(reply.raw(),map("invalid_group",invalid.getMessage()));
-        }
-    }
-
-    static SkillExecution.Parsed decodeGroup(AgentScopeAgent.Response reply,Set<String> expected) {
-        var decoded=SkillExecution.decode(reply.raw(),reply.structured());
-        var values=decoded.value();
-        if (!values.keySet().equals(expected) || values.values().stream().anyMatch(v -> !(v instanceof Map<?,?>)))
-            throw new IllegalArgumentException("合并检查结果必须逐项包含 "+expected);
-        return decoded;
+        return session.invoke(prompt,schema(SkillExecution.SCHEMA));
     }
 }

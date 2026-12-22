@@ -47,8 +47,13 @@
     "esMonths": 120,
     "entstatus_normal": 1,
     "rec_12months_alters": 0,
-    "sh_10per_names": [],
-    "inv_org_10per_names": [],
+    "sh_10per_names": [
+      "模拟股东甲有限公司"
+    ],
+    "inv_org_10per_names": [
+      "模拟关联企业甲",
+      "模拟关联企业乙"
+    ],
     "funded_ratio": 0,
     "rec_24months_legal_alt_count": 0,
     "rec_24months_share_alt_count": 0,
@@ -57,14 +62,14 @@
     "rec_24mon_stock_pawn_counts": 0,
     "rec_24mon_shares_frost_counts": 0,
     "rec_12mon_ent_inv_large_flag": 0,
-    "top1_sh_name": "模拟股东甲",
+    "top1_sh_name": "模拟股东甲有限公司",
     "ent_related_person_list": [
       "模拟法人甲"
     ],
     "last_6mths_altitem_times": 0,
     "last_24mths_altitem_times": 0,
     "ent_acct_year_flag": 0,
-    "ctrl_sh_ent_name": null,
+    "ctrl_sh_ent_name": "模拟股东甲有限公司",
     "dom": "模拟省模拟市模拟路1号",
     "reg_org_district": "模拟区",
     "rec_12m_nm_ad_leg_sh_alt_count": 0,
@@ -79,12 +84,15 @@
     "last_6mths_name_addr_alt_times": 0,
     "last_24mths_name_addr_alt_times": 0,
     "sh_ent_names": [
-      "模拟股东甲"
+      "模拟股东甲有限公司"
     ],
-    "inv_org_names": [],
+    "inv_org_names": [
+      "模拟关联企业甲",
+      "模拟关联企业乙"
+    ],
     "rec_24mon_shares_frost_flag": 0,
     "all_sh_names": [
-      "模拟股东甲",
+      "模拟股东甲有限公司",
       "模拟股东乙"
     ],
     "frname": "模拟法人甲",
@@ -101,22 +109,31 @@
     "revokedEntList": [],
     "exec_money_sum": -1,
     "rev_date": "",
-    "sh_30per_names": [],
+    "sh_30per_names": [
+      "模拟股东甲有限公司"
+    ],
     "esDays": 3650,
     "ent_full_acct_years": 0,
     "real_register_capital": 1000.0,
     "rec_or_reg_capital": 0,
     "rec_12m_sh_shock_alt_count": 0,
     "rec_1m_leg_alt_count": 0,
-    "sh_25per_names": [],
+    "sh_25per_names": [
+      "模拟股东甲有限公司"
+    ],
     "rec_1m_nm_addr_leg_alt_count": 0,
     "esYears66": 0,
     "is_help_county": 0,
     "rec_1m_nm_addr_alt_count": 0,
     "rec_24months_legal_alt_flag": 0,
     "brnCreditCodeList": [],
-    "sh_20per_names": [],
-    "inv_org_20per_names": [],
+    "sh_20per_names": [
+      "模拟股东甲有限公司"
+    ],
+    "inv_org_20per_names": [
+      "模拟关联企业甲",
+      "模拟关联企业乙"
+    ],
     "pre_reg_org_code": null,
     "pre_industry_code": "34",
     "rec_24months_legal_alt_times": 0,

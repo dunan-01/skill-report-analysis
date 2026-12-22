@@ -78,7 +78,7 @@ if(model){
   page.job={mode:'agentscope',nodes:metadata,workflow:Object.fromEntries(roots.map(key=>[key,workflows[key]]))};vm.runInContext('configureWorkflow(job)',page);
   let cursor=0;for(const key of roots){
     page.ev={id:++cursor,agent:key,step:'agent',status:'running',message:'开始',time:'2026-12-06T10:00:00+08:00'};vm.runInContext('applyEvent(ev)',page);
-    const firstStep=workflows[key].find(([step])=>step.startsWith('skill_step:'))[0];const analysis=model.find(e=>e.agent===key&&e.step===firstStep&&e.status==='running');page.ev={...model.find(e=>e.agent===key&&e.step==='skill_step:2'&&e.status==='limited'),id:++cursor};vm.runInContext('applyEvent(ev)',page);page.ev={...analysis,id:++cursor};vm.runInContext('applyEvent(ev)',page);
+    const firstStep=workflows[key].find(([step])=>step.startsWith('skill_step:'))[0];const analysis=model.find(e=>e.agent===key&&e.step===firstStep&&e.status==='running');page.ev={...model.find(e=>e.agent===key&&e.step.startsWith('skill_step:')&&e.step!==firstStep&&e.status==='limited'),id:++cursor};vm.runInContext('applyEvent(ev)',page);page.ev={...analysis,id:++cursor};vm.runInContext('applyEvent(ev)',page);
   }
   const summaries=new Set(),scopes=new Set();
   for(const key of roots){page.key=key;vm.runInContext('selectedAgent=key;renderAgents()',page);summaries.add(dom.getElementById('agent-summary').textContent);const row=dom.getElementById('agent-steps').children.find(e=>e.children.some(child=>child.className==='step-summary'));assert.ok(row,key+' renders concrete scope');scopes.add(row.children.find(c=>c.className==='step-summary').textContent);}
@@ -222,20 +222,31 @@ vm.runInContext("ensureAgent('industry').steps.clear();ensureAgent('industry').s
 
 assert.ok(allText(dom.getElementById('agent-steps')).includes('完整的业务限定仅在中间栏'));
 assert.ok(allText(dom.getElementById('agent-steps')).includes('中间栏独有的证据引用'));
-page.gateFixture = [auditEvent(21,'due_diligence','skill_step:0','succeeded',{summary:'核对来源'}),auditEvent(22,'due_diligence','skill_step:1','limited',{summary:'材料不足'})];
-vm.runInContext("eventCursor=0; agents.clear();configureWorkflow({nodes:[{key:'industry',label:'行业分析'},{key:'due_diligence',label:'尽调主引擎'}]});for(const e of gateFixture) applyEvent({...e,...e.audit})",page);
+page.gatePlan = [['dependencies','依赖'],['data','准备资料'],['skill_step:0','阶段0：核对调查资料和上游报告'],
+  ['skill_step:4','阶段1：主体、治理与集团关系'],['skill_step:5','阶段2：行业定位与市场环境'],
+  ['skill_step:6','阶段3：经营真实性与交叉验证'],['skill_step:7','阶段4：财务状况与还款能力'],
+  ['skill_step:8','阶段5：资信、红线与授信建议'],['report','生成报告'],['validation','交付校验']];
+page.gateFixture = [0,4,5,6,7,8].map((id,i)=>auditEvent(15+i,'due_diligence','skill_step:'+id,
+  id===4?'limited':'succeeded',{covered_checks:id===4?['skill_step:4','skill_step:1','skill_step:2','skill_step:3']:undefined,summary:id===4?'材料不足':'主引擎结果'+id}));
+vm.runInContext("eventCursor=0; agents.clear();configureWorkflow({nodes:[{key:'industry',label:'行业分析'},{key:'due_diligence',label:'尽调主引擎',phase_checks:{'skill_step:8':['skill_step:8','skill_step:9']}}],workflow:{due_diligence:gatePlan}});for(const e of gateFixture) applyEvent({...e,...e.audit})",page);
 const timeline=dom.getElementById('workflow-gates');
 assert.equal(timeline.children.length,10);
-assert.ok(!allText(timeline).includes('核对来源'));
-vm.runInContext("applyEvent({id:23,agent:'due_diligence',step:'agent',status:'succeeded'})",page);
-assert.ok(!allText(timeline).includes('降级'));
+assert.ok(!allText(timeline).includes('主引擎结果'));
+vm.runInContext("applyEvent({id:22,agent:'industry',step:'skill_step:4',status:'succeeded',summary:'行业结果'});applyEvent({id:23,agent:'due_diligence',step:'agent',status:'succeeded'})",page);
+assert.ok(timeline.children.every(item=>allText(item).includes('待汇总')));
+assert.ok(!allText(timeline).includes('材料不足'));
 assert.ok(!allText(operations).includes('尽调主引擎'));
 assert.equal(dom.getElementById('gate-count').textContent,'等待全部智能体完成');
 vm.runInContext("applyEvent({id:24,agent:'industry',step:'agent',status:'succeeded'})",page);
-assert.equal(dom.getElementById('gate-count').textContent,'2 / 10');
-assert.ok(allText(timeline.children[0]).includes('核对来源'));
-assert.ok(allText(timeline.children[1]).includes('资料不足'));
+assert.equal(dom.getElementById('gate-count').textContent,'10 / 10');
+assert.ok(!allText(timeline).includes('行业结果'));
+assert.ok(allText(timeline.children[0]).includes('主引擎结果0'));
+for (const i of [1,2,3,4]) assert.ok(allText(timeline.children[i]).includes('资料不足'));
+assert.ok(allText(timeline.children[1]).includes('基础材料合规检查'));
+assert.ok(allText(timeline.children[4]).includes('材料不足'));
+assert.ok(allText(timeline.children[8]).includes('主引擎结果8'));
 assert.ok(allText(timeline.children[9]).includes('授信额度测算与调查结论'));
+assert.ok(allText(timeline.children[9]).includes('已完成'));
 assert.ok(allText(operations.children[0]).includes('尽调主引擎'));
 dom.getElementById('agent-list').children[1].onclick();
 assert.equal(dom.getElementById('agent-detail-title').textContent,'尽调主引擎');
@@ -253,7 +264,7 @@ assert.equal(page.reviewEvents[1].audit.action,'受限稿已交接，须人工�
 assert.equal(vm.runInContext('agentStatus({status:"limited",reused:true})',page),'已沿用');
 assert.equal(vm.runInContext('agentStatus({status:"limited", duration:125})',page),'已完成 · 2分5秒','completed delivery label');
 assert.equal(vm.runInContext('agentStatus({status:"succeeded",steps:new Map([["s",{validation_level:"step_limited"}]]),duration:125})',page),'已完成 · 2分5秒');
-console.log('PASS compact pipeline, ten gates, global milestones and unchanged center details');
+console.log('PASS compact pipeline, ten gates mapped to main engine phases, global milestones and unchanged center details');
 
 // Exercise the real workflow with the main engine declared before two of its dependencies.
 {

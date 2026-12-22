@@ -29,7 +29,7 @@ public class PolicyTest {
         ConfigCheck.validate(Map.of());
         String workflow=Workflow.readConfig();
         rejects(()->Workflow.parse(workflow.replace("\"profile\": \"standard\"","\"profile\": \"missing\"")));
-        check(Workflow.parse(workflow.replace("\"profile\": \"standard\"","\"profile\": \"warning\"")).get(0)
+        check(Workflow.parse(workflow.replaceFirst("\"profile\": \"standard\"","\"profile\": \"warning\"")).get(0)
                 .strategy().profile()==com.credit.agent.ExecutionStrategy.Profile.WARNING,"profile is configured");
         rejects(()->ReportRules.evaluate(List.of("unknown"),"industry","","",false));
         var r=map("id","test","type","any","values",List.of("必填"),"message","缺字段","severity","warning","action","revise");

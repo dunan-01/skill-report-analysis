@@ -105,11 +105,6 @@ public final class Analysis {
                 ));
             }
 
-            var htmlPath = audit.root.resolve("reports")             // 合并 HTML 路径
-                    .resolve(subdir + ".html");
-            Support.write(htmlPath, Reports.render(bodies, req));    // 渲染所有技能报告到单页 HTML
-
-            paths.put("html", htmlPath);
             var redlinePath = audit.root.resolve("redline-review.json");
             var snapshot=financial!=null
                     ? com.credit.report.RiskLibrary.snapshot(financial.toolbox().facts(),req.period())
@@ -117,8 +112,30 @@ public final class Analysis {
             String sourceKey=Support.NODES.stream().filter(n->n.strategy().riskReview()).findFirst().orElseThrow().key();
             var sourceSteps=results.containsKey(sourceKey)?results.get(sourceKey).toolbox().skillStepEvents
                     :Support.arr(Support.obj(Support.parse(single.handoffs().get(sourceKey))).get("steps"));
-            var review=RedlineReview.build(bodies,req.mode(),snapshot,req.period(),limited.contains(sourceKey),sourceSteps);
-            if(!provider.real())review.put("notice",review.get("notice")+"当前业务数据含模拟数据。");
+            var review=results.containsKey(sourceKey) && !results.get(sourceKey).toolbox().redlineReview.isEmpty()
+                    ? results.get(sourceKey).toolbox().redlineReview : RedlineReview.build(bodies,req.mode(),snapshot,req.period(),limited.contains(sourceKey),sourceSteps);
+            // 单项重跑保留其他智能体正文。财务快照变化时只重排新任务副本的系统红线区。
+            if (single!=null && !results.containsKey(sourceKey) && Boolean.TRUE.equals(single.review().get("report_bound"))) {
+                if (financial==null && com.credit.report.RiskLibrary.HASH.equals(single.review().get("policy_hash"))) {
+                    review=single.review();
+                } else {
+                    String updated=RedlineReview.render(bodies.get(sourceKey),review);
+                    bodies.put(sourceKey,updated);
+                    Support.write(paths.get(sourceKey),updated);
+                    Support.write(audit.root.resolve("reports/live/"+sourceKey+".md"),updated);
+                    var handoff=new LinkedHashMap<>(Support.obj(Support.parse(single.handoffs().get(sourceKey))));
+                    handoff.put("report_sha256",Support.sha(updated));
+                    Support.write(audit.root.resolve("handoffs/"+sourceKey+".json"),Support.json(handoff));
+                    review.put("report_bound",true);
+                }
+            }
+            if (!provider.real() && !str(review.get("notice")).contains("模拟数据"))
+                review.put("notice",review.get("notice")+"当前业务数据含模拟数据。");
+            var htmlPath = audit.root.resolve("reports")             // 合并 HTML 路径
+                    .resolve(subdir + ".html");
+            Support.write(htmlPath, Reports.render(bodies, req));    // 渲染所有技能报告到单页 HTML
+
+            paths.put("html", htmlPath);
             Support.write(redlinePath,Support.json(review));
             paths.put("redline_review", redlinePath);
 

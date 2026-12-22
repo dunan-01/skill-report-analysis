@@ -41,10 +41,6 @@ public final class ReportViews {
             reports.put(node.key(), job.artifacts.containsKey(node.key())
                     ? ReportLimitations.historical(Files.readString(job.artifacts.get(node.key())))
                     : "# " + node.label() + "\n\n本历史调查未执行此新增技能，无可用报告。");
-        var timestamp = Pattern.compile("<time datetime=\"([^\"]+)\"").matcher(archived);
-        String generatedAt = timestamp.find()
-                ? timestamp.group(1)
-                : job.finished == null ? job.started : job.finished;
-        return Reports.render(reports, job.r, generatedAt);
+        return Reports.render(reports, job.r);
     }
 }

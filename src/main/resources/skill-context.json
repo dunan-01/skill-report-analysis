@@ -1,19 +1,12 @@
 {
   "default_budget_chars": 28000,
   "history_budget_chars": 6000,
-  "step_groups": {
-    "industry": [[1, 2], [3, 4, 5]],
-    "risk_evidence": [[2, 3, 4]],
-    "verification": [[1, 2]],
-    "equity": [[6, 7]],
-    "risk_extraction": [[2, 3], [5, 6]],
-    "enterprise_warning": [[5, 6]]
-  },
   "deterministic_steps": {
     "industry": [0],
     "verification": [0],
     "due_diligence": [0],
     "equity": [0],
+    "risk_extraction": [0],
     "financial": [0]
   },
   "field_groups": {

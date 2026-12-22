@@ -117,6 +117,7 @@ public final class ConfigCheck {
                 fail("技能 "+node.key()+" 的 execution 与 workflow 不一致");
             if (!node.onDemand() && (allowed.isEmpty() || p.containsKey("required_tools")))
                 fail("预加载技能 "+node.key()+" 须配置非空 allowed_tools，全部按顺序执行，无需 required_tools");
+            if (p.containsKey("mock_preload_all")) fail("请改用统一的 required_tools");
             if (node.onDemand() && p.containsKey("required_tools")) {
                 var required = toolList(p,"required_tools",node.key());
                 for (String tool : required) {
@@ -146,12 +147,7 @@ public final class ConfigCheck {
     public static void checkSkillContext(Map<String, Object> config, List<Support.Node> nodes, Map<String, Object> provider) {
         int defaults = limit(config, "default_budget_chars", 28000, 4000, 150000);
         limit(config, "history_budget_chars", 6000, 500, 50000);
-        var groups = obj(config.get("step_groups"));
-        for (String name : groups.keySet()) {
-            var node = nodes.stream().filter(n -> n.key().equals(name)).findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("合并检查引用未启用节点："+name));
-            Skills.groups(node,groups);
-        }
+        if (!obj(config.get("step_groups")).isEmpty()) fail("step_groups 已移除，请使用 analysis-phases.json");
         var fieldGroups = obj(config.get("field_groups"));
         var deterministic = obj(config.get("deterministic_steps"));
         for (String name : deterministic.keySet()) {
@@ -170,7 +166,7 @@ public final class ConfigCheck {
             var node = nodes.stream().filter(n -> n.skill().equals(skill)).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("配置一致性校验失败：skill-context.json 引用了未启用的技能：" + skill));
             var allowed = allowed(node, provider);
-            var steps = Skills.steps(node);
+            var steps = Skills.checklist(node);
             obj(entry.getValue()).forEach((title, raw) -> {
                 var rule = obj(raw);
                 var step = steps.stream().filter(s -> s.label().endsWith("：" + title)).findFirst()

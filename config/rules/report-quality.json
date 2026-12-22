@@ -1,0 +1,38 @@
+{
+  "equity": {
+    "min_gaps": 14,
+    "gaps_per_observation": 5
+  },
+  "financial": {
+    "min_gaps": 12,
+    "gaps_per_observation": 4
+  },
+  "due_diligence": {
+    "min_gaps": 18,
+    "gaps_per_observation": 5
+  },
+  "industry": {
+    "min_gaps": 15,
+    "gaps_per_observation": 5
+  },
+  "risk_evidence": {
+    "min_gaps": 16,
+    "gaps_per_observation": 6
+  },
+  "verification": {
+    "min_gaps": 24,
+    "gaps_per_observation": 8
+  },
+  "related_party": {
+    "min_gaps": 22,
+    "gaps_per_observation": 7
+  },
+  "risk_extraction": {
+    "min_gaps": 24,
+    "gaps_per_observation": 8
+  },
+  "enterprise_warning": {
+    "min_gaps": 22,
+    "gaps_per_observation": 7
+  }
+}

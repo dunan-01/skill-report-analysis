@@ -99,6 +99,12 @@ public final class Sheet2ContractsTest {
         try {
             var live=config();obj(live.get("endpoints")).forEach((k,v)->{var ep=obj(v);ep.put("contract_confirmed",true);ep.put("url","http://127.0.0.1:"+server.getAddress().getPort()+"/"+k);if(k.equals("financial_info"))ep.put("financial_currency","CNY");});
             Path dir=Files.createTempDirectory("sheet2-http-");Path f=dir.resolve("live.json");write(f,json(live));var env=Map.of("DATA_PROVIDER_MODE","real","DATA_PROVIDER_CONFIG",f.toString());
+            var mockProvider=DataProvider.configured(Map.of());
+            var realProvider=DataProvider.configured(env);
+            for (var node:com.credit.support.Support.NODES)
+                check(realProvider.requiredTools(node.key()).equals(mockProvider.requiredTools(node.key()))
+                        && realProvider.tools(node.key()).equals(mockProvider.tools(node.key())),"mode independent tools "+node.key());
+            check(realProvider.requiredTools("due_diligence").size()==7,"seven required tools in real mode");
             var direct = DataProvider.configured(env).loadTool("verification","query_business_info",r);
             check(json(direct).contains("DIFFERENT-TEST-CODE"),"business credit_code preserved independently of entIdNo");
             received.clear();

@@ -25,7 +25,7 @@ public class NativeStructuredAbTest {
             for (String key : new String[]{"native", "baseline"}) {
                 var metrics = obj(result.get(key));
                 check("succeeded".equals(metrics.get("status")), key + " completed: " + metrics.get("error"));
-                check(((Number) metrics.get("steps_total")).intValue() == 70, key + " ran all 70 steps");
+                check(((Number) metrics.get("steps_total")).intValue() == 14, key + " ran all 14 phases");
                 check(((Number) metrics.get("steps_failed")).intValue() == 0, key + " no failed step");
                 check(((Number) metrics.get("evidence_refs_total")).intValue() > 0, key + " has evidence refs");
                 check(((Number) metrics.get("model_calls")).intValue() > 0, key + " has model calls");
@@ -46,7 +46,7 @@ public class NativeStructuredAbTest {
                     && summary.containsKey("baseline_error_rate"), "comparison carries rates and timing");
             System.out.println("AB native=" + json(nativeRun));
             System.out.println("AB baseline=" + json(baseline));
-            System.out.println("PASS native structured A/B comparison (70 steps each, parse method and metrics differ)");
+            System.out.println("PASS native structured A/B comparison (14 phases each, parse method and metrics differ)");
         }
     }
 }

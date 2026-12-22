@@ -12,7 +12,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Full SDK execution against a local model stub: all 70 real steps and isolated writers. */
+/** Full SDK execution against a local model stub: all planned steps and phases and isolated writers. */
 public class ProgressDisplayTest {
     static int checks;
     static void check(boolean condition,String message){checks++;if(!condition)throw new AssertionError(message);}
@@ -42,16 +42,12 @@ public class ProgressDisplayTest {
             if(!writer){
                 // The official SDK requests structured output through its generate_response tool.
                 String all=json(messages);
-                var matches=java.util.regex.Pattern.compile("步骤(\\d+)：").matcher(all);int step=0;while(matches.find())step=Integer.parseInt(matches.group(1));
+                var matches=java.util.regex.Pattern.compile("阶段(\\d+)：").matcher(all);int step=0;while(matches.find())step=Integer.parseInt(matches.group(1));
                 String status=step==2?"insufficient_data":step==3?"not_applicable":"completed";
-                String summary=current.get().label()+"："+(step==2?"资料不足，待核实。":step==3?"本项不适用。":"已整理本步骤证据。");
+                String summary=current.get().label()+"：依据当前资料，"+(step==2?"资料不足，待核实。":step==3?"本项不适用。":"已整理本步骤证据。");
                 var value=map("status",status,"summary",summary,"evidence_refs",List.of(Skills.onDemand(current.get().key()) ? "Skill参考资料" : Skills.tools(current.get().key()).get(0)));
                 if (step==failedStep.get()) value.put("evidence_refs",List.of("E000000000000"));
-                value=ModelStub.batch(all,value);
-                if (injectBadEvidence.get() && value.containsKey("skill_step:4")) {
-                    obj(value.get("skill_step:3")).put("evidence_refs",List.of("E000000000000"));
-                    obj(value.get("skill_step:4")).put("summary","不得继承的后续结论");
-                }
+                if (injectBadEvidence.compareAndSet(true,false)) value.put("evidence_refs",List.of("E000000000000"));
                 String name=arr(body.get("tools")).stream().map(t->obj(obj(t).get("function"))).map(f->str(f.get("name"))).filter(n->n.equals("generate_response")).findFirst().orElse("");
                 if(name.isEmpty()){message=map("role","assistant","content",json(value));finish="stop";}
                 else {message=map("role","assistant","content",null,"tool_calls",List.of(map("id","result-"+step,"type","function","function",map("name",name,"arguments",json(map("response",value))))));finish="tool_calls";}
@@ -93,8 +89,13 @@ public class ProgressDisplayTest {
                     var required=DataProvider.configured(Map.of()).requiredTools(n.key());
                     for(String tool:required) check(eventId(trail,"tool:"+tool,"succeeded")<eventId(trail,steps.get(0).id(),"running"),"required data guaranteed before first model step");
                     check(trail.after(0).stream().filter(e->str(e.get("step")).startsWith("tool:")).allMatch(e->"required_tool".equals(e.get("execution_origin"))&&required.contains(str(e.get("step")).substring(5))),"no optional automatic query when model does not request tools");
+                    if(n.strategy().direct()) {
+                        check(requests.size()==1 && json(requests).contains("独立完成深度分析") &&
+                                json(requests).contains("source_data") && !json(requests).contains("不重复分析"),"direct report "+n.key());
+                    } else {
                     check(json(requests.get(0)).contains("queried_data"),"required results reach first step");
                     check(json(requests.get(0)).contains("本技能允许自主选择的工具"),"skill-level permissions supplied");
+                    }
                 } else {
                 check(trail.after(0).stream().filter(e->str(e.get("step")).startsWith("tool:")).allMatch(e->e.get("parent_step").equals("data") && e.get("execution_origin").equals("preflight")),"skipped model lookups are covered by real audited preflight calls");
                 for(String tool:Skills.tools(n.key())) check(eventId(trail,"tool:"+tool,"succeeded")<eventId(trail,steps.get(0).id(),"running"),"all required data precedes the very first business step");
@@ -103,17 +104,19 @@ public class ProgressDisplayTest {
                 check(trail.after(0).stream().filter(e->str(e.get("step")).startsWith("skill_step:")&&e.get("status").equals("running")).allMatch(e->!arr(e.get("step_focus")).isEmpty()),"every current step has actual planned checks");
                 check(eventId(trail,"report","succeeded")<eventId(trail,"validation","running"),"report before validation");
                 var writerRequests=requests.stream().filter(b->json(arr(b.get("messages")).get(0)).contains("最终客户报告撰写Agent")).toList();
-                var checksByGroup=arr(obj(obj(parse(resource("skill-context.json"))).get("step_groups")).get(n.key()));
-                int saved=checksByGroup.stream().mapToInt(g->arr(g).size()-1).sum();
-                check(requests.size()-writerRequests.size()==steps.size()-saved-deterministic,"exact batch count "+n.key());
+                check(requests.size()-writerRequests.size()==steps.size()-deterministic,"phase call count "+n.key());
                 for(var request:requests) {
                     var messages=arr(request.get("messages"));
                     check(messages.stream().noneMatch(m->"assistant".equals(obj(m).get("role"))),"fresh session "+n.key());
                 }
                 check(!writerRequests.isEmpty(),"separate report writer");
-                if (n.key().equals("related_party") || n.key().equals("financial")) {
+                if (n.key().equals("financial")) {
+                    check(json(requests.get(0)).contains("扣除资本开支及本息后的余额") && !json(requests.get(0).get("tools")).contains("calculate_financial_indicators"),"financial phases use precomputed indicators");
+                    check(json(writerRequests.get(0)).contains("12.41%"),"financial writer receives prefilled cells");
+                }
+                if (n.key().equals("related_party")) {
                     var firstTools=json(requests.get(0).get("tools"));
-                    String supplemental=n.key().equals("financial") ? "calculate_financial_indicators" : "get_transaction_flows";
+                    String supplemental="get_transaction_flows";
                     check(firstTools.contains(supplemental),"omitted results remain queryable via SDK");
                     for (String tool:Skills.tools(n.key())) if (!tool.equals(supplemental))
                         check(!firstTools.contains(tool),"do not offer a duplicate query "+tool);
@@ -150,19 +153,16 @@ public class ProgressDisplayTest {
             var retryTrail = new AuditTrail(root.resolve("batch-retry"),r);
             var retryResult = Agents.run(current.get(),r,Map.of(),retryTrail,env);
             injectBadEvidence.set(false);
-            check(requests.size()==7 && requests.stream().filter(b->json(b).contains("【合并检查】")).count()==1,
-                    "one batch, single correction and fresh dependent check");
+            check(requests.size()==4 && !retryResult.limited(),"two phases, single correction and writer");
             check(retryTrail.after(0).stream().filter(e->"retrying".equals(e.get("status"))).map(e->e.get("step"))
-                    .toList().equals(List.of("skill_step:3")),"retry only invalid member");
-            check(!retryResult.limited() && !json(retryResult.toolbox().skillStepEvents).contains("不得继承的后续结论"),
-                    "discard later batch claims after invalid evidence");
+                    .toList().equals(List.of("skill_step:1")),"retry only rejected phase");
             current.set(node("related_party"));
-            for (int id:List.of(4,1)) {
+            for (int id:List.of(2,1)) {
                 requests.clear();
                 failedStep.set(id);
                 var local=new AuditTrail(root.resolve("step-failure-"+id),r);
                 var result=Agents.run(current.get(),r,Map.of(),local,env);
-                check(result.limited()==(id==1),"only core failure restricts an otherwise validated report");
+                check(result.limited(),"only core failure restricts an otherwise validated report");
                 check(result.report().contains("调查限制及待核实事项") && !result.report().contains("受限交付") && result.report().contains("综合判断待核实")==result.limited(),"delivery notice");
                 check(result.toolbox().failedSteps().equals(List.of("skill_step:"+id)),"isolate exactly one step");
                 check(requests.stream().filter(b->json(b).contains("上次结果未通过校验")).count()==1,"one correction only");
@@ -215,7 +215,7 @@ public class ProgressDisplayTest {
             } finally {app.shutdown();}
             check(NODES.size()==9,"nine enabled skills");
             check(NODES.stream().filter(n->n.upstream().isEmpty()).count()==5,"five independent roots");
-            check(total==70,"all sixty-four enabled business steps executed");
+            check(total==23,"all planned steps and phases executed");
             var details=map();for(Node n:NODES)details.put(n.key(),Skills.stepDetails(n));
             write(root.resolve("step-details.json"),json(details));
             write(root.resolve("events.json"),json(recorded));write(root.resolve("workflows.json"),json(workflows));

@@ -242,9 +242,7 @@ public final class AgentScopeAgent {
         return new AgentScopeAgent(settings, toolbox, trail, prompt, model, false);
     }
 
-    public record Response(String raw, Map<String, Object> structured, String parseMethod) {
-        public Response(String raw, Map<String,Object> structured) { this(raw,structured,null); }
-    }
+    public record Response(String raw, Map<String,Object> structured) {}
 
     public String reply(String input) throws Exception {
         return invoke(input, null).raw();

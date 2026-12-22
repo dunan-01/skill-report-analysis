@@ -256,6 +256,7 @@ public final class JobService {
                 "restart_steps", Skills.onDemand(n.key()) && TERMINAL.contains(j.status)
                         ? Skills.steps(n).stream().collect(java.util.stream.Collectors.toMap(Skills.Step::id,
                             Skills.Step::label, (a, b) -> a, java.util.LinkedHashMap::new)) : Support.map(),
+                "phase_checks", Skills.phaseChecks(n),
                 "step_details", Skills.stepDetails(n)
             )).toList(),
             "audit_url", "/api/jobs/" + j.id + "/audit",

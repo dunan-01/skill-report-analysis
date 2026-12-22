@@ -50,7 +50,7 @@ public class LogicParityRegressionTest {
         Path root=Files.createTempDirectory("credit-step-parity-");
         var generic=new Toolbox(node("industry"),r);var trail=new AuditTrail(root.resolve("retry"),r);AtomicInteger calls=new AtomicInteger();
         AgentScopeAgent.prepareRequiredData(generic,trail);
-        SkillExecution.execute(prompt->{int count=calls.incrementAndGet();return new AgentScopeAgent.Response(count==1?"没有JSON":"",count==1?null:map("status","insufficient_data","summary","资料不足","evidence_refs",List.of("用户材料")));},node("industry"),"task",root.resolve("retry"),generic,trail);
+        SkillExecution.execute(prompt->{int count=calls.incrementAndGet();return new AgentScopeAgent.Response(count==1?"没有JSON":"",count==1?null:map("status","insufficient_data","summary","缺少可确认的行业资料，无法评估竞争地位","evidence_refs",List.of()));},node("industry"),"task",root.resolve("retry"),generic,trail);
         check(calls.get()==Skills.steps(node("industry")).size(),"exactly one format retry, completed steps and deterministic step are not rerun");
         check(generic.skillStepEvents.size()==Skills.steps(node("industry")).size()&&generic.skillStepEvents.stream().allMatch(v->
                 "java_rule".equals(obj(v).get("summary_origin")) ? "succeeded".equals(obj(v).get("status")) : "limited".equals(obj(v).get("status"))),"limited is a valid business outcome and step 0 is deterministic");
@@ -69,7 +69,7 @@ public class LogicParityRegressionTest {
         check(emptyTrail.after(0).stream().anyMatch(e->e.get("status").equals("failed"))&&emptyTrail.after(0).stream().noneMatch(e->e.get("status").equals("succeeded")),"no-data query stays failed in the audit");
         var broken=new Toolbox(node("industry"),r);broken.activeStep="skill_step:0";
         var brokenTrail=new AuditTrail(root.resolve("broken-source"),r);boolean sourceError=false;
-        try{AgentScopeAgent.executeTool(broken,brokenTrail,"query_business_info",map(),broken.activeStep,"agent_tool");}catch(IllegalArgumentException expected){sourceError=true;}
+        try{AgentScopeAgent.executeTool(broken,brokenTrail,"query_litigation",map(),broken.activeStep,"agent_tool");}catch(IllegalArgumentException expected){sourceError=true;}
         check(sourceError&&broken.successfulTools.isEmpty()&&brokenTrail.after(0).stream().anyMatch(e->e.get("status").equals("failed")),"out-of-skill source call is rejected and audited");
         var settings=new AgentScopeAgent.Settings("http://127.0.0.1:1/v1","test","test",false);
         var analyst=new AgentScopeAgent(settings,generic,trail,"分析系统提示");

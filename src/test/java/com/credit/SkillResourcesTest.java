@@ -30,10 +30,10 @@ public final class SkillResourcesTest {
                 expected.add(name);
                 check(resource(name).equals(Files.readString(source)), "packaged content matches canonical source: " + source);
             }
-            check(!Skills.steps(node).isEmpty(), "skill steps parse from classpath: " + node.key());
+            check(!Skills.checklist(node).isEmpty(), "skill steps parse from classpath: " + node.key());
         }
         check(new TreeSet<>(resourceFiles("skills")).equals(expected), "only canonical skill instructions, templates and references packaged");
-        check(NODES.stream().mapToInt(n -> Skills.steps(n).size()).sum() == 70, "business step count unchanged");
+        check(NODES.stream().mapToInt(n -> Skills.checklist(n).size()).sum() == 70, "business step count unchanged");
         System.out.println("PASS " + checks + " single-source skill packaging assertions");
     }
 }

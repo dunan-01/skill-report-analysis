@@ -5,8 +5,6 @@ import com.credit.pipeline.Workflow;
 import static com.credit.support.Support.*;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -63,28 +61,15 @@ public final class Skills {
         return m.find() ? text.substring(m.start()) : text;
     }
 
-    public static String instructions(Node n) {
-        var sb = new StringBuilder(analysis(text(n)));
-        var skillDir = "skills/" + n.skill();
-        for (var dir : List.of("assets", "references")) {
-            for (var f : resourceFiles(skillDir + "/" + dir)) {
-                if (f.endsWith(".md")) {
-                    sb.append("\n## 参考文件：")
-                            .append(f.substring(f.lastIndexOf('/') + 1))
-                            .append('\n')
-                            .append(analysis(resource(f)));
-                }
-            }
-        }
-        return sb.toString();
-    }
-
     public static String stepSystem(Node node, DataProvider provider) {
-        var prompt = new StringBuilder("你负责"+node.label()+"的指定调查步骤。合并检查按顺序分别作答，遵守各步前置条件。只返回步骤JSON，不生成整份报告，不采用客户报告模板。"
+        var prompt = new StringBuilder("你负责"+node.label()+(AnalysisPhases.active(node)
+                ? "的指定业务阶段。每阶段只返回步骤JSON，不生成整份报告。"
+                : "的指定调查步骤。遵守各步前置条件。只返回步骤JSON，不生成整份报告，不采用客户报告模板。")
                 + "报告输出类步骤只汇总结构化结论与报告要点，不生成完整报告正文、模板章节或免责声明；完整 Markdown 报告统一由报告撰写阶段成文。"
                 + "当前步骤的操作要求以本轮输入为准。工具已注册不代表取得结果；只依据实际返回的数据分析。"
                 + "evidence_refs只列实际证据，未调用/未取得的来源放missing_sources，不能在summary中声称已取得。"
                 + "资料不足时明确说明，禁止输出内部思考过程。"+provider.provenanceRule()+rule("STEP_EXECUTION_RULES"));
+        if (AnalysisPhases.active(node)) prompt.append("本轮执行一个业务阶段。检查项是覆盖范围，只返回一个综合结果。目标章节字段用于组织summary中的成文段落，不输出整篇报告。");
         if (node.strategy().riskReview()) prompt.append(com.credit.report.RiskLibrary.instructions());
         return prompt.toString();
     }
@@ -117,22 +102,6 @@ public final class Skills {
         return match.group(1).strip();
     }
 
-    public static Map<String,List<Step>> groups(Node node, Map<String,Object> configured) {
-        var steps=Skills.steps(node);
-        var groups = new HashMap<String,List<Step>>();
-        var assigned=new HashSet<String>();
-        for (Object group : arr(configured.get(node.key()))) {
-            var ids=arr(group).stream().map(i -> "skill_step:"+i).toList();
-            var members=steps.stream().filter(s -> ids.contains(s.id())).toList();
-            if (ids.size()<2 || !ids.equals(members.stream().map(Step::id).toList())
-                    || steps.indexOf(members.get(members.size()-1))-steps.indexOf(members.get(0))+1!=ids.size()
-                    || !ids.stream().allMatch(assigned::add))
-                throw new IllegalArgumentException("合并步骤须连续且不重叠 "+node.key()+ids);
-            groups.put(ids.get(0),members);
-        }
-        return groups;
-    }
-
     public record Step(String id, String label, String instructions) {}
 
     /** 报告输出/结论汇总类步骤：只产出结构化结论，完整 Markdown 报告由报告撰写阶段统一生成。 */
@@ -142,6 +111,11 @@ public final class Skills {
 
     /** Read executable steps from Skill definitions, using the same heading boundaries as Python. */
     public static List<Step> steps(Node node) {
+        if (!node.strategy().direct()) return AnalysisPhases.steps(node);
+        return List.of(new Step("skill_step:0","资料确认与核算","核对已取得的数据来源、上游分析及资料缺口。"));
+    }
+
+    public static List<Step> checklist(Node node) {
         String text = text(node);
         var matches = Pattern.compile("(?m)^###\\s+(?:步骤|阶段)\\s*(\\d+)\\s*[:：]\\s*(.+)$").matcher(text);
         var result = new ArrayList<Step>();
@@ -169,6 +143,13 @@ public final class Skills {
                 .map(line -> line.substring(0, line.offsetByCodePoints(0, Math.min(140, line.codePointCount(0, line.length())))))
                 .toList();
         return checks.isEmpty() ? List.of(step.label()) : checks;
+    }
+
+    public static Map<String,Object> phaseChecks(Node node) {
+        var mapping=map();
+        if (AnalysisPhases.active(node))
+            for (var step:steps(node)) mapping.put(step.id(),AnalysisPhases.checks(node,step.id()));
+        return mapping;
     }
 
     public static Map<String, Object> stepDetails(Node node) {
@@ -219,7 +200,7 @@ public final class Skills {
             steps.add(List.of("data", dataLabel(n.key())));
             if (!onDemand(n.key())) for (var tool : provider.tools(n.key())) steps.add(List.of("tool:" + tool, toolLabel(n.key(), tool)));
             for (var step : steps(n)) steps.add(List.of(step.id(), step.label()));
-            steps.add(List.of("report", "整理" + n.label() + "报告正文"));
+            steps.add(List.of("report", n.strategy().direct() ? "综合分析及报告撰写" : "整理" + n.label() + "报告正文"));
             steps.add(List.of("validation", "校验" + n.label() + "报告交付规范"));
             result.put(n.key(), steps);
         }

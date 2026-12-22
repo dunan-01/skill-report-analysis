@@ -16,6 +16,27 @@ final class ReportFixtures {
         if (n.key().equals("financial"))
             return financial(r, Indicators.calculate(arr(DataProvider.get(n.key(), r).get("records"))));
         String title = "# " + r.name() + " " + n.label() + "\n\n模拟数据，仅供测试。\n";
+        if (n.key().equals("due_diligence")) return title+"""
+                ## 核心结论
+                经营现金流扣除资本开支后不足以覆盖本息。
+                ## 一、企业基本情况
+                登记经营范围包括机械设备制造。
+                ## 二、公司治理与管理团队
+                模拟股东甲为第一大股东，需核对表决权安排。
+                ## 三、关联关系与集团架构
+                对模拟关联企业甲的投资需核对交易明细。
+                ## 四、行业与市场环境
+                设备制造需求变化可能影响订单。
+                ## 五、生产经营与业务真实性验证
+                交叉验算需区分开票和回款期间。
+                ## 六、财务状况分析
+                经营活动产生净流入，仍需核对资本开支。
+                ## 七、主体资信与融资状况
+                需补充授信明细以确认到期压力。
+                ## 八、风险评估与授信建议
+                红线预警需逐项核查，建议额度缺少测算依据。
+                """;
+        if(n.strategy().direct() && !n.strategy().related()) return title+"## 核查发现\n\n模拟股东甲有限公司为第一大股东，需核对出资及表决权安排。\n\n## 建议\n\n建议核查交易明细，确认资金往来性质。";
         if (!n.key().equals("related_party")) return title;
         return title + """
                 ### 一、报告基本信息
@@ -25,7 +46,7 @@ final class ReportFixtures {
                 ### 五、风险分级与处置建议
                 ### 六、一票否决触发情况
                 ### 七、数据缺失与降级处理
-                资料不足，待核实。
+                关联交易资料不足，建议核对交易对手与实际回款明细。
                 """;
     }
 
@@ -111,7 +132,7 @@ final class ReportFixtures {
                     newRows.add(headerRow);
                     if (headerRow.equals(List.of("项目", "内容"))) {
                         for (var row : tbl.subList(1, tbl.size())) {
-                            var projectVal = row.get(0).equals("行业分类") ? "通用设备制造业" : "未提供";
+                            var projectVal = "未提供";
                             newRows.add(List.of(row.get(0), projectVal));
                         }
                     } else {

@@ -36,7 +36,7 @@ public final class StepPolicy {
             if (!choices.contains(str(ACTIONS.get(key)))) throw new IllegalArgumentException("步骤校验动作无效 "+key);
         });
         for (var node:nodes) {
-            var ids=Skills.steps(node).stream().map(Skills.Step::id).toList();
+            var ids=Skills.checklist(node).stream().map(Skills.Step::id).toList();
             if (!ids.containsAll(node.coreSteps()) || new HashSet<>(node.coreSteps()).size()!=node.coreSteps().size())
                 throw new IllegalArgumentException("核心步骤不存在或重复 "+node.key());
         }

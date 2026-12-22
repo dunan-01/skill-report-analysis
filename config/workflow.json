@@ -22,7 +22,7 @@
     {
       "key": "industry",
       "core_steps": ["skill_step:0", "skill_step:2", "skill_step:6", "skill_step:7", "skill_step:8"],
-      "strategy": {"profile": "standard", "validation": ["base", "standard", "check_industry"]},
+      "strategy": {"analysis_mode": "direct_report", "profile": "standard", "validation": ["base", "standard", "check_industry"]},
       "skill": "credit-industry-analysis",
       "label": "行业分析",
       "required_tool": "get_industry_data",
@@ -36,7 +36,7 @@
     {
       "key": "risk_evidence",
       "core_steps": ["skill_step:1", "skill_step:5", "skill_step:6"],
-      "strategy": {"profile": "standard", "validation": ["base", "standard"]},
+      "strategy": {"analysis_mode": "direct_report", "profile": "standard", "validation": ["base", "standard"]},
       "skill": "credit-risk-cot",
       "label": "风险逆向思维链",
       "required_tool": "get_risk_evidence_data",
@@ -50,7 +50,7 @@
     {
       "key": "verification",
       "core_steps": ["skill_step:0", "skill_step:3", "skill_step:4", "skill_step:5"],
-      "strategy": {"profile": "standard", "validation": ["base", "standard"]},
+      "strategy": {"analysis_mode": "direct_report", "profile": "standard", "validation": ["base", "standard"]},
       "skill": "vlm-verifier",
       "label": "反欺诈多模态交叉验证",
       "required_tool": "get_verification_data",
@@ -78,7 +78,7 @@
     {
       "key": "equity",
       "core_steps": ["skill_step:0", "skill_step:2", "skill_step:4", "skill_step:5", "skill_step:8"],
-      "strategy": {"profile": "standard", "validation": ["base", "standard", "check_equity"]},
+      "strategy": {"analysis_mode": "direct_report", "profile": "standard", "validation": ["base", "standard", "check_equity"]},
       "skill": "equity-penetration-analysis",
       "label": "股权穿透及关联方分析",
       "required_tool": "get_equity_data",
@@ -92,7 +92,7 @@
     {
       "key": "financial",
       "core_steps": ["skill_step:0", "skill_step:1", "skill_step:2", "skill_step:3", "skill_step:4", "skill_step:6", "skill_step:8"],
-      "strategy": {"profile": "financial", "validation": ["base", "financial", "check_financial"]},
+      "strategy": {"analysis_mode": "direct_report", "profile": "financial", "validation": ["base", "financial", "check_financial"]},
       "skill": "financial-report-analysis",
       "label": "财务报表深度分析",
       "required_tool": "get_financial_data",
@@ -105,7 +105,7 @@
     {
       "key": "related_party",
       "core_steps": ["skill_step:1", "skill_step:2", "skill_step:3"],
-      "strategy": {"profile": "related", "validation": ["base", "related"]},
+      "strategy": {"analysis_mode": "direct_report", "profile": "related", "validation": ["base", "related"]},
       "skill": "credit-related-party-detection",
       "label": "关联交易识别与风险排查",
       "required_tool": "get_related_party_data",
@@ -118,7 +118,7 @@
     {
       "key": "risk_extraction",
       "core_steps": ["skill_step:0", "skill_step:1", "skill_step:4"],
-      "strategy": {"profile": "standard", "validation": ["base", "standard"]},
+      "strategy": {"analysis_mode": "direct_report", "profile": "standard", "validation": ["base", "standard"]},
       "skill": "credit-risk-extraction",
       "label": "信贷风险结构化提取",
       "required_tool": "get_risk_extraction_data",
@@ -132,7 +132,7 @@
     {
       "key": "enterprise_warning",
       "core_steps": ["skill_step:1", "skill_step:2", "skill_step:3", "skill_step:4", "skill_step:5"],
-      "strategy": {"profile": "warning", "validation": ["base", "standard"]},
+      "strategy": {"analysis_mode": "direct_report", "profile": "warning", "validation": ["base", "standard"]},
       "skill": "enterprise-risk-warning",
       "label": "企业风险预警分析",
       "required_tool": "get_enterprise_warning_data",

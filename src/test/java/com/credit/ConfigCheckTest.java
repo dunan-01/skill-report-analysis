@@ -66,7 +66,7 @@ public final class ConfigCheckTest {
                         map("企业基本情况分析", map("tools", List.of("query_unknown_tool"))))),
                 Support.NODES, provider));
         for (var groups : List.of(List.of(List.of(0,2)),List.of(List.of(0,1),List.of(1,2))))
-            expect("连续且不重叠", () -> ConfigCheck.checkSkillContext(
+            expect("step_groups 已移除", () -> ConfigCheck.checkSkillContext(
                     map("step_groups",map("industry",groups)),Support.NODES,provider));
         expect("未找到步骤", () -> ConfigCheck.checkSkillContext(
                 map("skills", map("credit-due-diligence", map("不存在的步骤", map()))), Support.NODES, provider));

@@ -52,7 +52,8 @@ public class AnalysisQualityTest {
         for (String term:List.of("模拟股东甲","模拟股东乙","模拟关联企业丙","图谱权重 0.6","图谱权重 0.3","出质0次","冻结0次","表决权"))
             check(fallback.contains(term),"missing "+term);
         check(!has("低风险|错误结论不能采用|持股60%|未触发红线",fallback),"no unsupported inference");
-        check(sources.contentIssues(sources.independentAnalysis()).isEmpty(),"grounded report accepted");
+        check(!sources.contentIssues(sources.independentAnalysis()).isEmpty(),"facts table cannot replace direct analysis");
+        check(sources.contentIssues("第一大股东为企业股东，需核查表决权安排和控制权边界。"+sources.independentAnalysis()).isEmpty(),"grounded report accepted");
         check(new ReportSources(new Toolbox(node("equity"),req)).independentAnalysis().isEmpty(),"no query no facts");
         System.out.println("PASS short aliases, whitelist, sparse reports, equity evidence and core isolation");
     }

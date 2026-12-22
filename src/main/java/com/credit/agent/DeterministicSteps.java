@@ -32,7 +32,7 @@ final class DeterministicSteps {
     }
 
     static boolean handles(Support.Node node, Skills.Step step) {
-        return STEPS.getOrDefault(node.key(), Set.of()).contains(step.id());
+        return node.strategy().direct() || STEPS.getOrDefault(node.key(), Set.of()).contains(step.id());
     }
 
     /** 数据确认步骤：只依据程序实际取得的数据源和失败记录生成结论，不依赖模型推断。 */
@@ -67,6 +67,7 @@ final class DeterministicSteps {
         else if (!any) missing.add("未取得可用数据源");
 
         var refs = new ArrayList<Object>();
+        if (node.strategy().direct()) refs.addAll(box.evidence.upstreamIds().values());
         if (materials) refs.add("user_materials/text");
         return map("status", any ? "completed" : "insufficient_data",
                 "summary", summary.toString(),

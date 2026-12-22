@@ -20,7 +20,7 @@ public class StepProjectionTest {
         int count=0;
         for (var node:NODES) {
             var rules = obj(obj(config.get("skills")).get(node.skill()));
-            for (var step:Skills.steps(node)) {
+            for (var step:Skills.checklist(node)) {
                 check(rules.containsKey(step.label().split("：",2)[1]),"missing plan "+node.key()+step.label());
                 count++;
             }

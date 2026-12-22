@@ -26,8 +26,8 @@ public class RequiredToolsTest {
         check(provider.endpointLoadCount("financial_info")==1,"shared endpoint cache reused across required agents");
         var due=new Toolbox(node("due_diligence"),r,provider);
         AgentScopeAgent.prepareRequiredData(due,new AuditTrail(root.resolve("due"),r));
-        check(provider.endpointLoadCount("element_business")==1 && provider.endpointLoadCount("fahai_litigation")==0
-                &&provider.endpointLoadCount("pboc_fund_flow")==0,"only required tools automatically executed");
+        check(provider.endpointLoadCount("element_business")==1 && provider.endpointLoadCount("fahai_litigation")==1
+                &&provider.endpointLoadCount("pboc_fund_flow")==1 && due.preparedData.size()==7,"preload all authorized due diligence sources");
         SkillExecution.execute(prompt->{
             check(!prompt.contains("raw_response") && !prompt.contains("artifact_ref") && prompt.contains("financial_records"),
                     "model receives normalized records without raw duplicate or local file paths");

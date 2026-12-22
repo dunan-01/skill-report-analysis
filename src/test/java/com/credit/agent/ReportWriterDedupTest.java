@@ -14,7 +14,7 @@ public class ReportWriterDedupTest {
     public static void main(String[] args) {
         var provider = DataProvider.configured(Map.of());
         for (Node node : NODES) {
-            var steps = Skills.steps(node);
+            var steps = Skills.checklist(node);
             var conclusions = steps.stream().filter(Skills::conclusionStep).toList();
             check(!conclusions.isEmpty(), node.key() + " has a conclusion step");
             for (var step : conclusions) {
@@ -27,14 +27,20 @@ public class ReportWriterDedupTest {
             check(system.contains("只返回步骤JSON") && system.contains("不生成整份报告")
                     && system.contains("完整 Markdown 报告统一由报告撰写阶段成文"), node.key() + " step system separates writing");
             String writer = SkillExecution.writerSystem(node.key());
+            if (node.strategy().direct()) {
+                var prompt=node.strategy().prompt(node,new Request("D","企业","2025","贷前尽调","t","agentscope",map()),provider);
+                check(writer.contains("独立完成深度分析") && prompt.contains("Skill 业务要求") && !prompt.contains("只按模板整合成文"),
+                        node.key()+" independent analysis");
+                continue;
+            }
             check(writer.contains("只负责按模板整合成文") && writer.contains("不重复执行分析"), node.key() + " writer only composes");
             String prompt = node.strategy().prompt(node, new Request("D", "企业", "2025", "贷前尽调", "t", "agentscope", map()), provider);
             check(prompt.contains("只按模板整合成文") && !prompt.contains("请先自主调用"), node.key() + " writer prompt does not re-query");
         }
         var industry = node("industry");
-        var industrySteps = Skills.steps(industry);
+        var industrySteps = Skills.checklist(industry);
         check(Skills.conclusionStep(industrySteps.get(industrySteps.size() - 1)), "last industry step is conclusion");
         check(!Skills.conclusionStep(industrySteps.get(0)), "data confirmation is not a conclusion step");
-        System.out.println("PASS conclusion steps defer report writing, writer composes once without re-analysis");
+        System.out.println("PASS direct writer analyzes independently, phased writer composes once");
     }
 }

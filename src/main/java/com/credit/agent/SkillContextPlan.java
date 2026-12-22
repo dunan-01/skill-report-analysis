@@ -27,7 +27,7 @@ public record SkillContextPlan(List<String> tools, List<String> codes, int years
         var plans = new HashMap<String,SkillContextPlan>();
         obj(CONFIG.get("skills")).forEach((skill, rules) -> {
             var node = NODES.stream().filter(n -> n.skill().equals(skill)).findFirst().orElseThrow();
-            var steps = Skills.steps(node);
+            var steps = Skills.checklist(node);
             obj(rules).forEach((title,value) -> {
                 var step = steps.stream().filter(s -> s.label().endsWith("："+title)).findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("未找到配置步骤 "+skill+"/"+title));
@@ -91,8 +91,21 @@ public record SkillContextPlan(List<String> tools, List<String> codes, int years
 
     public String referenceText(String skill) {
         var text=new StringBuilder();
-        for(String ref:references)
-            text.append("\n【本步规则参考 ").append(ref).append("】\n").append(Skills.reference(skill,ref));
+        int perFile=12000/Math.max(1,references.size());
+        for(String ref:references) {
+            text.append("\n【本步规则参考 ").append(ref).append("】\n");
+            var rules=Skills.reference(skill,ref);
+            if (rules.length()<=perFile) text.append(rules);
+            else {
+                int remaining=perFile;
+                for (String line:rules.lines().toList()) {
+                    if (line.isBlank() || line.length()+1>remaining) continue;
+                    text.append(line).append('\n');
+                    remaining-=line.length()+1;
+                }
+                text.append("（以上为参考节选，未列出不代表不存在。）");
+            }
+        }
         return text.toString();
     }
 }

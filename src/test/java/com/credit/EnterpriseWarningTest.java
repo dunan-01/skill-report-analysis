@@ -30,7 +30,7 @@ public class EnterpriseWarningTest {
         check(template.startsWith("# 企业风险预警报告") && template.contains("## 风险事件明细")
                 && template.contains("### [舆情风险]") && template.contains("## 数据来源")
                 && template.contains("## 免责声明") && !template.contains("# 企业风险预警清单"),"full detailed version selected exclusively");
-        check(Skills.steps(node("enterprise_warning")).size()==6,"six original phases parsed");
+        check(Skills.checklist(node("enterprise_warning")).size()==6 && Skills.steps(node("enterprise_warning")).size()==1,"six original phases parsed");
         check(node("enterprise_warning").upstream().equals(List.of("related_party","risk_extraction","verification","risk_evidence","due_diligence")),"warning waits for all branches through dependencies");
         var job=new Job(r,root);
         try (var model=new ModelStub(r)) {

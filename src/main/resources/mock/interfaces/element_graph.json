@@ -58,11 +58,16 @@
         "entName": "模拟关联企业甲",
         "entIdNo": "MOCK-REL-A",
         "weight": 0.3
+      },
+      {
+        "entName": "模拟关联企业乙",
+        "entIdNo": "MOCK-REL-B",
+        "weight": 0.22
       }
     ],
     "shareHoldLt20List": [
       {
-        "entName": "模拟股东甲",
+        "entName": "模拟股东甲有限公司",
         "entIdNo": "MOCK-SH-A",
         "weight": 0.6
       }

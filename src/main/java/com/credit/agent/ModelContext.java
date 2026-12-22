@@ -74,7 +74,7 @@ public final class ModelContext {
     }
 
     // 同列记录改为列名和行数组。证据先按原字段生成，不丢弃零值、空值、单位及来源。
-    private static Object table(List<?> rows) {
+    static Object table(List<?> rows) {
         if (rows.isEmpty()) return rows;
         var columns=obj(rows.get(0)).keySet();
         if (columns.isEmpty() || rows.stream().anyMatch(row -> !columns.equals(obj(row).keySet()))) return rows;

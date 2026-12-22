@@ -24,11 +24,11 @@ public final class Checkpoint {
         for (String group : List.of("assets","references"))
             for (String file : resourceFiles("skills/"+node.skill()+"/"+group))
                 resources.put(file,sha(resource(file)));
-        for (String file : List.of("rules/step-validation.json","rules/report-validation.json","rules/evidence-guard.json","rules/source-aliases.json","rules/risk-library.json","skill-context.json","rules/contracts.json","financial-field-catalog.json",
+        for (String file : List.of("rules/report-quality.json","rules/analysis-phases.json","rules/step-validation.json","rules/report-validation.json","rules/evidence-guard.json","rules/source-aliases.json","rules/risk-library.json","skill-context.json","rules/contracts.json","financial-field-catalog.json",
                 "indicator-specs.json","validator-specs.json","quality.json","business-mapping.json"))
             resources.put(file,sha(resource(file)));
         resources.put("workflow.json",sha(com.credit.pipeline.Workflow.readConfig()));
-        signature = sha(json(map("version",3,"node",node.key(),"request",box.request.context(),
+        signature = sha(json(map("version",7,"node",node.key(),"request",box.request.context(),
                 "materials",box.request.materials(),"params",box.request.interfaceParams(),
                 "upstream",new TreeMap<>(upstream),"skill",Skills.text(node),"resources",resources,
                 "real",box.provider.real(),"config",sha(config.isEmpty()?resource("data-provider.internal.json"):Files.readString(Path.of(config))),

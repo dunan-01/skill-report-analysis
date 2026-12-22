@@ -31,7 +31,7 @@ public final class ReportSources {
     private final Set<String> modes=new LinkedHashSet<>();
     private final boolean user, calculated, mockEnvironment;
     private final Set<String> citedSteps=new HashSet<>();
-    private static final Pattern UPSTREAM_REF=Pattern.compile("upstream/[a-z0-9_]+/(?:skill_step:[0-9]+|legacy_report)");
+    private static final Pattern UPSTREAM_REF=Pattern.compile("upstream/[a-z0-9_]+/(?:skill_step:[0-9]+|report_section:[0-9]+|legacy_report)");
     private final List<String> lines=new ArrayList<>();
     private final Set<String> verifiedRefs=new LinkedHashSet<>();
 
@@ -40,6 +40,7 @@ public final class ReportSources {
     private final List<String> failedCore;
     private final Set<String> failedTopics;
     private final ReportAnalysis analysis;
+    private final com.credit.guard.BusinessClaims claims;
     public List<String> contentIssues(String report) { return analysis.issues(body(report)); }
     public boolean contradictsRedline(String text) { return ReportAnalysis.contradictsRedline(text); }
     public String supplement(String draft) { return analysis.supplement(body(draft)); }
@@ -51,8 +52,11 @@ public final class ReportSources {
     }
 
     public ReportSources(Toolbox box) {
-        financial=box.hasFinancialData() ? box.facts() : null;
+        var amounts=arr(obj(box.upstreamInputs.get("financial")).get("verified_amounts"));
+        financial=box.hasFinancialData() ? box.facts() :
+                box.node.strategy().direct() && !amounts.isEmpty() ? new com.credit.data.FinancialFacts(amounts,box.request.period()) : null;
         period=box.request.period();
+        claims=new com.credit.guard.BusinessClaims(box);
         failedCore=box.failedSteps().stream().filter(box.node::core).toList();
         failedTopics=topicKeywords(box.node,failedCore);
         mockEnvironment=!box.provider.real();
@@ -103,6 +107,7 @@ public final class ReportSources {
     }
 
     public static void checkConfig(){
+        ReportAnalysis.checkConfig();
         ALIASES.values().forEach(value->Pattern.compile(str(value)));
     }
 
@@ -216,7 +221,13 @@ public final class ReportSources {
         if (failed.isEmpty()) return Set.of();
         var labels=new HashMap<String,String>();
         try {
-            for (var step:Skills.steps(node)) labels.put(step.id(),step.label());
+            var checks=Skills.phaseChecks(node);
+            for (var step:Skills.steps(node)) {
+                var label=new StringJoiner("、").add(step.label());
+                for(var item:Skills.checklist(node))
+                    if(arr(checks.get(step.id())).contains(item.id())) label.add(item.label());
+                labels.put(step.id(),label.toString());
+            }
         } catch (RuntimeException ignored) {
             // 步骤标题缺失时退回到整篇保守处理。
         }
@@ -316,6 +327,7 @@ public final class ReportSources {
     /** Check affirmative attributions only. Requests for more material are not evidence claims. */
     public List<String> violations(String markdown){
         var errors=new LinkedHashSet<String>();
+        errors.addAll(claims.issues(body(markdown)));
         String content = SUPPLY_HEADING.matcher(body(markdown)).replaceAll("");
         for(String part:content.split("[。；;，,\\n]|但(?:是)?|然而|却")){
             String clause=DENIED_REAL.matcher(part.replace("**","")).replaceAll("");

@@ -165,6 +165,25 @@ public final class Reports {
         return "";
     }
 
+    // 仅处理文字口径，涉及数值、比较符或未知算式仍交给原校验。
+    public static String accountingText(String draft) {
+        return draft.replaceAll("资产\\h*[=＝]\\h*负债\\h*[+＋]\\h*所有者权益","资产与负债及所有者权益合计相等")
+                .replace("利润总额-所得税=净利润","利润总额扣除所得税后为净利润");
+    }
+
+    public static String cleanExplanations(String text) {
+        return accountingText(text).replace("贡献度说明 |","贡献度 |")
+                .replace("（ANNEX07口径）","（偿还债务本息付现口径）")
+                .replace("计算公式为（经营活动现金流净额-购建固定资产付现）/偿还债务本息付现","按经营活动现金流净额扣除购建固定资产付现后对偿还债务本息付现的覆盖程度估算")
+                .replaceAll("(流动资产约?[\\d,.]+[亿万]?元)÷(总资产约?[\\d,.]+[亿万]?元)","$1除以$2")
+                .replaceAll("短期债务占比\\h*[=＝]\\h*短期借款占有息负债合计的比例","短期债务占比按短期借款占有息负债合计的比例列示")
+                .replaceAll("短期债务占比\\h*[=＝]\\h*短期借款\\h*[/÷]\\h*有息负债合计(?=[。；，\\n]|$)",
+                        "短期债务占比按短期借款占有息负债合计的比例列示")
+                .replaceAll("(?:公式为|计算公式[：:])\\h*[（(]经营活动现金流量净额\\h*[-－]\\h*资本开支[）)]\\h*[/÷]\\h*偿还债务本息付现(?=[。；，\\n]|$)",
+                        "反映经营活动现金流量净额扣除资本开支后对偿还债务本息付现的覆盖程度")
+                .replaceAll("(?m)^(>\\h*\\*\\*口径说明\\*\\*[：:][^\\n=]*)计算公式为","$1计算口径为");
+    }
+
     public static String normalizeFinancial(String text) {
         var s = normalize(text);
         var alias = new HashMap<String, String>();
@@ -179,6 +198,7 @@ public final class Reports {
         boolean inTable = false;
         // Only explicit presentation aliases are accepted. Accounting qualifications remain visible.
         var renames = Map.ofEntries(
+                Map.entry("权益乘数（平均）","权益乘数"),
                 Map.entry("净资产收益率(ROE)", "净资产收益率"), Map.entry("净资产收益率（ROE）", "净资产收益率"),
                 Map.entry("投入资本回报率(ROIC)", "投入资本回报率"), Map.entry("投入资本回报率（ROIC）", "投入资本回报率"),
                 Map.entry("偿债备付率(DSCR)", "偿债备付率"), Map.entry("偿债备付率（DSCR）", "偿债备付率"),
@@ -401,10 +421,6 @@ public final class Reports {
         return errors;
     }
 
-    public static List<String> validateRelated(String text) {
-        return policyErrors("related",text);
-    }
-
     public static List<String> years(Map<String, Object> data, String target) {
         var keys = data.keySet().stream()
                 .filter(k -> k.compareTo(target) <= 0)
@@ -520,6 +536,10 @@ public final class Reports {
                 "layout_class", headings.isEmpty() ? "report-layout without-toc" : "report-layout",
                 "body", body
         );
+        return renderTemplate(templateVars);
+    }
+
+    private static String renderTemplate(Map<String,Object> templateVars) {
         var template = resource("templates/report.html");
         var varPattern = Pattern.compile("\\$([a-z_]+)");
         var varMatcher = varPattern.matcher(template);
@@ -531,27 +551,7 @@ public final class Reports {
         return result.toString();
     }
 
-    public static String investigationHeader(String name, String period, String scenario, String generatedAt) {
-        String readable = generatedAt;
-        try {
-            readable = java.time.OffsetDateTime.parse(generatedAt)
-                    .atZoneSameInstant(java.time.ZoneId.of("Asia/Shanghai"))
-                    .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) + "（北京时间）";
-        } catch (java.time.format.DateTimeParseException ignored) { }
-        return "<header class=\"investigation-hero\"><div class=\"hero-kicker\">企业调查 · 综合分析报告</div>"
-                + "<h1>" + escape(name) + " · 企业尽调分析报告</h1>"
-                + "<dl class=\"investigation-meta\">"
-                + "<div><dt>报告年度</dt><dd>" + escape(period) + "年度</dd></div>"
-                + "<div><dt>调查场景</dt><dd>" + escape(scenario) + "</dd></div>"
-                + "<div><dt>生成时间</dt><dd><time datetime=\"" + escape(generatedAt) + "\">" + escape(readable) + "</time></dd></div>"
-                + "</dl></header>";
-    }
-
     public static String render(Map<String, String> reportData, Support.Request req) {
-        return render(reportData,req,now());
-    }
-
-    public static String render(Map<String, String> reportData, Support.Request req, String generatedAt) {
         var tabs = new StringBuilder();
         var panels = new StringBuilder();
         var tabIndex = 0;
@@ -583,7 +583,6 @@ public final class Reports {
                     .append(body).append("</section>");
             tabIndex++;
         }
-        var metadata = ""; // 报告页顶部红色调查说明区已按需求移除，仅保留报告标签与正文。
         var script = "<script>const tabs=[...document.querySelectorAll('[data-panel]')];function selectReport(b,f=false){tabs.forEach(t=>{const a=t===b;t.setAttribute('aria-selected',String(a));t.tabIndex=a?0:-1;});document.querySelectorAll('.skill-report').forEach(p=>p.hidden=p.id!==b.dataset.panel);if(f)b.focus();}tabs.forEach((b,i)=>{b.addEventListener('click',()=>selectReport(b));b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%tabs.length;if(e.key==='ArrowLeft')n=(i-1+tabs.length)%tabs.length;if(e.key==='Home')n=0;if(e.key==='End')n=tabs.length-1;if(n!==undefined){e.preventDefault();selectReport(tabs[n],true);}});});</script>";
         var templateVars = map(
                 "title", escape(req.name() + " 尽调分析报告"),
@@ -593,20 +592,12 @@ public final class Reports {
                 "brand_en", "CORPORATE DUE DILIGENCE",
                 "report_label", "企业尽调分析报告",
                 "report_en", "CORPORATE DUE DILIGENCE REPORT",
-                "metadata", metadata,
+                "metadata", "",
                 "navigation", "",
                 "layout_class", "report-layout without-toc investigation-layout",
                 "body", "<nav class=\"skill-tabs\" role=\"tablist\" aria-label=\"分析报告\">" + tabs + "</nav>" + panels + script
         );
-        var template = resource("templates/report.html");
-        var varPattern = Pattern.compile("\\$([a-z_]+)");
-        var varMatcher = varPattern.matcher(template);
-        var result = new StringBuilder();
-        while (varMatcher.find()) {
-            varMatcher.appendReplacement(result, Matcher.quoteReplacement(str(templateVars.get(varMatcher.group(1)))));
-        }
-        varMatcher.appendTail(result);
-        return compactInvestigationView(result.toString());
+        return compactInvestigationView(renderTemplate(templateVars));
     }
 
     /** 运行中的单技能预览：复用合并报告的技能面板，保留主引擎在线编辑器与嵌入式紧凑布局。 */

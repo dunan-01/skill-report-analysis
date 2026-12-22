@@ -42,6 +42,41 @@ public final class MetricConsistency {
                     facts.amount(year,"SY31")!=null?"（归母净利润口径）":"（净利润口径）"));
     }
 
+    private static final Pattern MONEY=Pattern.compile("(自由现金流|经营(?:活动)?现金流(?:量)?(?:净额)?|资本开支|偿债资金缺口|营业收入|应收账款(?:余额)?|存货余额|归母净利润|货币资金|总负债|短期借款)\\h*(?:为|约为|约|是|达|[:：=])?\\h*([-+]?\\d[\\d,]*(?:\\.\\d+)?)\\h*(亿元|万元|元|万(?![元吨人件台]))");
+    private static BigDecimal amount(FinancialFacts facts,String year,String label) {
+        if (label.startsWith("经营") && label.contains("现金流")) return facts.amount(year,"XJ25");
+        if (label.equals("自由现金流") || label.equals("偿债资金缺口")) {
+            var cash=facts.amount(year,"XJ25");
+            var capex=facts.amount(year,"XJ32");
+            if (cash==null || capex==null) return null;
+            if (label.equals("自由现金流")) return cash.subtract(capex);
+            var service=facts.amount(year,"ANNEX07");
+            return service==null?null:service.subtract(cash.subtract(capex)).max(BigDecimal.ZERO);
+        }
+        String code=switch(label) {
+            case "资本开支"->"XJ32"; case "营业收入"->"SY02"; case "应收账款","应收账款余额"->"ZCFZ06";
+            case "存货余额"->"ZCFZ15"; case "归母净利润"->"SY31"; case "货币资金"->"ZCFZ01";
+            case "总负债"->"ZCFZ69"; case "短期借款"->"ZCFZ39"; default->"";
+        };
+        return code.isEmpty()?null:facts.amount(year,code);
+    }
+
+    private static void amounts(FinancialFacts facts,String year,String text,Set<String> errors) {
+        var m=MONEY.matcher(text);
+        while (m.find()) {
+            String label=m.group(1);
+            BigDecimal expected=amount(facts,year,label);
+            if (expected==null) {
+                errors.add(year+"年"+label+"缺少可核算科目，不可填写确定金额");
+                continue;
+            }
+            var shown=new BigDecimal(m.group(2).replace(",",""));
+            int scale=switch(m.group(3)){case "亿元"->8; case "万","万元"->4; default->0;};
+            if (expected.movePointLeft(scale).setScale(shown.scale(),RoundingMode.HALF_UP).compareTo(shown)!=0)
+                errors.add(year+"年"+label+"应为"+expected.stripTrailingZeros().toPlainString()+"元，请核对单位并删除冲突数值");
+        }
+    }
+
     public static List<String> check(FinancialFacts facts,String target,String markdown) {
         var errors=new LinkedHashSet<String>();
         for (var table:Reports.tables(markdown)) {
@@ -51,6 +86,7 @@ public final class MetricConsistency {
                 if (row.isEmpty()) continue;
                 for (int i=1;i<Math.min(row.size(),header.size());i++) {
                     if (!header.get(i).matches("\\d{4}(?:年度?)?")) continue;
+                    amounts(facts,header.get(i).substring(0,4),(row.get(0)+row.get(i)).replace("**",""),errors);
                     var value=VALUE.matcher(row.get(i));
                     if (value.matches()) compare(facts,header.get(i).substring(0,4),row.get(0),value.group(1),value.group(2),errors);
                 }
@@ -58,6 +94,17 @@ public final class MetricConsistency {
         }
         for (String line:markdown.replace("**","").split("[。\\n；;]|[，,](?=\\h*(?:而|其中)?(?:19|20)\\d{2}年)")) {
             if (line.stripLeading().startsWith("|")) continue;
+            if (!has("假设|情景|预计|预测|若|目标值",line) && !PERIOD.matcher(line).find()) {
+                var dates=YEAR.matcher(line);
+                int pos=0;
+                String selected=target;
+                while (dates.find()) {
+                    amounts(facts,selected,line.substring(pos,dates.start()),errors);
+                    selected=dates.group(1);
+                    pos=dates.end();
+                }
+                amounts(facts,selected,line.substring(pos),errors);
+            }
             if (line.contains("收入下降") && line.contains("DSCR")) {
                 var baseline=metric(facts,target,DSCR);
                 var threshold=THRESHOLD.matcher(line);

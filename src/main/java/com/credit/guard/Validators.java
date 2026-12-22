@@ -80,14 +80,6 @@ public final class Validators {
         return s.substring(0, s.offsetByCodePoints(0, Math.min(s.codePointCount(0, s.length()), n)));
     }
 
-    public void requireText(String text, List<Object> required, String prefix) {
-        for (var item : required) {
-            if (!text.contains(str(item))) {
-                errors.add(prefix + str(item));
-            }
-        }
-    }
-
     public void requiredKeys(Map<String, Object> data, List<String> keys, String prefix) {
         for (var key : keys) {
             if (!data.containsKey(key)) {

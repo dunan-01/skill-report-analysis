@@ -28,15 +28,15 @@ public class StepDataToolsTest {
         var observed=new ArrayList<String>();
         SkillExecution.execute(prompt->{
             String step=box.activeStep;observed.add(step);
-            if (step.equals("skill_step:1")) {
-                check(provider.endpointLoadCount("element_business")==0,"business lookup deferred until model chooses step one");
+            if (step.equals("skill_step:4")) {
+                check(provider.endpointLoadCount("element_business")==0,"business lookup deferred until model chooses the first analysis phase");
                 check(box.schema().size()==7,"every step exposes the skill tool set");
                 AgentScopeAgent.executeTool(box,trail,"query_business_info",map(),step,"agent_tool");
             }
-            if (step.equals("skill_step:3")) AgentScopeAgent.executeTool(box,trail,"query_litigation",map(),step,"agent_tool");
+            if (step.equals("skill_step:8")) AgentScopeAgent.executeTool(box,trail,"query_litigation",map(),step,"agent_tool");
             return new AgentScopeAgent.Response(json(map("status","insufficient_data","summary","依据已有材料分析，其他材料不足","evidence_refs",List.of())),null);
         },node("due_diligence"),"调查",trail.root,box,trail);
-        check(observed.size()==9,"all skill steps execute without all tools being mandatory; step 0 is deterministic");
+        check(observed.equals(List.of("skill_step:4","skill_step:5","skill_step:6","skill_step:7","skill_step:8")),"all chapter phases execute without all tools being mandatory; step 0 is deterministic");
         check(provider.endpointLoadCount("element_business")==1 && provider.endpointLoadCount("fahai_litigation")==1,"only requested interfaces loaded");
         check(provider.endpointLoadCount("financial_info")==0 && provider.endpointLoadCount("pboc_fund_flow")==0,"unused interfaces never queried");
         var other=new Toolbox(node("risk_extraction"),r,provider);other.activeStep="skill_step:2";
@@ -44,7 +44,7 @@ public class StepDataToolsTest {
         check(provider.endpointLoadCount("element_business")==1,"cross-agent reuse avoids second query");
         check(json(cached.get("query_trace")).contains("cache"),"cache reuse recorded");
         check(obj(box.payload.get("source_metadata")).size()==2,"queried sources accumulate");
-        check(trail.after(0).stream().filter(e->"tool:query_business_info".equals(e.get("step"))).allMatch(e->"skill_step:1".equals(e.get("parent_step"))),"tool audit belongs to real business step");
+        check(trail.after(0).stream().filter(e->"tool:query_business_info".equals(e.get("step"))).allMatch(e->"skill_step:4".equals(e.get("parent_step"))),"tool audit belongs to real business step");
         box.activeStep="skill_step:6";var flow=box.call("query_fund_flow",map());
         check(provider.endpointLoadCount("invoice_original")==1 && provider.endpointLoadCount("element_graph")==1,"funding lazily loads configured invoice and graph dependencies");
         check(json(flow.get("query_trace")).contains("invoice_original"),"dependency query visible in trace");

@@ -11,7 +11,7 @@ import static com.credit.support.Support.*;
 
 /** Snapshot delivered reports before scheduling. Never fall back to a full investigation. */
 public record SingleAgentRun(String target, String sourceId, Map<String,String> reports,
-                             Map<String,String> handoffs, Set<String> limited, Object inputData, List<Map<String,Object>> steps) {
+                             Map<String,String> handoffs, Set<String> limited, Object inputData, List<Map<String,Object>> steps, Map<String,Object> review) {
     public static SingleAgentRun capture(String target, AuditTrail source, Map<String,Path> artifacts) {
         var reports = new LinkedHashMap<String,String>();
         var handoffs = new LinkedHashMap<String,String>();
@@ -41,7 +41,11 @@ public record SingleAgentRun(String target, String sourceId, Map<String,String> 
             var steps = source.after(0).stream().filter(e -> reports.containsKey(e.get("agent"))
                     && str(e.get("step")).startsWith("skill_step:")
                     && Set.of("succeeded","limited","skipped").contains(e.get("status"))).toList();
-            return new SingleAgentRun(target, source.id, reports, handoffs, limited, summary.get("input_data"), steps);
+            var review=map();
+            Path saved=artifacts.get("redline_review");
+            if (saved!=null && Files.isRegularFile(saved) && saved.toRealPath().startsWith(source.root.toRealPath()))
+                review.putAll(obj(parse(Files.readString(saved))));
+            return new SingleAgentRun(target, source.id, reports, handoffs, limited, summary.get("input_data"), steps,review);
         } catch (IOException | RuntimeException e) {
             throw new IllegalStateException("原调查报告或摘要不完整，无法单独重新调查。未启动其他智能体。", e);
         }

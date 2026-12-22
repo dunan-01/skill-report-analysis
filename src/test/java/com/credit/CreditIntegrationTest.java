@@ -71,16 +71,27 @@ public class CreditIntegrationTest {
             check(get(base,"/api/jobs/"+unknown).statusCode()==404,"unknown investigation status is explicit");
             gate.countDown();app.runner.shutdown();check(app.runner.awaitTermination(30,TimeUnit.SECONDS),"AgentScope execution finishes");
             check(app.jobs.get(id).status.equals("succeeded"),"all enabled skills still complete");
-            check(app.jobs.get(id).trail.after(0).stream().filter(e->str(e.get("step")).startsWith("skill_step:") && "running".equals(e.get("status"))).count()==70,"all 70 model steps started");
+            check(app.jobs.get(id).trail.after(0).stream().filter(e->str(e.get("step")).startsWith("skill_step:") && "running".equals(e.get("status"))).count()==14,"all 26 execution units started");
             var summary=obj(parse(Files.readString(app.jobs.get(id).artifacts.get("summary"))));
             check(obj(summary.get("model_usage")).size()==NODES.size() && arr(summary.get("limited_agents")).isEmpty(),
                     "all agents call model and deliver without fallback");
+            var actualReview=obj(parse(Files.readString(app.jobs.get(id).artifacts.get("redline_review"))));
+            String actualReport=Files.readString(app.jobs.get(id).artifacts.get("due_diligence"));
+            check(Boolean.TRUE.equals(actualReview.get("report_bound")) && arr(actualReview.get("items")).size()==7,"shared review");
+            for (Object item:arr(actualReview.get("items"))) {
+                var rule=obj(item);
+                check(actualReport.lines().filter(line->line.startsWith("| "+rule.get("code")+" | ") &&
+                        line.contains("| "+rule.get("status_label")+" |")).count()==1,"one matching status "+rule.get("code"));
+            }
             var context=obj(parse(resource("skill-context.json")));
             int expectedCalls=0;
             for(var n:NODES){
-                int saved=arr(obj(context.get("step_groups")).get(n.key())).stream().mapToInt(g->arr(g).size()-1).sum();
                 int deterministic=arr(obj(context.get("deterministic_steps")).get(n.key())).size();
-                expectedCalls+=com.credit.agent.Skills.steps(n).size()-saved-deterministic;
+                if(n.strategy().direct()) {
+                    check(((Number)obj(obj(summary.get("model_usage")).get(n.key())).get("calls")).intValue()==1,"one direct call "+n.key());
+                    continue;
+                }
+                expectedCalls+=com.credit.agent.Skills.steps(n).size()-deterministic;
             }
             check(obj(summary.get("model_usage")).values().stream()
                     .mapToInt(m->((Number)obj(m).get("calls")).intValue()).sum()==expectedCalls+NODES.size(),
@@ -92,7 +103,16 @@ public class CreditIntegrationTest {
                 var sources=obj(parse(Files.readString(root.resolve(id+"/diagnostics/"+n.key()+"/sources.json"))));
                 if(n.key().equals("risk_evidence"))check(obj(sources.get("endpoints")).keySet().equals(Set.of("financial_info")),"only financial endpoint");
                 var data=obj(parse(Files.readString(root.resolve(id+"/handoffs/"+n.key()+".json"))));
-                check(n.key().equals(data.get("agent")) && arr(data.get("steps")).size()==com.credit.agent.Skills.steps(n).size()
+                var steps=arr(data.get("steps"));
+                if(n.strategy().direct()) {
+                    var sections=steps.stream().map(x->obj(x)).filter(x->"validated_report".equals(x.get("summary_origin"))).toList();
+                    check(!sections.isEmpty() && sections.stream().allMatch(x->str(x.get("step")).startsWith("report_section:")
+                            && report.contains(str(x.get("summary")))),"traceable report sections "+n.key());
+                    if(n.key().equals("risk_extraction"))
+                        check(obj(sources.get("upstream")).containsKey("financial") && obj(sources.get("endpoints")).keySet().equals(Set.of("element_business")),
+                                "financial handoff is distinct from local acquisition");
+                }
+                check(n.key().equals(data.get("agent")) && steps.stream().filter(x->str(obj(x).get("step")).startsWith("skill_step:")).count()==com.credit.agent.Skills.steps(n).size()
                         && !data.containsKey("legacy_report"),"structured handoff "+n.key());
             }
             var status=obj(parse(get(base,"/api/jobs/"+id).body()));

@@ -234,6 +234,25 @@ final class EvidenceIndex {
         return ids;
     }
 
+    // 仅解析完整的短编号序列或独立编号的纯文字注释，不处理路径、长编号或未知后缀。
+    static List<Object> splitRefs(List<Object> input,Set<String> adjustments) {
+        var out=new ArrayList<Object>();
+        for (Object raw:input) {
+            String s=str(raw).strip();
+            var annotated=Pattern.compile("^([EU][0-9]{3,9})(?:（[\\p{IsHan}A-Za-z ]{1,40}）|\\([\\p{IsHan}A-Za-z ]{1,40}\\))$").matcher(s);
+            if (annotated.matches()) {
+                out.add(annotated.group(1));
+                adjustments.add("reference_note_removed");
+            } else if (s.matches("[EU][0-9]{3,9}(?:[、,，;；\\s]*[EU][0-9]{3,9})+")
+                    && !s.matches("E[0-9a-fA-F]{12}")) {
+                var ids=Pattern.compile("[EU][0-9]{3,9}").matcher(s);
+                while (ids.find()) out.add(ids.group());
+                adjustments.add("reference_sequence_split");
+            } else out.add(raw);
+        }
+        return out;
+    }
+
     synchronized void resolve(Map<String,Object> result, Set<String> adjustments) {
         var refs = new LinkedHashSet<String>();
         var used = new ArrayList<String>();

@@ -7,7 +7,7 @@ import static com.credit.support.Support.*;
 import java.util.*;
 
 /** Only registered profiles can supply executable behaviour. No reflective configuration. */
-public record ExecutionStrategy(Profile profile, List<String> validation, boolean riskReview) {
+public record ExecutionStrategy(Profile profile, List<String> validation, boolean riskReview, boolean direct) {
     public enum Profile {
         STANDARD, FINANCIAL, RELATED, WARNING
     }
@@ -16,21 +16,26 @@ public record ExecutionStrategy(Profile profile, List<String> validation, boolea
             "related",Profile.RELATED, "warning",Profile.WARNING);
 
     public static ExecutionStrategy defaults() {
-        return new ExecutionStrategy(Profile.STANDARD,List.of("base","standard"),false);
+        return new ExecutionStrategy(Profile.STANDARD,List.of("base","standard"),false,false);
     }
 
     public static ExecutionStrategy parse(Map<String,Object> item,String key,String execution) {
         if (!item.containsKey("strategy") && execution.equals("on_demand")) return defaults();
         var config=obj(item.get("strategy"));
         var profile=REGISTRY.get(str(config.get("profile")));
+        String mode=str(config.getOrDefault("analysis_mode","phased_report"));
+        boolean direct=mode.equals("direct_report");
+        if (!Set.of("direct_report","phased_report").contains(mode) ||
+                direct && (key.equals("due_diligence") || Boolean.TRUE.equals(config.get("risk_review"))))
+            throw new IllegalArgumentException("workflow.json analysis_mode 无效："+key);
         var groups=arr(config.get("validation"));
         if (profile==null || groups.isEmpty() || groups.stream().anyMatch(x->!(x instanceof String name) || name.isBlank())
                 || new HashSet<>(groups).size()!=groups.size()
-                || !Set.of("profile","validation","risk_review").containsAll(config.keySet())
+                || !Set.of("profile","validation","risk_review","analysis_mode").containsAll(config.keySet())
                 || !(config.getOrDefault("risk_review",false) instanceof Boolean)
                 || execution.equals("prefetch")!=(profile==Profile.FINANCIAL || profile==Profile.RELATED))
             throw new IllegalArgumentException("workflow.json 策略无效或取数模式不匹配："+key);
-        return new ExecutionStrategy(profile,groups.stream().map(Object::toString).toList(),Boolean.TRUE.equals(config.get("risk_review")));
+        return new ExecutionStrategy(profile,groups.stream().map(Object::toString).toList(),Boolean.TRUE.equals(config.get("risk_review")),direct);
     }
 
     /** 专用策略支持的操作边界。实际启用子集及执行次序由 provider 决定。 */
@@ -45,9 +50,15 @@ public record ExecutionStrategy(Profile profile, List<String> validation, boolea
 
     public boolean financial(){return profile==Profile.FINANCIAL;}
     public boolean related(){return profile==Profile.RELATED;}
-    public String normalize(String raw){return financial()?Reports.normalizeFinancial(raw):Reports.normalize(raw);}
+    public String normalize(String raw,Toolbox box) {
+        String text=DirectReport.present(raw);
+        if (financial()) return FinancialTables.fill(box,Reports.cleanExplanations(Reports.normalizeFinancial(text)));
+        String draft=Reports.normalize(Reports.accountingText(text));
+        return riskReview && box.hasFinancialData()?FinancialTables.reconcileCashFlow(box,draft):draft;
+    }
 
     public String prompt(Node node,Request request,DataProvider provider) {
+        if (direct) return DirectReport.task(node,request,provider);
         if (financial()) return "请依据已完成的财报分析步骤结果，对企业\"" + request.name() + "\"（company_id=" + request.companyId()
                     + "）开展财报分析。\n报告期：" + request.period()
                     + "；分析场景：" + request.scenario()
@@ -78,7 +89,8 @@ public record ExecutionStrategy(Profile profile, List<String> validation, boolea
             case FINANCIAL -> {
                 var years = DataProvider.periods(toolbox.rows).stream().filter(p -> p.compareTo(request.period()) <= 0).toList();
                 prompt += "\n【现在开始最终交付，不返回步骤JSON】仅填写以下骨架，保留行列与标题。\n"
-                        + Reports.skeleton(years.isEmpty() ? List.of(request.period()) : years);
+                        + "表内程序已填的年度数字和单位原样保留。重点解释变动原因、偿债影响和证据边界。\n"
+                        + FinancialTables.template(toolbox,years.isEmpty() ? List.of(request.period()) : years);
             }
             case RELATED -> {
                 prompt += "\n【现在开始最终交付，不返回步骤JSON】严格填写以下客户报告模板，不附内部审计。\n" + Reports.relatedTemplate();

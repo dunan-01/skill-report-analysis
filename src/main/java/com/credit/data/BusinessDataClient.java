@@ -114,7 +114,10 @@ public final class BusinessDataClient {
         return uri;
     }
     public List<String> tools(String key) { return arr(obj(providers.get(key)).get("allowed_tools")).stream().map(Support::str).toList(); }
-    public List<String> requiredTools(String key) { return arr(obj(providers.get(key)).get("required_tools")).stream().map(Support::str).distinct().toList(); }
+    public List<String> requiredTools(String key) {
+        var provider=obj(providers.get(key));
+        return arr(provider.get("required_tools")).stream().map(Support::str).distinct().toList();
+    }
     public String toolDescription(String name) { return str(obj(tools.get(name)).get("description")); }
     Map<String,Object> fieldNames(String tool) {
         if ("query_financial_data".equals(tool)) return FinancialFacts.fieldNames();

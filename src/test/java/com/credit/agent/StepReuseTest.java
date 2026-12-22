@@ -48,18 +48,8 @@ public class StepReuseTest {
         box.evidence.begin(box);
         reject(()->resolve(box,id));
 
-        var expected=Set.of("skill_step:0","skill_step:1");
         var child=map("status","insufficient_data","summary","未取得资料");
-        String group=json(map("response",map("skill_step:0",child,"skill_step:1",child)));
-        String fenced="说明\n```json\n"+group+"\n```";
-        var decoded=StepSessions.decodeGroup(new AgentScopeAgent.Response(fenced,null),expected);
-        check(decoded.value().keySet().equals(expected) && decoded.method().equals("extracted_json_response"),"group envelope");
         check(SkillExecution.parse(json(map("response",child)),null).value().get("summary").equals("未取得资料"),"single");
-        check(StepSessions.decodeGroup(new AgentScopeAgent.Response(fenced+"\n"+fenced,null),expected)
-                .method().equals("json_consensus"),"identical group");
-        for(String bad:List.of(fenced+"\n"+fenced.replace("未取得","已取得"),group.replace("step:1","step:0"),group.replace("step:1","step:2"),
-                json(map("skill_step:0",child)),json(map("response",child,"extra",child))))
-            reject(()->StepSessions.decodeGroup(new AgentScopeAgent.Response(bad,null),expected));
-        System.out.println("PASS verified evidence reuse, checkpoint restore, snapshot isolation and grouped JSON");
+        System.out.println("PASS verified evidence reuse, checkpoint restore, snapshot isolation and single JSON");
     }
 }

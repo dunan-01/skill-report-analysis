@@ -4866,13 +4866,25 @@
             "/materials/financial_records": "/records",
             "/materials/scope_note": "/scope_note"
           }
+        },
+        {
+          "endpoint": "element_business",
+          "enabled": true,
+          "required": false,
+          "mapping_status": "sheet2_fields_confirmed",
+          "fields": {
+            "/materials/customer_info": "/customer_info",
+            "/materials/business_registration": "/business_registration"
+          }
         }
       ],
       "allowed_tools": [
-        "query_financial_data"
+        "query_financial_data",
+        "query_business_info"
       ],
       "required_tools": [
-        "query_financial_data"
+        "query_financial_data",
+        "query_business_info"
       ]
     },
     "risk_evidence": {
@@ -5013,7 +5025,12 @@
       ],
       "required_tools": [
         "query_business_info",
-        "query_financial_data"
+        "query_equity_graph",
+        "query_internal_related_flags",
+        "query_invoice_data",
+        "query_fund_flow",
+        "query_financial_data",
+        "query_litigation"
       ]
     },
     "equity": {
