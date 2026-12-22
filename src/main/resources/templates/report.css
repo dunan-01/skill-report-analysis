@@ -56,6 +56,9 @@ a:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--accent);
 .table-scroll { width: 100%; overflow-x: auto; margin: 22px 0; border: 1px solid var(--line); border-radius: 4px; scrollbar-width: thin; }
 .prose table { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 1.75; font-variant-numeric: tabular-nums; }
 .prose th { color: #4b626c; background: #edf3f2; font-weight: 600; white-space: nowrap; text-align: left; }
+/* 尊重 GFM 表格的居中标记：th 默认左对齐会覆盖 align=center，导致表头与内容错位。 */
+.prose th[align="center"], .prose td[align="center"] { text-align: center; }
+.prose th[align="right"], .prose td[align="right"] { text-align: right; }
 .prose th, .prose td { padding: 12px 15px; border-bottom: 1px solid var(--line); min-width: 92px; max-width: 300px; vertical-align: top; }
 .prose tr:last-child td { border-bottom: 0; }
 .prose tbody tr:nth-child(even) { background: #fafbfb; }

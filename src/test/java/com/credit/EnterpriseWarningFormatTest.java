@@ -103,6 +103,16 @@ public final class EnterpriseWarningFormatTest {
         check(norm.contains("| 信息项 | 重要性 | 状态 | 获取方式 |"),"数据缺口清单表头对齐");
         check(norm.contains("| 审计报告 | 必须 | 未获取 | 客户提供 |"),"数据缺口内容保留");
 
+        // 表格分隔行统一左对齐：去除居中/右对齐冒号，避免表头 left 与内容 center 错位。
+        check(norm.lines().noneMatch(l -> l.matches("\\|[\\s:|-]*:[\\s:|-]*\\|")),
+                "表格分隔行不含对齐冒号：" + norm.lines().filter(l -> l.strip().startsWith("|")).toList());
+        check(norm.contains("|-----------|:-----:|:----:|---------|") == false, "样例居中分隔行已归一");
+
+        // report.css 必须让 align 属性生效，作为历史报告渲染兜底。
+        String css=resource("templates/report.css");
+        check(css.contains(".prose th[align=\"center\"]") && css.contains("text-align: center"),
+                "report.css 尊重表格居中对齐");
+
         System.out.println("PASS "+checks+" enterprise warning format assertions");
     }
 }

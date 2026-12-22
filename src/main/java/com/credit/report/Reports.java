@@ -521,8 +521,13 @@ public final class Reports {
             String clean=body.strip().replaceAll("(?m)^---\\s*$","").replaceAll("\n{3,}","\n\n").strip();
             out.append(c).append("\n\n").append(clean).append("\n\n---\n\n");
         }
-        return out.toString().replaceAll("(?:\\n---\\n\\s*){2,}","\n---\n\n")
+        String result=out.toString().replaceAll("(?:\\n---\\n\\s*){2,}","\n---\n\n")
                 .replaceAll("\n{3,}","\n\n").stripTrailing()+"\n";
+        // 表格分隔行统一左对齐：模型自拟的居中符（:---:）会让表头居中、内容居中，
+        // 而 report.css 的表头默认左对齐会覆盖 align=center，造成表头与内容错位。
+        result=Pattern.compile("(?m)^(\\|[\\s:|-]+\\|)$").matcher(result)
+                .replaceAll(match -> match.group(1).replace(":", "-"));
+        return result;
     }
 
     /** 企业基本信息：模板是列表，把 |字段|内容| 表格还原成 - **字段**：内容。 */
