@@ -9,7 +9,7 @@ const LiveProgress = {
     let parent = event.parent_step;
     if (!parent && event.step.startsWith('tool:')) {
       const active = [...agent.steps].filter(([key, value]) => key.startsWith('skill_step:') && ['running','retrying'].includes(value.status));
-      parent = active.at(-1)?.[0] || (agent.steps.get('report')?.status === 'running' ? 'report' : undefined);
+      parent = active[active.length - 1]?.[0] || (agent.steps.get('report')?.status === 'running' ? 'report' : undefined);
     }
     const failed = event.step.startsWith('tool:') && event.status === 'failed';
     const rejected = failed && event.failure_category === 'parameter_validation';

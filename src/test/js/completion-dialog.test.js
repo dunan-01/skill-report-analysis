@@ -142,12 +142,18 @@ async function failedAndOfflineDoNotPrompt() {
 async function dialogActions() {
   let state = 'running';
   const h = harness({
-    status: async () => json(snapshot(JOB, state)),
+    status: async () => {
+      const job = snapshot(JOB, state);
+      if (job.reports) job.reports.due_diligence = '/r/due_diligence';
+      return json(job);
+    },
     history: async () => json({events: [], cursor: 0})
   });
   await h.run(`activeJob='${JOB}';loadInvestigation(activeJob)`);
+  assert.notEqual(h.el('live-workspace').dataset.overview, 'true');
   state = 'succeeded';
   await h.run('poll()');
+  assert.equal(h.el('live-workspace').dataset.overview, 'true');
 
   h.el('completion-dismiss').dispatch('click');
   assert.equal(h.el('completion-dialog').hidden, true, 'dismiss closes dialog');
@@ -162,6 +168,10 @@ async function dialogActions() {
 
   h.el('completion-to-report').dispatch('click');
   assert.equal(h.run('displayedStage'), 'report', 'report button navigates to report');
+  h.run("showCompletedPhase('execution')");
+  assert.equal(h.el('live-workspace').dataset.overview, 'true');
+  h.run('resetCompletedViews()');
+  assert.notEqual(h.el('live-workspace').dataset.overview, 'true');
   console.log('PASS dialog buttons: dismiss, review and report navigation');
 
   const esc = harness({

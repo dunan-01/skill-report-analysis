@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>企业调查工作台</title><link rel="stylesheet" href="/app.css?v=20261219-intake-viewport"><script type="module" src="/app.js?v=20261219-intake-viewport"></script><script defer src="/qa.js?v=20261219-intake-viewport"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>企业调查工作台</title><link rel="stylesheet" href="/app.css?v=20261222-overview"><script type="module" src="/app.js?v=20261222-overview"></script><script defer src="/qa.js?v=20261222-overview"></script></head>
 <body>
 <main>
 <header class="app-header"><a class="app-brand" href="/" aria-label="尽调数字员工工作台首页"><span class="app-mark" aria-hidden="true">M</span><span>尽调数字员工工作台</span></a><div class="workflow-phase" aria-label="调查阶段"><span id="phase-input" class="active"><b aria-hidden="true">1</b>调查录入</span><span id="phase-execution"><b aria-hidden="true">2</b>流水线执行</span><span id="phase-review"><b aria-hidden="true">3</b>红线复核</span><span id="phase-report" role="button" tabindex="0" title="查看已生成报告；未完成的智能体会提示还未生成"><b aria-hidden="true">4</b>报告产出</span><button type="button" id="library-open" class="library-entry" aria-controls="library-page">▤ 项目资料库</button></div></header>
@@ -33,7 +33,25 @@
 <div id="job-recovery" hidden style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:13px"></div>
 <section id="live-workspace" class="live-workspace" hidden aria-label="实时调查进度">
 <div class="live-column"><h3>智能体流水线 <span id="agent-count"></span></h3><div id="agent-list"></div></div>
-<div class="live-column"><h3 id="agent-detail-title">智能体执行详情</h3><p id="agent-summary" class="live-note"></p><ol id="agent-steps" class="agent-steps"></ol></div>
+<div class="live-column detail-column">
+  <section class="report-overview" aria-label="尽调主引擎报告速览（模拟数据）" tabindex="0">
+    <div class="overview-head"><span>速览</span><h3>尽调主引擎报告</h3><small>模拟数据 · 仅供展示</small></div>
+    <h4>一句话结论</h4>
+    <p>申请材料基本齐全，建议<strong>有条件推荐</strong>。整车毛利率仅 <b>3.1%</b>，库存周转需 <b>111 天</b>，首笔提款前应核实返利到账和库存消化情况。</p>
+    <dl>
+      <div><dt>预判评级</dt><dd>AA</dd><dd>待审批确认</dd></div>
+      <div><dt>准入规则</dt><dd>0 触发</dd><dd>2 项待核实</dd></div>
+      <div><dt>整车毛利率</dt><dd>3.1%</dd><dd>综合毛利率 8.4%</dd></div>
+      <div><dt>平均存销比</dt><dd>2.8</dd><dd>高于参考值 1.5</dd></div>
+    </dl>
+    <h4>三项尽调关注事项</h4>
+    <ol>
+      <li><strong>返利依赖</strong>核对主机厂返利条件、销量达成率与实际回款。</li>
+      <li><strong>收入差异</strong>比对开票、销售台账和银行流水，查明差异原因。</li>
+      <li><strong>库存压力</strong>抽查库存车龄及质押情况，核实滞销车辆处置计划。</li>
+    </ol>
+  </section>
+  <h3 id="agent-detail-title">智能体执行详情</h3><p id="agent-summary" class="live-note"></p><ol id="agent-steps" class="agent-steps" tabindex="0" aria-labelledby="agent-detail-title"></ol></div>
 <div class="live-column audit-column">
   <h3>十步工作流 · 门控 <span><span id="gate-count"></span><span id="elapsed"></span></span></h3>
   <ol id="workflow-gates" aria-label="尽调主引擎十步工作流" start="0" tabindex="0"></ol>

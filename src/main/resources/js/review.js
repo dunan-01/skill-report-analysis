@@ -8,6 +8,7 @@ function reportViewUrl(url) {
 }
 
 export function resetCompletedViews() {
+  delete $('live-workspace').dataset.overview;
   store.completedJob = null;
   store.reportJob = null;
   store.selectedReport = '';
@@ -114,7 +115,10 @@ export function showCompletedPhase(phase) {
   const job = store.completedJob;
   if (phase === 'report') { showReportStage(job); return; }
   setPhase(phase);
-  $('live-workspace').hidden = phase !== 'execution';
+  const workspace = $('live-workspace');
+  workspace.hidden = phase !== 'execution';
+  workspace.dataset.overview = phase === 'execution' && job.mode !== 'offline' &&
+    job.reports?.html && job.reports?.due_diligence ? 'true' : 'false';
   $('execution-complete-actions').hidden = phase !== 'execution';
   $('redline-review').hidden = phase !== 'review';
   for (const id of REPORT_IDS) $(id).hidden = true;
